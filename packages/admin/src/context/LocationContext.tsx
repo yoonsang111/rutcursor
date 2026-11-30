@@ -63,6 +63,7 @@ export const LocationProvider: React.FC<{ children: ReactNode }> = ({ children }
 
   useEffect(() => {
     const loadLocations = async () => {
+      let remoteFailed = false;
       try {
         const remote = await api.getLocations();
         const remoteCountries = Array.isArray(remote.countries) ? remote.countries : [];
@@ -76,6 +77,7 @@ export const LocationProvider: React.FC<{ children: ReactNode }> = ({ children }
           return;
         }
       } catch (error) {
+        remoteFailed = true;
         console.warn('[LocationContext] 원격 지역 로드 실패, 로컬 데이터 사용:', error);
       }
 
@@ -88,6 +90,14 @@ export const LocationProvider: React.FC<{ children: ReactNode }> = ({ children }
       setRegions(fallbackRegions);
       storage.saveCountries(fallbackCountries);
       storage.saveRegions(fallbackRegions);
+
+      // 서버가 정말 비어 있을 때만 올려 보낸다 (처음 세팅하는 경우).
+      // 읽기가 실패했을 뿐인데 올리면, 브라우저에 남아 있던 옛 데이터가
+      // 서버의 최신 데이터를 덮어쓴다 (영어 이름이 통째로 지워진다).
+      if (remoteFailed) {
+        console.warn('[LocationContext] 서버를 못 읽어 화면에만 옛 데이터를 씁니다 (서버에는 올리지 않음)');
+        return;
+      }
 
       try {
         await api.saveLocations({ countries: fallbackCountries, regions: fallbackRegions });

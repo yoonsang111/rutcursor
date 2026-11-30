@@ -149,6 +149,9 @@ const normalizeCountries = (input: unknown) => {
         return {
           id: toSafeString((item as any).id) || toLegacyId('country_legacy', name, index),
           name,
+          // 주소를 만드는 값이다. 여기서 빠뜨리면 화면에 '비어 있음'으로 보이고,
+          // 그 상태로 저장하면 서버의 영어 이름이 통째로 지워진다.
+          englishName: toSafeString((item as any).englishName) || undefined,
           image: toSafeString((item as any).image) || undefined,
           createdAt: toSafeString((item as any).createdAt) || nowIso(),
           updatedAt: toSafeString((item as any).updatedAt) || nowIso(),
@@ -171,6 +174,8 @@ const normalizeRegions = (input: unknown, validCountryIds: Set<string>) => {
         id: toSafeString((item as any).id) || toLegacyId('region_legacy', name, index),
         name,
         countryId,
+        // 국가와 같은 이유로 반드시 통과시킨다 (위 주석 참고)
+        englishName: toSafeString((item as any).englishName) || undefined,
         image: toSafeString((item as any).image) || undefined,
         createdAt: toSafeString((item as any).createdAt) || nowIso(),
         updatedAt: toSafeString((item as any).updatedAt) || nowIso(),
