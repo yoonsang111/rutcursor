@@ -1,6 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -112,16 +112,22 @@ function upsertTag(html, regex, tag) {
   return html.replace("</head>", `  ${tag}\n</head>`);
 }
 
-function resolvePrice(product) {
-  // 상품 대부분이 최상위 price/minPrice/salePrice가 비어있고 실제 가격은 partnerLinks[].price에만 있음
-  // (실제 상품 상세 페이지/가격 정렬도 partnerLinks 가격 기준이므로 동일하게 맞춤).
-  // 판매 중지가 확인된 판매처(공개 API가 예약 주소를 빼서 보냄)의 가격은 최저가에서 뺀다
-  // 가격 규칙(고객 화면과 같음): 원화 가격만 비교 (통화가 비어 있는 예전 가격은 원화), 상품 칸의 예전 가격은 쓰지 않음. 없으면 Infinity = 가격 없음
-  const partnerPrices = (Array.isArray(product.partnerLinks) ? product.partnerLinks : [])
+// 상품 대부분이 최상위 price/minPrice/salePrice가 비어있고 실제 가격은 partnerLinks[].price에만 있음
+// (실제 상품 상세 페이지/가격 정렬도 partnerLinks 가격 기준이므로 동일하게 맞춤).
+// 판매 중지가 확인된 판매처(공개 API가 예약 주소를 빼서 보냄)의 가격은 빠진다 (url이 없음)
+// 가격 규칙(고객 화면과 같음): 원화 가격만 비교 (통화가 비어 있는 예전 가격은 원화), 상품 칸의 예전 가격은 쓰지 않음
+function krwPartnerOffers(product) {
+  return (Array.isArray(product.partnerLinks) ? product.partnerLinks : [])
     .filter((link) => link?.url && String(link.priceCurrency || "KRW").toUpperCase() === "KRW")
-    .map((link) => Number(link.price))
-    .filter((p) => Number.isFinite(p) && p > 0);
-  return partnerPrices.length > 0 ? Math.min(...partnerPrices) : Infinity;
+    // 판매처 이름은 공개 API 에서 partner 로 온다 (크롤러가 보는 본문도 l.partner 를 쓴다)
+    .map((link) => ({ name: String(link.partner || "").trim(), url: link.url, price: Number(link.price) }))
+    .filter((offer) => Number.isFinite(offer.price) && offer.price > 0);
+}
+
+function resolvePrice(product) {
+  // 없으면 Infinity = 가격 없음
+  const prices = krwPartnerOffers(product).map((offer) => offer.price);
+  return prices.length > 0 ? Math.min(...prices) : Infinity;
 }
 
 function buildProductJsonLd(product) {
@@ -166,6 +172,34 @@ function buildProductJsonLd(product) {
     },
   };
 
+  // 판매처가 2곳 이상 확인되면 AggregateOffer로 가격대를 알린다.
+  // 가격비교가 이 사이트의 본질인데 Offer 하나만 보내면 최저가 한 건만 전달되어
+  // 검색 결과나 AI 답변에 "N곳 비교, 최저~최고"가 나오지 않는다.
+  const partnerOffers = krwPartnerOffers(product);
+  let offers = offerBase;
+  if (partnerOffers.length > 1) {
+    const prices = partnerOffers.map((offer) => offer.price);
+    offers = {
+      ...offerBase,
+      "@type": "AggregateOffer",
+      offerCount: partnerOffers.length,
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
+      offers: partnerOffers.map((offer) => ({
+        "@type": "Offer",
+        price: offer.price,
+        priceCurrency: "KRW",
+        priceValidUntil,
+        availability: offerBase.availability,
+        url: offer.url,
+        // 실제로 파는 곳은 제휴사다 (우리는 비교만 함)
+        seller: { "@type": "Organization", name: offer.name || "예약 사이트" },
+      })),
+    };
+    // 가격대는 lowPrice/highPrice로 알리므로 단일 price는 뺀다
+    delete offers.price;
+  }
+
   const hasRating = product.rating != null && Number(product.rating) > 0
     && product.reviewCount != null && Number(product.reviewCount) > 0;
 
@@ -180,7 +214,7 @@ function buildProductJsonLd(product) {
     brand: { "@type": "Brand", name: "TourStream" },
     keywords: Array.isArray(product.tags) ? product.tags.join(", ") : "",
     // 가격이 없으면 가격 정보(Offer)를 넣지 않음 (0원으로 알리지 않음)
-    ...(Number.isFinite(resolvedPrice) ? { offers: offerBase } : {}),
+    ...(Number.isFinite(resolvedPrice) ? { offers } : {}),
   };
 
   if (hasRating) {
@@ -962,7 +996,13 @@ ${rssItems
   console.log(`[seo-shell] generated ${written} route html files, sitemap ${sitemapEntries.length} urls, rss ${rssItems.length} items`);
 }
 
-main().catch((error) => {
-  console.error("[seo-shell] failed:", error);
-  process.exit(1);
-});
+// 가격 정보 만드는 규칙만 따로 검사할 수 있게 내보낸다 (scripts/__tests__/product-json-ld.test.mjs)
+export { buildProductJsonLd };
+
+// 직접 실행했을 때만 전체 생성을 돌린다 (import 로 불러오면 돌지 않음)
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  main().catch((error) => {
+    console.error("[seo-shell] failed:", error);
+    process.exit(1);
+  });
+}
