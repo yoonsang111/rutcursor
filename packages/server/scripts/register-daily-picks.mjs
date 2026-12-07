@@ -99,13 +99,35 @@ const buildProductFromPick = (item, date) => {
     ),
   );
 
+  // links 는 두 가지 형태를 받는다.
+  //   "klook": "https://..."                                   ← 주소만 (지금까지 쓰던 형태)
+  //   "myrealtrip": { url, price, externalId, priceDisplay }    ← 가격·연동번호까지
+  // 연동번호(externalId)가 있어야 가격 자동 갱신 배치가 그 링크를 집어간다.
+  // 없으면 등록은 되지만 가격이 영영 그대로라, 발굴한 값을 버리지 않고 같이 넘긴다.
   const partnerLinks = Object.entries(item.links || {})
-    .filter(([, url]) => isHttpUrl(url))
-    .map(([key, url]) => ({
-      partner: PARTNER_NAME_BY_KEY[key] || key,
-      url: String(url).trim(),
-      source: 'manual',
-    }));
+    .map(([key, value]) => {
+      const info = typeof value === 'string' ? { url: value } : value || {};
+      if (!isHttpUrl(info.url)) return null;
+      const price = Number(info.price);
+      const hasPrice = Number.isFinite(price) && price > 0;
+      return {
+        partner: PARTNER_NAME_BY_KEY[key] || key,
+        url: String(info.url).trim(),
+        // 판매처 API 로 가져온 것만 'api' 로 둔다 (가격 갱신 대상이 된다)
+        source: info.externalId ? 'api' : 'manual',
+        ...(info.externalId ? { externalId: String(info.externalId) } : {}),
+        ...(hasPrice
+          ? {
+              price,
+              priceCurrency: 'KRW',
+              priceConditions: info.priceConditions || '판매처 표시 가격',
+              priceCheckedAt: new Date().toISOString(),
+              ...(info.priceDisplay ? { priceDisplay: info.priceDisplay } : {}),
+            }
+          : {}),
+      };
+    })
+    .filter(Boolean);
 
   return {
     name: String(item.name || '').trim(),
@@ -113,7 +135,8 @@ const buildProductFromPick = (item, date) => {
     categories: [category],
     locations: [country, region].filter(Boolean),
     tags,
-    images: [],
+    // 발굴할 때 판매처가 준 사진이 있으면 쓴다. 비워 두면 상품 화면이 빈 칸으로 나간다.
+    images: (Array.isArray(item.images) ? item.images : []).filter(isHttpUrl).slice(0, 5),
     partnerLinks,
     isRecommended: false,
     isAvailable: false, // 임시저장 - 어드민이 검토 후 활성화

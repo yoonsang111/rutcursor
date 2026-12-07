@@ -585,7 +585,14 @@ const COUNTRY_NAME_SET = new Set([
 
 // 검색 API 없이 URL 파라미터 조합만으로 트래킹 링크가 되는 파트너.
 // 이름이 일치하면 저장 시 자동으로 변환하고, 어드민에서 별도 버튼을 누를 필요가 없음.
-const AUTO_TRACKED_PARTNER_KEYS = { klook: 'klook', kkday: 'kkday' };
+// 트립닷컴·GetYourGuide 는 대표가 제휴 대시보드에서 확인해 준 값으로 2026-12-07 추가.
+// 이미 저장돼 있는 링크는 값이 같거나(트립닷컴) 발급형 단축 링크라(gyg.me) 바뀌지 않는다.
+const AUTO_TRACKED_PARTNER_KEYS = {
+  klook: 'klook',
+  kkday: 'kkday',
+  getyourguide: 'getyourguide',
+  트립닷컴: 'tripcom',
+};
 
 const normalizeProductPayload = async (input = {}) => {
   // 서버만 정하는 칸(숨김 반영 상태·이전 기록)은 요청으로 바꿀 수 없음

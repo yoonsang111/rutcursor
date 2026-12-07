@@ -202,10 +202,42 @@ const kkdayIntegration = {
   },
 };
 
+const getyourguideIntegration = {
+  displayName: 'GetYourGuide',
+
+  // 대표가 제휴 대시보드에서 확인해 준 형식 (2026-12-07):
+  //   https://www.getyourguide.com/<상품주소>/?partner_id=VJL0VMO&utm_medium=online_publisher
+  // gyg.me 단축 링크는 발급형이라 우리가 만들 수 없다. 원본 주소만 변환한다.
+  async createTrackedLink(targetUrl) {
+    const url = new URL(targetUrl);
+    if (url.hostname === 'gyg.me') return targetUrl; // 이미 발급된 단축 링크는 건드리지 않는다
+    url.searchParams.set('partner_id', 'VJL0VMO');
+    url.searchParams.set('utm_medium', 'online_publisher');
+    return url.toString();
+  },
+};
+
+const tripcomIntegration = {
+  displayName: '트립닷컴',
+
+  // 운영 중인 링크 39개에서 확인한 형식 (2026-12-07):
+  //   ?Allianceid=5017790&SID=92571095
+  // trip_sub1/trip_sub3 은 링크마다 달라 역할을 몰라서 넣지 않는다 (임의 생성 금지).
+  // 실제 수수료 귀속은 제휴 리포트로 확인하기 전까지 공개 상품에 반영하지 않는다.
+  async createTrackedLink(targetUrl) {
+    const url = new URL(targetUrl);
+    url.searchParams.set('Allianceid', '5017790');
+    url.searchParams.set('SID', '92571095');
+    return url.toString();
+  },
+};
+
 export const PARTNER_INTEGRATIONS = {
   myrealtrip: myrealtripIntegration,
   klook: klookIntegration,
   kkday: kkdayIntegration,
+  getyourguide: getyourguideIntegration,
+  tripcom: tripcomIntegration,
 };
 
 export const getPartnerIntegration = (partnerKey) => {
