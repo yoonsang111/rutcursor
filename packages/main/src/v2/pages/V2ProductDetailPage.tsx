@@ -636,7 +636,8 @@ export default function V2ProductDetailPage() {
               <img src={partnerLogoSrc(bestLink.name)} alt="" width={22} height={22} className="w-[22px] h-[22px] rounded-md object-contain bg-white" />
             )}
             <span className="text-[15px] tracking-[-0.03em] truncate">{bestLink.name}</span>
-            {bestLink.price !== undefined && <span className="text-[15px]">{bestLink.price.toLocaleString()}원</span>}
+            {/* 휴대폰에서 가장 크게 보이는 가격이다. 여기만 "부터"가 빠지면 확정 가격처럼 읽힌다 */}
+            {bestLink.price !== undefined && <span className="text-[15px]">{bestLink.price.toLocaleString()}원부터</span>}
           </a>
         ) : (
           <button
