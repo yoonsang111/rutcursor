@@ -100,7 +100,10 @@ export default function V2ProductDetailPage() {
   const hasPrice = Number(product?.price || 0) > 0;
   const safePrice = hasPrice ? product!.price : 0;
   const hasRating = Number(product?.rating || 0) > 0 && Number(product?.reviews || 0) > 0;
-  const pricedLinks = openLinks.filter((p) => p.price !== undefined) as Array<{ price: number }>;
+  // 가격이 확인된 판매처. 0원은 가격이 아니므로 뺀다 (넣으면 "100% 절약"처럼 보인다)
+  const pricedLinks = openLinks.filter(
+    (p): p is (typeof openLinks)[number] & { price: number } => typeof p.price === "number" && p.price > 0,
+  );
   const lowestPrice = pricedLinks.length > 0 ? Math.min(...pricedLinks.map((p) => p.price)) : undefined;
   const savings =
     pricedLinks.length >= 2
@@ -174,17 +177,44 @@ export default function V2ProductDetailPage() {
         // 가격이 없으면 가격 정보(Offer)를 넣지 않음 (0원으로 알리지 않음)
         ...(hasPrice
           ? {
-              offers: {
-                "@type": "Offer",
-                price: safePrice,
-                priceCurrency: "KRW",
-                priceValidUntil,
-                availability: noBookable ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
-                url: `https://tourstream.kr${canonicalPath}`,
-                seller: { "@type": "Organization", name: "TourStream", url: "https://tourstream.kr" },
-                hasMerchantReturnPolicy: returnPolicy,
-                shippingDetails,
-              },
+              // 판매처가 2곳 이상이면 "최저~최고, N곳"(AggregateOffer)으로 알린다.
+              // 화면에는 "N원부터"라고 쓰면서 검색엔진에만 Offer(= 확정 가격)를 보내면
+              // 표시가와 다른 값을 알리는 셈이 된다. 정적 SEO 껍데기와 같은 규칙으로 맞춘 것.
+              offers:
+                pricedLinks.length >= 2
+                  ? {
+                      "@type": "AggregateOffer",
+                      offerCount: pricedLinks.length,
+                      lowPrice: Math.min(...pricedLinks.map((p) => p.price)),
+                      highPrice: Math.max(...pricedLinks.map((p) => p.price)),
+                      priceCurrency: "KRW",
+                      priceValidUntil,
+                      availability: noBookable ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+                      url: `https://tourstream.kr${canonicalPath}`,
+                      // 실제로 파는 곳은 제휴사다 (우리는 비교만 함)
+                      offers: pricedLinks.map((p) => ({
+                        "@type": "Offer",
+                        price: p.price,
+                        priceCurrency: "KRW",
+                        priceValidUntil,
+                        availability: noBookable ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+                        url: `https://tourstream.kr${canonicalPath}`,
+                        seller: { "@type": "Organization", name: p.name || "예약 사이트" },
+                      })),
+                      hasMerchantReturnPolicy: returnPolicy,
+                      shippingDetails,
+                    }
+                  : {
+                      "@type": "Offer",
+                      price: safePrice,
+                      priceCurrency: "KRW",
+                      priceValidUntil,
+                      availability: noBookable ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+                      url: `https://tourstream.kr${canonicalPath}`,
+                      seller: { "@type": "Organization", name: "TourStream", url: "https://tourstream.kr" },
+                      hasMerchantReturnPolicy: returnPolicy,
+                      shippingDetails,
+                    },
             }
           : {}),
         ...(hasRating
@@ -433,6 +463,8 @@ export default function V2ProductDetailPage() {
               <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
                 <div className="text-[26px] lg:text-[32px] font-bold text-slate-900 tracking-[-0.045em] leading-none">
                   {hasPrice ? `${product.price.toLocaleString()}원` : "판매처에서 확인"}
+                  {/* 이 숫자는 판매처가 내건 대표가(보통 가장 낮은 옵션)다. 확정 가격처럼 보이면 안 된다 */}
+                  {hasPrice && <span className="text-[15px] lg:text-[17px] font-bold text-slate-500">부터</span>}
                 </div>
                 {savings && <div className="text-[13px] text-slate-300 line-through">{savings.highest.toLocaleString()}원</div>}
               </div>
@@ -558,7 +590,12 @@ export default function V2ProductDetailPage() {
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-slate-400 mt-3">환율 및 예약 시점에 따라 실제 결제 가격이 달라질 수 있어요.</p>
+            {/* 판매처마다 대표가를 정하는 기준(어른/어린이, 1일/7일, 옵션)이 달라 금액 차이가 크게 보일 수 있다.
+                그 이유를 적어 두지 않으면 손님이 "여기가 훨씬 싸다"로 잘못 읽는다 */}
+            <p className="text-[11px] text-slate-400 mt-3">
+              표시 가격은 각 판매처가 내건 대표가로, 보통 선택 가능한 옵션 중 가장 낮은 금액이에요. 선택한 옵션·날짜·인원과 환율, 예약 시점에 따라 실제 결제
+              금액은 달라질 수 있어요.
+            </p>
             <p className="text-[11px] text-slate-400 mt-1">파트너사 링크를 통해 예약 시 TourStream이 일정 수수료를 받을 수 있습니다.</p>
             {hasCoupangLink && (
               <p className="text-[11px] text-slate-400 mt-1">
