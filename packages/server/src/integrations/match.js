@@ -55,7 +55,7 @@ export const tripConflict = (a, b) => {
 // "3일권" ↔ "5일권", "익스프레스 패스 4" ↔ "7" 을 갈라야 한다.
 // "1/2일권" 처럼 여러 권종을 한 상품에서 고르는 경우가 있어 집합으로 비교한다.
 // "1/2일권", "3·5일권", "4, 7" 처럼 숫자를 묶어 쓰는 일이 잦다. 묶음째 잡아서 쪼갠다.
-const DURATION = /(\d+(?:\s*[/,·~]\s*\d+)*)\s*(?:일권|일\b|days?\b|박)/gi;
+const DURATION = /(\d+(?:\s*[/,·~～–-]\s*\d+)*)\s*(?:일권|일(?![a-z0-9])|days?\b|박)/gi;
 const GRADE = /(?:패스|pass|express|익스프레스)\s*(\d+(?:\s*[/,·~]\s*\d+)*)/gi;
 const numsBy = (s, re) => {
   const out = new Set();
@@ -69,7 +69,21 @@ const setConflict = (A, B) => {
   for (const x of A) if (B.has(x)) return false;  // 하나라도 겹치면 같은 권종을 고를 수 있다
   return true;
 };
-export const durationConflict = (a, b) => setConflict(numsBy(a, DURATION), numsBy(b, DURATION));
+// 범위의 중간값도 선택할 수 있으므로 끝 숫자만 비교하면 정답을 잃는다.
+const durationRanges = (s) => {
+  const ranges = [];
+  for (const m of String(s ?? '').matchAll(DURATION)) {
+    for (const part of m[1].split(/[/,·]/)) {
+      const ends = part.split(/[~～–-]/).map(Number);
+      ranges.push([Math.min(...ends), Math.max(...ends)]);
+    }
+  }
+  return ranges;
+};
+export const durationConflict = (a, b) => {
+  const A = durationRanges(a), B = durationRanges(b);
+  return A.length > 0 && B.length > 0 && !A.some(([lo, hi]) => B.some(([x, y]) => lo <= y && x <= hi));
+};
 export const gradeConflict = (a, b) => setConflict(numsBy(a, GRADE), numsBy(b, GRADE));
 
 // ── ④ 단독 / 묶음 ───────────────────────────────────────────────────────────
@@ -92,7 +106,7 @@ export const bundleConflict = (a, b) => a.bundle !== b.bundle;
 
 // ── ⑤ 시설·층·구역 ─────────────────────────────────────────────────────────
 // "바이욕 82층" ↔ "79층", "홍극장" ↔ "조양극장" 처럼 같은 건물 안 다른 자리.
-const PLACE = /(\d+)\s*(?:층|f\b|floor)/gi;
+const PLACE = /(\d+(?:\s*[/,·]\s*\d+)*)\s*(?:층|f(?![a-z0-9])|floor\b)/gi;
 // 자바스크립트의 \b 는 영숫자 기준이라 한글 뒤에서는 안 잡힌다. 낱말 끝으로 본다.
 // '타워·관·동' 같은 말은 관광지 이름 자체인 경우가 많아(도쿄 타워, 박물관) 넣지 않는다.
 // 같은 건물 안의 '다른 자리'를 뜻하는 말만 남긴다.
@@ -142,6 +156,8 @@ export const judgeMatch = (ours, theirs, opts = {}) => {
   // 독립 표본 검증에서 제외 20건 중 8건이 실제로는 정답이었고, 전부 아래 세 가지 이유였다
   // (지역 표기가 판매처마다 다름 / 포함사항 적는 방식이 다름 / 분류가 애매함).
   const soft = [];
+  // 한쪽의 기간 생략은 같은 선택지를 뜻하는지 알 수 없다.
+  if (Boolean(durationRanges(ours.name).length) !== Boolean(durationRanges(theirs.name).length)) soft.push('한쪽에만 이용 기간 표시');
   if (ours.region && theirs.regionText && !String(theirs.regionText).includes(ours.region)) soft.push('지역 표기 다름');
   if (zoneConflict(ours.name, theirs.name)) soft.push('구역·지점 다름');
   if (bundleConflict(bundleOf(ours.name, ours.included), bundleOf(theirs.name, theirs.included))) soft.push('단독/묶음 다름');
@@ -166,6 +182,8 @@ export const judgeMatch = (ours, theirs, opts = {}) => {
     return { verdict: '보류', reasons: [`가격 ${ratio.toFixed(1)}배 차이`], overlap, ratio };
   }
   if (ta === 'tour' || tb === 'tour') return { verdict: '보류', reasons: ['투어는 사람이 확인'], overlap, ratio };
-  if (overlap < minOverlap) return { verdict: '보류', reasons: [`이름 겹침 ${Math.round(overlap * 100)}%`], overlap, ratio };
+  // 한쪽 이름만 포함되는 경우 추가 행사나 다른 묶음을 놓칠 수 있다.
+  const reverseOverlap = nameOverlap(dropRegion(theirs.name), dropRegion(ours.name));
+  if (overlap < minOverlap || reverseOverlap < minOverlap || overlap < 1 || reverseOverlap < 1) return { verdict: '보류', reasons: [`이름 겹침 ${Math.round(overlap * 100)}%`], overlap, ratio };
   return { verdict: '확정', reasons: [], overlap, ratio };
 };

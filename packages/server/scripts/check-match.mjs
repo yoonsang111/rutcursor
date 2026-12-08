@@ -110,4 +110,37 @@ T('모르면 충돌 아님', typeConflict('unknown', 'transport'), false);
   );
   T('지역 표기만 다르면 제외가 아니라 보류', region.verdict, '보류');
 }
-console.log('OK — 같은 상품 판정 규칙 6갈래 + 종합 판정 + 제외/보류 구분 통과');
+// ── 코드 검토(2026-12-08)에서 나온 결함들 — 다시 깨지지 않게 사례로 박아 둔다 ──────
+{
+  const seoul = { region: '서울', category: '입장권', price: 20000 };
+  // 이름 겹침을 한쪽 기준으로만 재면, 짧은 이름이 긴 이름에 들어가기만 해도 통과한다
+  T('내용이 더 붙은 상품은 확정 아님',
+    judgeMatch({ ...seoul, name: '서울 전망대 입장권' },
+               { name: '서울 전망대 입장권 야간 특별전', regionText: '서울 ∙ 입장권', category: '입장권', price: 21000 }).verdict !== '확정', true);
+
+  // 묶음 여부만 비교하면 구성품이 달라도 통과한다
+  T('묶음끼리도 구성품이 다르면 확정 아님',
+    judgeMatch({ ...seoul, name: 'A입장권 + B입장권', included: ['A입장권', 'B입장권'] },
+               { name: 'A입장권 + C입장권', regionText: '서울 ∙ 입장권', included: ['A입장권', 'C입장권'], category: '입장권', price: 21000 }).verdict !== '확정', true);
+
+  // '모름'을 '같음'으로 취급하면 안 된다 — 한쪽에만 기간이 있으면 사람이 봐야 한다
+  T('한쪽만 기간이 있으면 확정 아님',
+    judgeMatch({ ...seoul, name: '도쿄 패스', region: '도쿄' },
+               { name: '도쿄 패스 3일권', regionText: '도쿄 ∙ 입장권', category: '입장권', price: 21000 }).verdict !== '확정', true);
+
+  // 범위 표기를 끝점 두 개로만 읽으면 그 사이 값이 제외된다
+  T('1~3일권 과 2일권은 제외 아님 (범위)', durationConflict('뉴욕 패스 1~3일권', '뉴욕 패스 2일권'), false);
+  // 자바스크립트 \b 는 한글에서 안 잡힌다 — '일' 뒤가 한글이어도 기간을 읽어야 한다
+  T('3일 이용권 vs 5일 이용권은 제외', durationConflict('3일 이용권', '5일 이용권'), true);
+  T('2박3일 처럼 붙여 쓴 것도 읽는다', durationConflict('2박3일 패스', '2박3일 패스 디지털'), false);
+  // 층도 묶어 쓰는 표기가 있다
+  T('79/82층 과 82층은 제외 아님', floorConflict('바이욕 79/82층 뷔페', '바이욕 82층 뷔페'), false);
+  T('82층 과 79층은 제외', floorConflict('바이욕 82층', '바이욕 79층'), true);
+
+  // 고치다가 멀쩡한 짝을 잃지 않았는지
+  T('같은 상품은 여전히 확정',
+    judgeMatch({ region: '홍콩', category: '입장권', price: 70000, name: '홍콩 디즈니랜드 입장권', included: ['디즈니랜드 입장권'] },
+               { name: '디즈니랜드 입장권', regionText: '홍콩 ∙ 입장권', included: ['디즈니랜드 입장권'], category: '입장권', price: 72000 }).verdict, '확정');
+}
+
+console.log('OK — 같은 상품 판정 규칙 6갈래 + 종합 판정 + 제외/보류 + 검토 지적 9가지 통과');
