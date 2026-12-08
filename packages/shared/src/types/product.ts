@@ -27,6 +27,10 @@ export interface PartnerLink {
   priceDisplay?: string;
   updatedAt?: string;
   availability?: PartnerAvailability;
+  // 'pending' = 검증 대기. 손님 화면·가격비교·검색 어디에도 안 나간다 (관리실에서만 보임).
+  // 자동으로 붙인 판매처를 사람이 확인하기 전까지 숨겨 두는 용도.
+  review?: 'pending' | 'approved';
+  note?: string; // 어떻게 붙었는지 메모 (예: '제휴 링크 미변환')
 }
 
 export interface Product {

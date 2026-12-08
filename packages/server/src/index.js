@@ -734,8 +734,14 @@ const partnerStateOf = (link) => {
 };
 // 상품의 예약 가능 여부: 한 곳이라도 가능(일부 가능 포함) → available / 모든 판매처가 전체 불가로 확인 → none / 그 밖 → unknown
 // (한 곳이라도 미확인이면 '모두 판매 중지'라고 단정하지 않음)
+// 자동으로 붙인 판매처는 바로 손님에게 보이지 않는다. 'pending' 이면 공개 응답에서 통째로 빠진다.
+// 기존 공개 상품은 그대로 두고 새 판매처만 숨기기 위한 장치.
+const isPendingLink = (link) => link?.review === 'pending';
+// 손님에게 보이는 판매처만 (검증 대기 제외)
+const publicLinksOf = (product) => (product?.partnerLinks || []).filter((l) => l && l.url && !isPendingLink(l));
+
 const bookableOf = (product) => {
-  const links = (product?.partnerLinks || []).filter((l) => l && l.url);
+  const links = publicLinksOf(product);
   if (!links.length) return 'unknown';
   const states = links.map(partnerStateOf);
   if (states.some((state) => state === 'available' || state === 'partial')) return 'available';
@@ -837,6 +843,18 @@ const parseSentLink = (raw, nowMs) => {
     else if (typeof raw.priceDisplay !== 'string' || raw.priceDisplay.length > 100) throw productInputError(`가격 표시 문구가 올바르지 않아요: ${label}`);
     else out.priceDisplay = raw.priceDisplay.trim();
   }
+  // 검증 대기 표시. 'pending' 이면 손님에게 안 보이고, 'approved'(또는 없음)면 보인다.
+  if (hasKey(raw, 'review')) {
+    const v = raw.review === null || raw.review === '' ? null : String(raw.review).trim();
+    if (v !== null && v !== 'pending' && v !== 'approved') throw productInputError(`검증 상태는 pending 또는 approved 예요: ${label}`);
+    out.review = v;
+  }
+  // 어떻게 붙었는지 메모 (자동으로 붙은 것을 나중에 찾아내기 위함)
+  if (hasKey(raw, 'note')) {
+    if (raw.note === null || raw.note === '') out.note = null;
+    else if (typeof raw.note !== 'string' || raw.note.length > 200) throw productInputError(`메모는 200자 이하 글자예요: ${label}`);
+    else out.note = raw.note.trim();
+  }
   if (hasKey(raw, 'availability')) out.availability = raw.availability === null ? null : normalizeAvailability(raw.availability, nowMs);
   if (hasKey(raw, 'updatedAt') && raw.updatedAt) {
     const ms = Date.parse(raw.updatedAt);
@@ -865,6 +883,10 @@ const mergeLink = (sent, cur) => {
   if (hasKey(sent, 'externalId')) { if (sent.externalId) out.externalId = sent.externalId; else delete out.externalId; }
   if (hasKey(sent, 'availability')) { if (sent.availability) out.availability = sent.availability; else delete out.availability; }
   if (hasKey(sent, 'updatedAt')) out.updatedAt = sent.updatedAt;
+  // 검증 상태·메모: 보내면 바꾸고, 안 보내면 저장된 값을 그대로 둔다
+  // (가격 갱신 배치가 판매처만 보내도 '검증 대기'가 풀려 손님에게 새어 나가면 안 된다)
+  if (hasKey(sent, 'review')) { if (sent.review) out.review = sent.review; else delete out.review; }
+  if (hasKey(sent, 'note')) { if (sent.note) out.note = sent.note; else delete out.note; }
   const older = (a, b) => a && b && Date.parse(a) < Date.parse(b);
   const sentPrice = PRICE_KEYS.filter((key) => hasKey(sent, key));
   if (hasKey(sent, 'price') && sent.price === null) {
@@ -991,8 +1013,8 @@ const toPublicProduct = (product, viewMeta = {}, nowMs = Date.now()) => {
     for (const key of ['title', 'description', 'keywords']) if (typeof product.seo[key] === 'string') out.seo[key] = product.seo[key];
   }
   out.images = (product.images || []).filter((img) => typeof img === 'string' && img.trim() && !isPlaceholderImage(img));
-  out.partnerLinks = (product.partnerLinks || [])
-    .filter((link) => link && link.url)
+  // 검증 대기(review:'pending') 판매처는 손님 화면·검색·가격비교 어디에도 나가지 않는다
+  out.partnerLinks = publicLinksOf(product)
     .map((link) => {
       const state = partnerStateOf(link);
       const a = link.availability || {};
