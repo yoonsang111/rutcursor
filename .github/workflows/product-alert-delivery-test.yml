@@ -1,0 +1,15 @@
+name: TOURSTREAM product batch test alert
+on:
+  push:
+    branches: [codex/product-alert-test-20261208075536]
+    paths: [.github/workflows/product-alert-delivery-test.yml]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Simulate missing scheduled product batch
+        run: |
+          echo '::error::TEST ONLY - scheduled product batch missing'
+          exit 1
