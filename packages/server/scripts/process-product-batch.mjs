@@ -165,6 +165,15 @@ export async function processProductBatch(config, { request, fetchPage = fetch, 
           originalUrl: observation.originalUrl,
           affiliate: observation.partner === 'yanolja' ? 'direct' : 'destination_checked_attribution_unverified',
           option: 'review_pending',
+          // 어디서 본 값이고 어떻게 확인했는지. 관리자가 초안만 보고도 알 수 있어야 한다.
+          // (클로드 추가 — 코덱스 2차 검수 2026-12-09)
+          ...(text(observation.observedVia) ? { observedVia: text(observation.observedVia).slice(0, 40) } : {}),
+          ...(text(observation.detailCheckedVia) ? { detailCheckedVia: text(observation.detailCheckedVia).slice(0, 40) } : {}),
+          ...(text(observation.linkCheckedVia) ? { linkCheckedVia: text(observation.linkCheckedVia).slice(0, 40) } : {}),
+          // machine_checked = 코드가 직접 받아 확인 / human_reported = 사람이 화면을 보고 적어 준 주장
+          ...(text(observation.evidence) ? { evidence: text(observation.evidence).slice(0, 40) } : {}),
+          // 사진을 실었다면 그 권리를 누가 확인했는지 남긴다
+          ...(images.length ? { imageUseApprovedBy: text(observation.imageUseApprovedBy) || 'unrecorded' } : {}),
         },
       };
       const response = apply ? await request('POST', '/products', body) : null;

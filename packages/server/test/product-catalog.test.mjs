@@ -4,6 +4,7 @@ import test from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { readCatalog, writeCatalog, toCatalogItem, mergeIntoCatalog, searchCatalog, itemKey, catalogPath } from '../src/productCatalog.js';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ts-catalog-'));
@@ -153,11 +154,23 @@ test('목록 파일이 배열이면 받지 않는다', () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('두 번 동시에 써도 파일이 깨지지 않는다 (임시 파일 이름이 겹치지 않는다)', () => {
+test('진짜로 동시에 써도 파일이 깨지지 않는다 (별도 프로세스 8개)', async () => {
+  // 코덱스 2차 검수(2026-12-09): 앞선 검사는 같은 프로세스에서 순서대로 불렀을 뿐이라
+  // 고치기 전 코드에서도 통과했다. 실제로 프로세스를 겹쳐 돌린다.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-race-'));
-  for (let i = 0; i < 12; i += 1) writeCatalog(dir, { items: { [`k${i}`]: { key: `k${i}`, name: '가'.repeat(400) } } });
-  const after = readCatalog(dir);           // 깨졌으면 여기서 던진다
-  assert.equal(Object.keys(after.items).length, 1);
+  const here = path.dirname(new URL(import.meta.url).pathname);
+  const src = JSON.stringify(path.join(here, '..', 'src', 'productCatalog.js'));
+  const code = (i) => `import { writeCatalog } from ${src};
+const big = { key: 'k${i}', name: '가'.repeat(20000) };
+for (let n = 0; n < 40; n += 1) writeCatalog(${JSON.stringify(dir)}, { items: { ['k${i}_' + n]: big } });`;
+  await Promise.all(Array.from({ length: 8 }, (_, i) =>
+    new Promise((done, fail) => {
+      const child = spawn(process.execPath, ['--input-type=module', '-e', code(i)], { stdio: 'ignore' });
+      child.on('exit', (c) => (c === 0 ? done() : fail(new Error('쓰기 프로세스가 실패했습니다: ' + c))));
+    })));
+  // 깨졌으면 여기서 던진다. 마지막에 쓴 쪽이 이기는 것은 알려진 한계라 개수는 따지지 않는다.
+  const after = readCatalog(dir);
+  assert.equal(typeof after.items, 'object');
   assert.equal(fs.readdirSync(path.join(dir, 'cache')).filter((f) => f.endsWith('.tmp')).length, 0, '임시 파일이 남으면 안 된다');
   fs.rmSync(dir, { recursive: true, force: true });
 });

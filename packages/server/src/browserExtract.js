@@ -58,11 +58,15 @@ export const normalizeBrowserItem = (raw, { partner, now = new Date().toISOStrin
   const url = String(raw?.url ?? '').trim();
   if (!p || !pattern || !/^https:\/\//.test(url)) return null;
   const m = url.match(pattern);
-  const fromUrl = m ? m[1] : '';
-  const stated = String(raw?.externalId ?? raw?.sellerProductId ?? '').trim();
-  // 주소에서 읽은 번호를 믿는다. 밖에서 준 번호가 다르면 어느 쪽이 맞는지 알 수 없으니 버린다.
-  if (stated && fromUrl && stated !== fromUrl) return null;
-  const id = fromUrl || stated;
+  // 상품 주소에서 번호를 못 뽑으면 받지 않는다. 밖에서 준 번호로 때우면
+  // 상품 페이지가 아닌 주소(기획전·검색)가 아무 번호를 달고 들어온다.
+  if (!m) return null;
+  const fromUrl = m[1];
+  // 번호를 두 칸에 서로 다르게 주면 어느 쪽이 맞는지 알 수 없다.
+  const given = [raw?.externalId, raw?.sellerProductId].map((v) => String(v ?? '').trim()).filter(Boolean);
+  if (new Set(given).size > 1) return null;
+  if (given[0] && given[0] !== fromUrl) return null;
+  const id = fromUrl;
   const name = String(raw?.name ?? '').trim();
   if (!id || name.length < 2) return null;
 

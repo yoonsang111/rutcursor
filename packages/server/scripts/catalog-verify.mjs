@@ -24,10 +24,18 @@ const ORIGINAL_URL_OK = new Set(['yanolja']);          // 야놀자는 원본 �
 
 // 판매처가 "부터"를 붙인 값은 옵션 중 가장 싼 값이다. 그 뜻을 가격 조건에 적어 둔다.
 // 이게 빠지면 선택 옵션 가격이 대표가로 실린다.
-const priceConditionsOf = (o, live) =>
-  (o.fromPrice === true || live?.fromPrice === true)
+const priceConditionsOf = (live) =>
+  live?.fromPrice === true
     ? '판매처 표시 최저가 (옵션에 따라 올라감)'
-    : (o.priceConditions || '판매처 표시 가격');
+    : '판매처 표시 가격';
+
+// 주소 비교. 잘못된 주소가 와도 전체 실행이 멈추지 않게 한다.
+const sameUrl = (a, b) => {
+  try { return new URL(String(a)).href === new URL(String(b)).href; } catch { return false; }
+};
+const samePage = (a, b) => {
+  try { return sameSellerProductPage(new URL(String(a)), new URL(String(b))); } catch { return false; }
+};
 
 const file = process.argv[2];
 if (!file || !fs.existsSync(file)) { console.error('배치 입력 파일이 필요합니다 (catalog-to-batch.mjs 가 만든 것).'); process.exit(1); }
@@ -54,9 +62,21 @@ for (const o of observations) {
   // KKday 처럼 서버 요청에 403 을 주는 곳은 (가) 뿐이다.
   const browserLive = o.liveFromBrowser;
   if (browserLive) {
+    // 어느 페이지를 봤는지 적게 한다. 안 적으면 무엇을 확인했다는 말인지 알 수 없다.
+    if (!sameUrl(browserLive.url, o.originalUrl)) {
+      pending.push({ ...o, verifyStatus: 'browser_detail_url_mismatch',
+        note: '상세를 연 주소(liveFromBrowser.url)가 등록할 상품 주소와 다릅니다.' });
+      continue;
+    }
+    // 상품번호를 반드시 적게 한다. 이게 빠지면 다른 상품 가격을 적어도 걸러지지 않는다.
+    if (!String(browserLive.sellerProductId ?? '').trim()) {
+      pending.push({ ...o, verifyStatus: 'browser_detail_id_missing',
+        note: '상세에서 본 상품번호(liveFromBrowser.sellerProductId)를 함께 적어 주세요.' });
+      continue;
+    }
     const at = Date.parse(browserLive.checkedAt);
     const ageMin = Number.isFinite(at) ? (Date.now() - at) / 60000 : Infinity;
-    if (!Number.isFinite(at) || at > Date.now() + 60000) {
+    if (!Number.isFinite(at) || at > Date.now()) {   // 미래 시각은 받지 않는다
       pending.push({ ...o, verifyStatus: 'browser_detail_time_invalid' }); continue;
     }
     // 방금 본 것만 '지금 값'으로 친다. 오래된 것은 쌓아 둔 값과 다를 바 없다.
@@ -98,13 +118,24 @@ for (const o of observations) {
     : null;
   // 가격은 '방금 상세에서 읽은 것'만 싣는다. 못 읽었으면 가격 칸 자체를 뺀다.
   const pushVerified = (link, resolved, how) => {
-    const { price: _p, priceCurrency: _c, priceCheckedAt: _t, priceConditions: _k, liveFromBrowser: _b, linkFromBrowser: _l, ...rest } = o;
+    // 가격에 딸린 것은 전부 떼어 낸다. 하나라도 남으면 옛 값이 새 가격과 섞인다.
+    // priceDisplay 는 고객 화면에 그대로 보이는 글자라 특히 위험하다
+    // ("17,604원부터" 가 남은 채 가격만 30,000 으로 바뀌면 고객은 틀린 값을 본다).
+    const {
+      price: _p, priceCurrency: _c, priceCheckedAt: _t, priceConditions: _k,
+      priceDisplay: _d, fromPrice: _f, liveFromBrowser: _b, linkFromBrowser: _l, ...rest
+    } = o;
     verified.push({
       ...rest, affiliateUrl: link, resolvedUrl: resolved, linkCheckedVia: how,
       detailCheckedVia: browserLive ? 'browser' : 'server',
+      // 브라우저 값은 '기계가 확인한 것'이 아니라 '사람이 적어 준 주장'이다. 구분해 남긴다.
+      evidence: browserLive ? 'human_reported' : 'machine_checked',
       ...(livePrice ? {
         price: livePrice.price, priceCurrency: livePrice.currency,
-        priceCheckedAt: livePrice.checkedAt, priceConditions: priceConditionsOf(o, live),
+        priceCheckedAt: livePrice.checkedAt, priceConditions: priceConditionsOf(live),
+        // 글자 표시도 이번에 읽은 것만 쓴다
+        ...(live.priceDisplay ? { priceDisplay: String(live.priceDisplay).slice(0, 100) } : {}),
+        ...(live.fromPrice === true ? { fromPrice: true } : {}),
       } : {}),
       ...(live.statedAvailability ? { statedAvailability: live.statedAvailability } : {}),
     });
@@ -146,10 +177,18 @@ for (const o of observations) {
 
   // ── 3) 링크를 따라가 같은 상품에 닿는지 ───────────────────────────────────
   // 사람이 브라우저로 이미 따라가 봤으면 그 결과를 쓴다 (KKday 처럼 서버 요청을 막는 곳).
-  if (o.linkFromBrowser?.resolvedUrl) {
-    const r = o.linkFromBrowser.resolvedUrl;
-    if (!sameSellerProductPage(new URL(o.originalUrl), new URL(r))) {
-      pending.push({ ...o, verifyStatus: 'affiliate_destination_unverified', affiliateUrl, resolvedUrl: r, reach: 'browser' });
+  if (o.linkFromBrowser) {
+    const { openedUrl, resolvedUrl: r } = o.linkFromBrowser;
+    // 어떤 주소를 열었는지 적게 하고, 그게 방금 발급한 제휴 주소인지 대조한다.
+    // 이게 없으면 원본 주소를 적어 놓고 '링크를 확인했다'고 할 수 있다.
+    if (!sameUrl(openedUrl, affiliateUrl)) {
+      pending.push({ ...o, verifyStatus: 'browser_link_not_the_affiliate_url', affiliateUrl,
+        openedUrl: openedUrl ?? null,
+        note: `브라우저로 연 주소(linkFromBrowser.openedUrl)가 발급된 제휴 주소와 다릅니다. 이 주소를 열어 주세요: ${affiliateUrl}` });
+      continue;
+    }
+    if (!samePage(o.originalUrl, r)) {
+      pending.push({ ...o, verifyStatus: 'affiliate_destination_unverified', affiliateUrl, resolvedUrl: r ?? null, reach: 'browser' });
       continue;
     }
     pushVerified(affiliateUrl, r, 'browser');
@@ -166,7 +205,7 @@ for (const o of observations) {
   } catch (error) {
     reach = 'request_failed';
   }
-  const same = resolvedUrl ? sameSellerProductPage(new URL(o.originalUrl), new URL(resolvedUrl)) : false;
+  const same = samePage(o.originalUrl, resolvedUrl);
   if (!same) {
     pending.push({ ...o, verifyStatus: 'affiliate_destination_unverified', affiliateUrl, resolvedUrl, reach });
     continue;
@@ -176,8 +215,8 @@ for (const o of observations) {
       ...o, affiliateUrl, resolvedUrl, reach,
       verifyStatus: reach.startsWith('blocked_') ? 'link_check_blocked' : 'affiliate_link_not_reachable',
       note: reach.startsWith('blocked_')
-        ? '판매처가 기계 요청을 막았습니다. 상품이 없다는 뜻이 아닙니다. 브라우저로 링크를 열어 닿은 주소를 linkFromBrowser.resolvedUrl 로 넘겨 주세요.'
-        : '링크를 따라갔더니 상품이 열리지 않습니다.',
+        ? `접근이 거부됐습니다(${reach}). 자동 요청 차단일 수도, 상품이 내려간 것일 수도 있어 여기서는 가릴 수 없습니다. 브라우저로 ${affiliateUrl} 를 직접 열어 확인한 뒤 linkFromBrowser 로 넘겨 주세요.`
+        : `링크를 따라갔더니 상품이 열리지 않습니다(${reach}).`,
     });
     continue;
   }
