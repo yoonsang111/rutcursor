@@ -22,11 +22,25 @@ export const PARTNER_URL_PATTERNS = {
   yanolja: /\/products?\/(\d+)/,
 };
 
-const MAX_PRICE = 100_000_000;   // 이보다 크면 두 가격이 붙어 읽힌 것 (17,604 + 36,894)
+// 가격은 '숫자 하나'일 때만 받는다. 두 숫자가 붙어 읽히면(할인가 + 정가) 버린다.
+// 크기로만 거르면 안 된다 — "1,000 2,000" 은 10002000 이 되어 1억을 안 넘는다.
+// 그래서 글자 모양을 먼저 본다.
+const PRICE_SHAPE = /^\d{1,3}(?:,\d{3})*$|^\d+$/;
 
 export const toNumber = (value) => {
-  const n = Number(String(value ?? '').replace(/[^\d]/g, ''));
-  return Number.isFinite(n) && n > 0 && n <= MAX_PRICE ? n : null;
+  const raw = String(value ?? '')
+    .replace(/[₩¥$€£]/g, '')
+    .replace(/원|KRW|JPY|USD|EUR/gi, '')
+    .trim();
+  // 숫자 덩어리가 둘 이상이면 가격이 아니다 (할인가+정가, 범위, "2개 59,000원")
+  const chunks = raw.match(/\d[\d,.]*/g) || [];
+  if (chunks.length !== 1) return null;
+  const only = chunks[0];
+  // 소수점은 통화 단위가 달라 뜻이 갈린다 (12.50 유로). 확정하지 않고 비운다.
+  if (only.includes('.')) return null;
+  if (!PRICE_SHAPE.test(only)) return null;
+  const n = Number(only.replace(/,/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : null;
 };
 
 // 판매가를 찾는다. 할인 상품은 '파는 값'과 '할인 전 값'이 같이 있어 붙여 읽으면 안 된다.
@@ -44,23 +58,33 @@ export const normalizeBrowserItem = (raw, { partner, now = new Date().toISOStrin
   const url = String(raw?.url ?? '').trim();
   if (!p || !pattern || !/^https:\/\//.test(url)) return null;
   const m = url.match(pattern);
-  const id = String(raw?.externalId ?? raw?.sellerProductId ?? (m ? m[1] : '')).trim();
+  const fromUrl = m ? m[1] : '';
+  const stated = String(raw?.externalId ?? raw?.sellerProductId ?? '').trim();
+  // 주소에서 읽은 번호를 믿는다. 밖에서 준 번호가 다르면 어느 쪽이 맞는지 알 수 없으니 버린다.
+  if (stated && fromUrl && stated !== fromUrl) return null;
+  const id = fromUrl || stated;
   const name = String(raw?.name ?? '').trim();
   if (!id || name.length < 2) return null;
 
   const price = toNumber(raw?.price);
+  // 통화는 화면에서 본 것만 쓴다. 안 보이면 비운다 — 원화로 단정하면 엔화 가격이 원화가 된다.
+  const currency = String(raw?.currency ?? '').trim().toUpperCase();
+  if (price && !/^[A-Z]{3}$/.test(currency)) return null;
   return {
     partner: p,
     url,
     name,
     sellerProductId: id,
-    ...(price ? { price, currency: String(raw?.currency ?? 'KRW').toUpperCase() } : {}),
+    ...(price ? { price, currency } : {}),
+    // 판매처가 화면에 보여 준 글자 그대로. 나중에 사람이 대조할 수 있게 남긴다.
+    ...(raw?.priceDisplay ? { priceDisplay: String(raw.priceDisplay).slice(0, 80) } : {}),
     // 판매처가 "부터"를 붙여 보여 주면 옵션 중 가장 싼 값이라는 뜻이다. 그대로 남긴다.
     ...(raw?.fromPrice === true ? { fromPrice: true } : {}),
     ...(raw?.statedAvailability ? { statedAvailability: String(raw.statedAvailability) } : {}),
     imageUrls: Array.isArray(raw?.imageUrls) ? raw.imageUrls.filter((u) => /^https:\/\//.test(String(u))).slice(0, 5)
       : /^https:\/\//.test(String(raw?.image ?? '')) ? [raw.image] : [],
     status: 'review_pending',
+    source: 'browser',
     checkedAt: now,
   };
 };

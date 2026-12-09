@@ -18,8 +18,16 @@ import { sameSellerProductPage } from '../src/partnerCandidate.js';
 import { isPausedAutomationPartner } from '../src/partnerAutomationPolicy.js';
 
 // 주소에 파라미터를 붙여 링크를 만들 수 있는 판매처. 나머지는 대시보드에서 발급한다.
-const RULE_BASED = new Set(['klook', 'kkday', 'tripcom', 'getyourguide']);
+const RULE_BASED = new Set(['klook', 'kkday']);
 const DASHBOARD_ONLY = new Set(['waug', 'tripcom']);   // 대표 확인(2026-12-07): 이 둘은 대시보드 발급
+const ORIGINAL_URL_OK = new Set(['yanolja']);          // 야놀자는 원본 주소를 그대로 쓴다
+
+// 판매처가 "부터"를 붙인 값은 옵션 중 가장 싼 값이다. 그 뜻을 가격 조건에 적어 둔다.
+// 이게 빠지면 선택 옵션 가격이 대표가로 실린다.
+const priceConditionsOf = (o, live) =>
+  (o.fromPrice === true || live?.fromPrice === true)
+    ? '판매처 표시 최저가 (옵션에 따라 올라감)'
+    : (o.priceConditions || '판매처 표시 가격');
 
 const file = process.argv[2];
 if (!file || !fs.existsSync(file)) { console.error('배치 입력 파일이 필요합니다 (catalog-to-batch.mjs 가 만든 것).'); process.exit(1); }
@@ -38,8 +46,34 @@ for (const o of observations) {
   if (isPausedAutomationPartner(partner)) { pending.push({ ...o, verifyStatus: 'partner_paused' }); continue; }
 
   // ── 1) 상세에서 지금 값을 다시 읽는다 ─────────────────────────────────────
-  let live = null;
-  if (authorizationReference) {
+  // 상세를 못 읽으면 '확인됨'이 아니다. 쌓아 둔 가격을 방금 확인한 값처럼 쓰면 안 된다.
+  //
+  // 두 가지 길이 있다:
+  //   (가) 사람이 브라우저로 상세를 열어 읽은 값을 liveFromBrowser 로 넘긴다
+  //   (나) 서버가 직접 상세를 받는다 (허용 근거 필요)
+  // KKday 처럼 서버 요청에 403 을 주는 곳은 (가) 뿐이다.
+  const browserLive = o.liveFromBrowser;
+  if (browserLive) {
+    const at = Date.parse(browserLive.checkedAt);
+    const ageMin = Number.isFinite(at) ? (Date.now() - at) / 60000 : Infinity;
+    if (!Number.isFinite(at) || at > Date.now() + 60000) {
+      pending.push({ ...o, verifyStatus: 'browser_detail_time_invalid' }); continue;
+    }
+    // 방금 본 것만 '지금 값'으로 친다. 오래된 것은 쌓아 둔 값과 다를 바 없다.
+    if (ageMin > Number(process.env.BROWSER_DETAIL_MAX_MINUTES || 60)) {
+      pending.push({ ...o, verifyStatus: 'browser_detail_stale', ageMinutes: Math.round(ageMin) }); continue;
+    }
+    if (browserLive.sellerProductId && String(browserLive.sellerProductId) !== String(o.externalId)) {
+      pending.push({ ...o, verifyStatus: 'product_id_mismatch', observed: browserLive.sellerProductId }); continue;
+    }
+  }
+  if (!browserLive && !authorizationReference) {
+    pending.push({ ...o, verifyStatus: 'detail_check_skipped',
+      note: '상세를 다시 읽지 못했습니다. 브라우저로 상세를 열어 지금 값을 liveFromBrowser 로 넘기거나, 서버가 받을 수 있게 AUTHORIZATION_REFERENCE 를 주세요.' });
+    continue;
+  }
+  let live = browserLive ? { ...browserLive, status: 'review_pending' } : null;
+  if (!browserLive) {
     try {
       const origin = new URL(o.originalUrl).origin;
       const [r] = await collectPartnerProducts({ partner, origin, authorizationReference, urls: [o.originalUrl] }, fetch);
@@ -48,15 +82,33 @@ for (const o of observations) {
       live = { status: 'configuration_error', reason: error.message };
     }
   }
-  if (live && live.status !== 'review_pending') {
+  if (!live || live.status !== 'review_pending') {
     // 멈췄으면 더 가지 않는다. 캡차·차단이면 코덱스가 사람 손으로 이어가야 한다.
     pending.push({ ...o, verifyStatus: live.status, verifyReason: live.reason, httpStatus: live.httpStatus });
     continue;
   }
-  if (live && live.sellerProductId && String(live.sellerProductId) !== String(o.externalId)) {
+  if (live.sellerProductId && String(live.sellerProductId) !== String(o.externalId)) {
     pending.push({ ...o, verifyStatus: 'product_id_mismatch', observed: live.sellerProductId });
     continue;
   }
+  // 상세는 열렸는데 지금 가격을 못 읽었다면, 쌓아 둔 가격을 들고 가지 않는다.
+  // 가격 없이 초안으로 들어가고(배치가 price_evidence_missing 으로 알려 준다), 사람이 채운다.
+  const livePrice = Number.isFinite(live.price) && live.price > 0 && /^[A-Z]{3}$/.test(String(live.currency ?? ''))
+    ? { price: live.price, currency: live.currency, checkedAt: live.checkedAt }
+    : null;
+  // 가격은 '방금 상세에서 읽은 것'만 싣는다. 못 읽었으면 가격 칸 자체를 뺀다.
+  const pushVerified = (link, resolved, how) => {
+    const { price: _p, priceCurrency: _c, priceCheckedAt: _t, priceConditions: _k, liveFromBrowser: _b, linkFromBrowser: _l, ...rest } = o;
+    verified.push({
+      ...rest, affiliateUrl: link, resolvedUrl: resolved, linkCheckedVia: how,
+      detailCheckedVia: browserLive ? 'browser' : 'server',
+      ...(livePrice ? {
+        price: livePrice.price, priceCurrency: livePrice.currency,
+        priceCheckedAt: livePrice.checkedAt, priceConditions: priceConditionsOf(o, live),
+      } : {}),
+      ...(live.statedAvailability ? { statedAvailability: live.statedAvailability } : {}),
+    });
+  };
 
   // ── 2) 제휴 링크 ──────────────────────────────────────────────────────────
   if (DASHBOARD_ONLY.has(partner)) {
@@ -74,9 +126,12 @@ for (const o of observations) {
   }
 
   let affiliateUrl = null;
-  if (partner === 'yanolja') {
-    affiliateUrl = o.originalUrl;   // 야놀자는 원본 주소를 그대로 쓴다
-  } else {
+  if (ORIGINAL_URL_OK.has(partner)) {
+    // 원본 주소가 곧 등록할 링크다. 아래 '원본과 같은지' 검사를 건너뛴다.
+    pushVerified(o.originalUrl, o.originalUrl, 'original_url');
+    continue;
+  }
+  {
     try {
       affiliateUrl = await getPartnerIntegration(partner === 'tripcom' ? 'tripcom' : partner).createTrackedLink(o.originalUrl);
     } catch (error) {
@@ -90,12 +145,23 @@ for (const o of observations) {
   }
 
   // ── 3) 링크를 따라가 같은 상품에 닿는지 ───────────────────────────────────
+  // 사람이 브라우저로 이미 따라가 봤으면 그 결과를 쓴다 (KKday 처럼 서버 요청을 막는 곳).
+  if (o.linkFromBrowser?.resolvedUrl) {
+    const r = o.linkFromBrowser.resolvedUrl;
+    if (!sameSellerProductPage(new URL(o.originalUrl), new URL(r))) {
+      pending.push({ ...o, verifyStatus: 'affiliate_destination_unverified', affiliateUrl, resolvedUrl: r, reach: 'browser' });
+      continue;
+    }
+    pushVerified(affiliateUrl, r, 'browser');
+    continue;
+  }
   let resolvedUrl = null;
   let reach = 'not_checked';
   try {
     const res = await fetch(affiliateUrl, { redirect: 'follow', signal: AbortSignal.timeout(15000) });
     resolvedUrl = res.url || null;
-    reach = res.ok ? 'ok' : `http_${res.status}`;
+    // 403·429 는 '상품이 없다'가 아니라 '기계 요청을 막았다'는 뜻이다. 둘을 구분한다.
+    reach = res.ok ? 'ok' : ([403, 429].includes(res.status) ? `blocked_${res.status}` : `http_${res.status}`);
     await res.body?.cancel();
   } catch (error) {
     reach = 'request_failed';
@@ -105,18 +171,18 @@ for (const o of observations) {
     pending.push({ ...o, verifyStatus: 'affiliate_destination_unverified', affiliateUrl, resolvedUrl, reach });
     continue;
   }
+  if (reach !== 'ok') {
+    pending.push({
+      ...o, affiliateUrl, resolvedUrl, reach,
+      verifyStatus: reach.startsWith('blocked_') ? 'link_check_blocked' : 'affiliate_link_not_reachable',
+      note: reach.startsWith('blocked_')
+        ? '판매처가 기계 요청을 막았습니다. 상품이 없다는 뜻이 아닙니다. 브라우저로 링크를 열어 닿은 주소를 linkFromBrowser.resolvedUrl 로 넘겨 주세요.'
+        : '링크를 따라갔더니 상품이 열리지 않습니다.',
+    });
+    continue;
+  }
 
-  verified.push({
-    ...o,
-    affiliateUrl,
-    resolvedUrl,
-    // 상세에서 다시 읽은 값이 있으면 그것을 쓴다 (쌓아 둔 값보다 최신이다)
-    ...(live?.price ? {
-      price: live.price, priceCurrency: live.currency,
-      priceCheckedAt: live.checkedAt, priceConditions: o.priceConditions || '판매처 표시 가격',
-    } : {}),
-    ...(live?.statedAvailability ? { statedAvailability: live.statedAvailability } : {}),
-  });
+  pushVerified(affiliateUrl, resolvedUrl, reach);
 }
 
 console.log(JSON.stringify({ observations: verified }, null, 1));

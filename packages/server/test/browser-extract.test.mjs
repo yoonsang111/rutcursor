@@ -3,17 +3,28 @@ import { normalizeBrowserItem, normalizeBrowserBatch, toNumber } from '../src/br
 
 // 상품번호를 주소에서 뽑는다
 {
-  const r = normalizeBrowserItem({ url: 'https://www.kkday.com/ko/product/12156-osaka', name: '오사카 패스', price: '28,178' }, { partner: 'kkday' });
+  const r = normalizeBrowserItem({ url: 'https://www.kkday.com/ko/product/12156-osaka', name: '오사카 패스', price: '28,178', currency: 'KRW' }, { partner: 'kkday' });
   assert.equal(r.sellerProductId, '12156');
   assert.equal(r.price, 28178);
   assert.equal(r.currency, 'KRW');
   assert.equal(r.status, 'review_pending');
 }
 
-// 두 가격이 붙어 읽힌 것은 버린다 (17604 + 36894)
-assert.equal(toNumber('1,760,436,894'), null);
+// 숫자가 둘이면 가격이 아니다 — 크기로만 거르면 "1,000 2,000" 이 빠져나간다
+assert.equal(toNumber('17,604 36,894'), null);
+assert.equal(toNumber('1,000 2,000'), null, '작은 두 가격이 붙은 것도 걸러야 한다');
+assert.equal(toNumber('2개 59,000원'), null, '개수와 가격이 섞인 줄은 버린다');
+assert.equal(toNumber('12.50'), null, '소수는 통화 단위가 갈려 확정하지 않는다');
 assert.equal(toNumber('0'), null);
-assert.equal(toNumber('리뷰 7,722개'), 7722, '숫자만 남긴다 — 어느 숫자를 읽을지는 뽑는 쪽 책임');
+assert.equal(toNumber('₩45,000'), 45000);
+assert.equal(toNumber('45000원'), 45000);
+
+// 통화가 안 보이면 상품 자체를 버린다 — 원화로 단정하면 엔화가 원화가 된다
+assert.equal(normalizeBrowserItem({ url: 'https://www.kkday.com/ko/product/12156-x', name: '패스', price: 28178 }, { partner: 'kkday' }), null);
+
+// 밖에서 준 상품번호가 주소의 번호와 다르면 버린다
+assert.equal(normalizeBrowserItem({ url: 'https://www.kkday.com/ko/product/12156-x', name: '패스', externalId: '99999' }, { partner: 'kkday' }), null);
+assert.equal(normalizeBrowserItem({ url: 'https://www.kkday.com/ko/product/12156-x', name: '패스', externalId: '12156' }, { partner: 'kkday' }).sellerProductId, '12156');
 
 // 가격이 없으면 가격 칸 자체를 만들지 않는다 (0원으로 만들지 않는다)
 {
@@ -30,12 +41,12 @@ assert.equal(normalizeBrowserItem({ url: 'http://www.klook.com/ko/activity/892-x
 assert.equal(normalizeBrowserItem({ url: 'https://www.klook.com/ko/activity/892-x/', name: 'USJ' }, { partner: '모르는곳' }), null);
 
 // "부터" 표시는 그대로 남긴다 (옵션 중 최저가라는 뜻)
-assert.equal(normalizeBrowserItem({ url: 'https://www.waug.com/ko/activities/103594', name: '고베', price: 1512, fromPrice: true }, { partner: 'waug' }).fromPrice, true);
+assert.equal(normalizeBrowserItem({ url: 'https://www.waug.com/ko/activities/103594', name: '고베 티켓', price: 1512, currency: 'KRW', fromPrice: true }, { partner: 'waug' }).fromPrice, true);
 
 // 사진은 https 만, 5장까지
 {
   const r = normalizeBrowserItem({
-    url: 'https://www.kkday.com/ko/product/12156-x', name: '패스', price: 100,
+    url: 'https://www.kkday.com/ko/product/12156-x', name: '패스', price: 100, currency: 'KRW',
     imageUrls: ['http://a/1.jpg', 'https://a/2.jpg', 'https://a/3.jpg', 'https://a/4.jpg', 'https://a/5.jpg', 'https://a/6.jpg', 'https://a/7.jpg'],
   }, { partner: 'kkday' });
   assert.deepEqual(r.imageUrls, ['https://a/2.jpg', 'https://a/3.jpg', 'https://a/4.jpg', 'https://a/5.jpg', 'https://a/6.jpg']);
@@ -47,4 +58,4 @@ assert.equal(normalizeBrowserBatch([
   { url: 'https://www.kkday.com/ko/deals/b', name: '상품 주소가 아닌 것' },
 ], { partner: 'kkday' }).length, 1);
 
-console.log('browser-extract: 10가지 통과');
+console.log('browser-extract: 17가지 통과');

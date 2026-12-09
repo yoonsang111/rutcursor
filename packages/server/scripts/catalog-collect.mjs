@@ -71,9 +71,12 @@ const fromMyrealtripApi = async (source) => {
 const collected = [];
 const problems = [];
 for (const source of sources) {
+  // 공식 API 경로로 실제로 들어간 경우에만 그 문구를 근거로 쓴다.
+  // source.api 만 보고 붙이면, 다른 판매처가 api:true 를 달았을 때 실제 근거가 지워진다.
+  const viaOfficialApi = source.partner === 'myrealtrip' && source.api === true;
   let results;
   try {
-    results = source.partner === 'myrealtrip' && source.api
+    results = viaOfficialApi
       ? await fromMyrealtripApi(source)
       : await collectPartnerProducts(source, fetch);
   } catch (error) {
@@ -84,7 +87,8 @@ for (const source of sources) {
     const item = toCatalogItem(r, {
       ...context,
       keyword: source.keyword ?? context.keyword,
-      authorizationReference: source.authorizationReference ?? (source.api ? '공식 API (제휴 계약)' : null),
+      authorizationReference: viaOfficialApi ? '공식 API (제휴 계약)' : (source.authorizationReference ?? null),
+      source: viaOfficialApi ? 'official_api' : 'server_fetch',
     });
     if (item) collected.push(item);
     else problems.push({ partner: r.partner, url: r.url, status: r.status, reason: r.reason, httpStatus: r.httpStatus });

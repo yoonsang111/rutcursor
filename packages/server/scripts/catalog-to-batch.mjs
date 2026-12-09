@@ -50,6 +50,8 @@ const observations = picked.map((it) => {
   const ageDays = (Date.now() - Date.parse(it.checkedAt)) / 86400000;
   if (ageDays > STALE_DAYS) notes.push(`${it.key}: 쌓아 둔 가격이 ${Math.round(ageDays)}일 지났습니다 — 배치가 상세에서 다시 확인합니다`);
   if (!Number.isFinite(it.price)) notes.push(`${it.key}: 쌓아 둔 가격이 없습니다 — 가격 없이 초안으로 들어갑니다`);
+  if (it.fromPrice) notes.push(`${it.key}: "부터" 가격입니다 — 옵션에 따라 올라갑니다. 가격 조건에 적었습니다`);
+  if (it.source === 'browser' && imagesApproved) notes.push(`${it.key}: 화면에서 읽은 사진을 우리 사이트에 다시 싣습니다. 판매처가 사진 사용을 허용했는지 확인하셨나요?`);
   return {
     partner: it.partner,
     originalUrl: it.url,
@@ -62,8 +64,14 @@ const observations = picked.map((it) => {
       price: it.price,
       priceCurrency: it.currency,
       priceCheckedAt: it.checkedAt,
-      priceConditions: '판매처 표시 가격',
+      // "부터" 표시는 옵션 중 가장 싼 값이라는 뜻이다. 그냥 '표시 가격'이라고 적으면
+      // 선택 옵션 가격이 대표가로 실린다.
+      priceConditions: it.fromPrice ? '판매처 표시 최저가 (옵션에 따라 올라감)' : '판매처 표시 가격',
+      ...(it.priceDisplay ? { priceDisplay: it.priceDisplay } : {}),
     } : {}),
+    ...(it.fromPrice ? { fromPrice: true } : {}),
+    // 어디서 본 값인지 끝까지 들고 간다. 'browser' = 사람이 연 화면에서 읽은 것.
+    ...(it.source ? { observedVia: it.source } : {}),
     // 사진 사용 권리가 확인된 경우에만. 배치도 이 값이 참일 때만 받는다.
     imageUseApproved: imagesApproved,
     ...(imagesApproved && it.imageUrls?.length ? { images: it.imageUrls } : {}),

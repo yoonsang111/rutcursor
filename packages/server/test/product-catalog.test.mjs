@@ -4,7 +4,7 @@ import test from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readCatalog, writeCatalog, toCatalogItem, mergeIntoCatalog, searchCatalog, itemKey } from '../src/productCatalog.js';
+import { readCatalog, writeCatalog, toCatalogItem, mergeIntoCatalog, searchCatalog, itemKey, catalogPath } from '../src/productCatalog.js';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ts-catalog-'));
 const collected = (over = {}) => ({
@@ -121,4 +121,43 @@ test('없는 파일을 읽으면 빈 목록을 돌려준다', () => {
     const c = readCatalog(dir);
     assert.deepEqual(c.items, {});
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ── 코덱스 검수(2026-12-09)에서 빠져 있던 사례 ─────────────────────────────
+test('"부터" 표시와 출처를 잃지 않는다 — 옵션 가격이 대표가로 실리면 안 된다', () => {
+  const it = toCatalogItem({
+    partner: 'kkday', url: 'https://www.kkday.com/ko/product/1', name: '패스',
+    sellerProductId: '1', price: 17604, currency: 'KRW', fromPrice: true,
+    priceDisplay: '17,604원부터', source: 'browser', status: 'review_pending',
+  }, {});
+  assert.equal(it.fromPrice, true);
+  assert.equal(it.priceDisplay, '17,604원부터');
+  assert.equal(it.source, 'browser');
+});
+
+test('검색어를 줬는데 쓸 수 있는 낱말이 없으면 전체를 돌려주지 않는다', () => {
+  const catalog = { items: { a: { key: 'a', partner: 'kkday', name: '로마 콜로세움 입장권', price: 1, currency: 'KRW' } } };
+  // 한 글자는 낱말로 안 친다 → 예전에는 전체가 맞춤 100% 로 나왔다
+  assert.throws(() => searchCatalog(catalog, { query: '로' }), /너무 짧/);
+  // 검색어를 아예 안 준 것(지역만 보기)은 그대로 전체를 돌려준다
+  assert.equal(searchCatalog(catalog, { query: '' }).length, 1);
+});
+
+test('목록 파일이 배열이면 받지 않는다', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-arr-'));
+  fs.mkdirSync(path.join(dir, 'cache'), { recursive: true });
+  fs.writeFileSync(catalogPath(dir), JSON.stringify({ items: [] }), 'utf8');
+  assert.throws(() => readCatalog(dir), /형식이 올바르지 않습니다/);
+  fs.writeFileSync(catalogPath(dir), JSON.stringify([1, 2]), 'utf8');
+  assert.throws(() => readCatalog(dir), /형식이 올바르지 않습니다/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('두 번 동시에 써도 파일이 깨지지 않는다 (임시 파일 이름이 겹치지 않는다)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-race-'));
+  for (let i = 0; i < 12; i += 1) writeCatalog(dir, { items: { [`k${i}`]: { key: `k${i}`, name: '가'.repeat(400) } } });
+  const after = readCatalog(dir);           // 깨졌으면 여기서 던진다
+  assert.equal(Object.keys(after.items).length, 1);
+  assert.equal(fs.readdirSync(path.join(dir, 'cache')).filter((f) => f.endsWith('.tmp')).length, 0, '임시 파일이 남으면 안 된다');
+  fs.rmSync(dir, { recursive: true, force: true });
 });

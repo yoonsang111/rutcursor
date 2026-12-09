@@ -13,6 +13,7 @@
 //   - 쓰는 도중 끊겨도 파일이 깨지지 않게 임시 파일에 쓰고 바꿔치기한다.
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 export const CATALOG_VERSION = 1;
 
@@ -25,7 +26,8 @@ export const readCatalog = (dataDir) => {
   if (!fs.existsSync(file)) return blank();
   // 읽다가 깨진 파일을 만나면 빈 값으로 넘어가지 않는다. 그대로 두고 멈춘다.
   const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!parsed || typeof parsed !== 'object' || typeof parsed.items !== 'object' || parsed.items === null) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+      typeof parsed.items !== 'object' || parsed.items === null || Array.isArray(parsed.items)) {
     throw new Error(`목록 파일의 형식이 올바르지 않습니다: ${file}`);
   }
   return { version: parsed.version ?? CATALOG_VERSION, updatedAt: parsed.updatedAt ?? null, items: parsed.items };
@@ -34,10 +36,19 @@ export const readCatalog = (dataDir) => {
 export const writeCatalog = (dataDir, catalog) => {
   const file = catalogPath(dataDir);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ ...catalog, version: CATALOG_VERSION, updatedAt: new Date().toISOString() }, null, 1), 'utf8');
-  fs.renameSync(tmp, file);
+  // 임시 파일 이름은 실행마다 다르게 한다. 같은 이름이면 두 실행이 서로의 임시 파일을 뭉갠다.
+  const tmp = `${file}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify({ ...catalog, version: CATALOG_VERSION, updatedAt: new Date().toISOString() }, null, 1), 'utf8');
+    fs.renameSync(tmp, file);
+  } catch (error) {
+    try { fs.unlinkSync(tmp); } catch {}
+    throw error;
+  }
   return file;
+  // ponytail: 읽기~쓰기 사이에 다른 실행이 끼어들면 늦게 쓴 쪽이 이긴다.
+  // 지금은 사람이 명령을 하나씩 돌리는 구조라 그대로 둔다. 예약 실행을 겹쳐 돌릴 때
+  // 잠금이 필요하다 — 서버의 writerLock.js 는 서버가 떠 있으면 못 잡으니 별도 잠금이어야 한다.
 };
 
 export const itemKey = ({ partner, sellerProductId, url }) => {
@@ -64,7 +75,13 @@ export const toCatalogItem = (result, context = {}) => {
     // 가격은 수집기가 하나로 확정한 것만 들어온다. 범위·복수 가격은 애초에 비어 온다.
     price: Number.isFinite(result.price) ? result.price : null,
     currency: result.currency ?? null,
+    // 판매처가 "부터"를 붙였으면 옵션 중 가장 싼 값이라는 뜻이다. 이걸 잃으면
+    // 선택 옵션 가격을 대표가로 잘못 싣게 된다.
+    fromPrice: result.fromPrice === true,
+    priceDisplay: result.priceDisplay ?? null,
     statedAvailability: result.statedAvailability ?? null,
+    // 어디서 본 값인지. 'browser' = 사람이 연 화면에서 읽은 것.
+    source: result.source ?? context.source ?? null,
     imageUrls: Array.isArray(result.imageUrls) ? result.imageUrls.slice(0, 5) : [],
     country: context.country ?? null,
     city: context.city ?? null,
@@ -119,6 +136,11 @@ export const scoreItem = (item, queryTokens) => {
 
 export const searchCatalog = (catalog, { query = '', partner = null, country = null, city = null, category = null, limit = 5, minScore = 0.34 } = {}) => {
   const q = tokens(query);
+  // 검색어를 줬는데 쓸 수 있는 낱말이 하나도 없으면(예: 한 글자 "로") 멈춘다.
+  // 그냥 두면 전체 목록이 맞춤 100%로 나와 안 맞는 상품을 고르게 된다.
+  if (String(query ?? '').trim() && !q.size) {
+    throw new Error('검색어가 너무 짧습니다. 두 글자 이상인 낱말을 넣어 주세요.');
+  }
   const eq = (a, b) => !b || normalize(a) === normalize(b);
   const rows = Object.values(catalog.items)
     .filter((it) => eq(it.partner, partner) && eq(it.country, country) && eq(it.city, city) && eq(it.category, category))

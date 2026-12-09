@@ -60,10 +60,21 @@ const context = {
   city: flag('city') ?? null,
   category: flag('category') ?? null,
   keyword: flag('keyword') ?? null,
-  authorizationReference: '사람이 연 브라우저 화면 (browser)',
+  // 이건 권한 증빙이 아니라 '어디서 봤는지'다. 화면을 보는 것과, 그 값을 우리 사이트에
+  // 다시 싣는 것은 다른 문제다. 저장은 여기서 막지 않고(사람이 자기 화면을 본 것이므로),
+  // 재게시는 뒤 단계에서 사람이 판단한다 — 배치가 비공개 초안으로만 저장하고,
+  // 공개는 사람이 손으로 하기 때문이다.
+  authorizationReference: null,
+  source: 'browser',
 };
 
 const items = normalized.map((r) => toCatalogItem(r, context)).filter(Boolean);
+// 변환까지 끝났는데 0건이면 기존 목록을 건드리지 않는다
+if (!items.length) {
+  console.log(JSON.stringify({ mode: 'catalog_ingest_browser', saved: 0, received: list.length,
+    note: '목록에 넣을 수 있는 것이 없어 기존 목록을 건드리지 않았습니다' }, null, 1));
+  process.exit(1);
+}
 const catalog = readCatalog(DATA_DIR);
 const before = Object.keys(catalog.items).length;
 const summary = mergeIntoCatalog(catalog, items);
