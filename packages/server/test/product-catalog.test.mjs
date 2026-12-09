@@ -1,0 +1,124 @@
+// 목록 저장소와 로컬 검색 검사. 네트워크를 쓰지 않는다.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { readCatalog, writeCatalog, toCatalogItem, mergeIntoCatalog, searchCatalog, itemKey } from '../src/productCatalog.js';
+
+const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ts-catalog-'));
+const collected = (over = {}) => ({
+  partner: 'klook', url: 'https://www.klook.com/ko/activity/12345-colosseum/',
+  name: '로마 콜로세움 입장권', sellerProductId: '12345', price: 45000, currency: 'KRW',
+  statedAvailability: 'InStock', imageUrls: ['https://www.klook.com/a.jpg'],
+  status: 'review_pending', checkedAt: '2026-12-09T00:00:00.000Z', ...over,
+});
+
+test('검증 대기 자료만 목록에 넣는다', () => {
+  assert.ok(toCatalogItem(collected()));
+  // 수집기가 멈췄거나 상품을 특정하지 못한 것은 넣지 않는다
+  assert.equal(toCatalogItem(collected({ status: 'stopped' })), null);
+  assert.equal(toCatalogItem(collected({ status: 'no_unambiguous_product' })), null);
+  assert.equal(toCatalogItem(collected({ name: undefined })), null);
+});
+
+test('가격을 확인하지 못했으면 비워 둔다 (임의로 만들지 않는다)', () => {
+  const item = toCatalogItem(collected({ price: undefined, currency: undefined }));
+  assert.equal(item.price, null);
+  assert.equal(item.currency, null);
+});
+
+test('열쇠는 판매처+상품번호, 번호가 없으면 주소', () => {
+  assert.equal(itemKey({ partner: 'klook', sellerProductId: '12345' }), 'klook:id:12345');
+  assert.equal(itemKey({ partner: 'klook', url: 'https://x/y' }), 'klook:url:https://x/y');
+  assert.equal(itemKey({ partner: '', url: 'https://x/y' }), null);
+});
+
+test('같은 상품을 다시 넣어도 늘어나지 않고, 가격이 바뀌면 이력을 남긴다', () => {
+  const catalog = { version: 1, updatedAt: null, items: {} };
+  const ctx = { country: '이탈리아', city: '로마', category: '티켓/입장권', keyword: '콜로세움' };
+  const a = mergeIntoCatalog(catalog, [toCatalogItem(collected(), ctx)]);
+  assert.deepEqual([a.새로, a.갱신, a.그대로], [1, 0, 0]);
+
+  const b = mergeIntoCatalog(catalog, [toCatalogItem(collected(), ctx)]);
+  assert.deepEqual([b.새로, b.갱신, b.그대로], [0, 0, 1]);
+  assert.equal(Object.keys(catalog.items).length, 1, '같은 상품이 두 번 쌓이면 안 된다');
+
+  const c = mergeIntoCatalog(catalog, [toCatalogItem(collected({ price: 47000, checkedAt: '2026-12-10T00:00:00.000Z' }), ctx)]);
+  assert.deepEqual([c.새로, c.갱신], [0, 1]);
+  const saved = catalog.items['klook:id:12345'];
+  assert.equal(saved.price, 47000);
+  assert.deepEqual(saved.priceHistory, [{ at: '2026-12-09T00:00:00.000Z', price: 45000, currency: 'KRW' }]);
+  assert.equal(saved.firstSeenAt, '2026-12-09T00:00:00.000Z', '처음 본 시각은 그대로 둔다');
+});
+
+test('지역·분류는 이번에 안 넣으면 예전 값을 지킨다', () => {
+  const catalog = { version: 1, updatedAt: null, items: {} };
+  mergeIntoCatalog(catalog, [toCatalogItem(collected(), { country: '이탈리아', city: '로마' })]);
+  mergeIntoCatalog(catalog, [toCatalogItem(collected(), {})]);
+  const saved = catalog.items['klook:id:12345'];
+  assert.equal(saved.country, '이탈리아');
+  assert.equal(saved.city, '로마');
+});
+
+test('검색어·판매처·지역으로 걸러내고 개수를 지킨다', () => {
+  const catalog = { version: 1, updatedAt: null, items: {} };
+  const rome = { country: '이탈리아', city: '로마', category: '티켓/입장권' };
+  mergeIntoCatalog(catalog, [
+    toCatalogItem(collected(), rome),
+    toCatalogItem(collected({ sellerProductId: '2', name: '로마 바티칸 박물관 입장권' }), rome),
+    toCatalogItem(collected({ sellerProductId: '3', name: '로마 콜로세움 지하 투어', partner: 'kkday', url: 'https://www.kkday.com/ko/product/3-x' }), rome),
+    toCatalogItem(collected({ sellerProductId: '4', name: '파리 루브르 입장권' }), { country: '프랑스', city: '파리' }),
+  ]);
+  assert.equal(Object.keys(catalog.items).length, 4);
+
+  const colosseum = searchCatalog(catalog, { query: '콜로세움' });
+  assert.ok(colosseum.length >= 2 && colosseum.every((r) => r.name.includes('콜로세움')));
+
+  assert.deepEqual(searchCatalog(catalog, { query: '콜로세움', partner: 'kkday' }).map((r) => r.sellerProductId), ['3']);
+  assert.equal(searchCatalog(catalog, { city: '파리' }).length, 1);
+  assert.equal(searchCatalog(catalog, { query: '로마', limit: 1 }).length, 1, '개수 지정을 지켜야 한다');
+  assert.equal(searchCatalog(catalog, { query: '전혀없는말' }).length, 0);
+});
+
+test('검색 결과에는 다음 단계에 필요한 것만 담는다', () => {
+  const catalog = { version: 1, updatedAt: null, items: {} };
+  mergeIntoCatalog(catalog, [toCatalogItem(collected(), { country: '이탈리아', city: '로마' })]);
+  const [row] = searchCatalog(catalog, { query: '콜로세움' });
+  assert.deepEqual(Object.keys(row).sort(), [
+    'category', 'checkedAt', 'city', 'country', 'currency', 'name',
+    'partner', 'price', 'score', 'sellerProductId', 'statedAvailability', 'url',
+  ]);
+  // 사진 주소·수집 근거 같은 큰 값은 검색 결과에 넣지 않는다 (읽는 양을 줄이는 게 목적)
+  assert.equal(row.imageUrls, undefined);
+});
+
+test('파일로 저장하고 다시 읽어도 같다', () => {
+  const dir = tmpDir();
+  try {
+    const catalog = { version: 1, updatedAt: null, items: {} };
+    mergeIntoCatalog(catalog, [toCatalogItem(collected(), { city: '로마' })]);
+    writeCatalog(dir, catalog);
+    const again = readCatalog(dir);
+    assert.equal(Object.keys(again.items).length, 1);
+    assert.equal(again.items['klook:id:12345'].name, '로마 콜로세움 입장권');
+    assert.ok(again.updatedAt, '저장 시각이 남아야 한다');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('목록 파일이 깨져 있으면 빈 값으로 넘어가지 않고 멈춘다', () => {
+  const dir = tmpDir();
+  try {
+    fs.mkdirSync(path.join(dir, 'cache'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'cache', 'partner-catalog.json'), '{"items": 3}', 'utf8');
+    assert.throws(() => readCatalog(dir), /형식이 올바르지 않습니다/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('없는 파일을 읽으면 빈 목록을 돌려준다', () => {
+  const dir = tmpDir();
+  try {
+    const c = readCatalog(dir);
+    assert.deepEqual(c.items, {});
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

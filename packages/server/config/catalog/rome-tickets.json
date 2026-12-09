@@ -1,0 +1,17 @@
+{
+  "country": "이탈리아",
+  "city": "로마",
+  "category": "티켓/입장권",
+  "keyword": "로마 입장권",
+  "sources": [
+    {
+      "partner": "klook",
+      "origin": "https://www.klook.com",
+      "authorizationReference": "여기에 허용을 확인한 근거를 적습니다 (제휴 계약 조항·담당자 회신 등). 비우면 수집이 거절됩니다.",
+      "urls": [
+        "https://www.klook.com/ko/activity/1324-colosseum-roman-forum-palatine-hill-rome/",
+        "https://www.klook.com/ko/activity/1456-vatican-museums-sistine-chapel-rome/"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+// 수집한 상품 목록을 쌓아 두는 곳.
+//
+// collect-partner-products.mjs 는 결과를 화면에 뿌릴 뿐 저장하지 않는다. 그래서 같은 상품을
+// 찾을 때마다 판매처에 다시 요청하게 된다. 요청이 늘면 판매처에 민폐이고, 읽어 들이는 글이
+// 많아져 모델 비용도 커진다. 그래서 한 번 본 것은 여기에 쌓아 두고 다음부터는 여기서 찾는다.
+//
+// 저장 형식은 JSON 한 파일이다. 이 저장소는 DB 없이 JSON 으로 돌아가고 있어 같은 방식을 쓴다.
+// 열쇠는 '판매처 + 판매처 상품번호'다. 번호가 없으면 주소를 열쇠로 쓴다.
+//
+// 지켜야 할 것:
+//   - 수집에 실패했다고 기존 목록을 빈 값으로 덮지 않는다.
+//   - 가격·이름을 임의로 만들지 않는다. 확인 못 한 값은 비워 둔다.
+//   - 쓰는 도중 끊겨도 파일이 깨지지 않게 임시 파일에 쓰고 바꿔치기한다.
+import fs from 'node:fs';
+import path from 'node:path';
+
+export const CATALOG_VERSION = 1;
+
+export const catalogPath = (dataDir) => path.join(dataDir, 'cache', 'partner-catalog.json');
+
+const blank = () => ({ version: CATALOG_VERSION, updatedAt: null, items: {} });
+
+export const readCatalog = (dataDir) => {
+  const file = catalogPath(dataDir);
+  if (!fs.existsSync(file)) return blank();
+  // 읽다가 깨진 파일을 만나면 빈 값으로 넘어가지 않는다. 그대로 두고 멈춘다.
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!parsed || typeof parsed !== 'object' || typeof parsed.items !== 'object' || parsed.items === null) {
+    throw new Error(`목록 파일의 형식이 올바르지 않습니다: ${file}`);
+  }
+  return { version: parsed.version ?? CATALOG_VERSION, updatedAt: parsed.updatedAt ?? null, items: parsed.items };
+};
+
+export const writeCatalog = (dataDir, catalog) => {
+  const file = catalogPath(dataDir);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ ...catalog, version: CATALOG_VERSION, updatedAt: new Date().toISOString() }, null, 1), 'utf8');
+  fs.renameSync(tmp, file);
+  return file;
+};
+
+export const itemKey = ({ partner, sellerProductId, url }) => {
+  const p = String(partner || '').trim().toLowerCase();
+  if (!p) return null;
+  const id = String(sellerProductId ?? '').trim();
+  if (id) return `${p}:id:${id}`;
+  const u = String(url || '').trim();
+  return u ? `${p}:url:${u}` : null;
+};
+
+// 수집 결과 한 건을 목록에 넣을 수 있는 모양으로 바꾼다.
+// status 가 review_pending 인 것만 쓸모가 있다 (수집기가 "사람이 확인할 자료"로 표시한 것).
+export const toCatalogItem = (result, context = {}) => {
+  if (!result || result.status !== 'review_pending') return null;
+  const key = itemKey(result);
+  if (!key || !result.name) return null;
+  return {
+    key,
+    partner: result.partner,
+    sellerProductId: result.sellerProductId ?? null,
+    name: String(result.name).trim(),
+    url: result.url,
+    // 가격은 수집기가 하나로 확정한 것만 들어온다. 범위·복수 가격은 애초에 비어 온다.
+    price: Number.isFinite(result.price) ? result.price : null,
+    currency: result.currency ?? null,
+    statedAvailability: result.statedAvailability ?? null,
+    imageUrls: Array.isArray(result.imageUrls) ? result.imageUrls.slice(0, 5) : [],
+    country: context.country ?? null,
+    city: context.city ?? null,
+    category: context.category ?? null,
+    keyword: context.keyword ?? null,
+    authorizationReference: context.authorizationReference ?? null,
+    checkedAt: result.checkedAt ?? new Date().toISOString(),
+  };
+};
+
+// 들어온 것들을 목록에 합친다. 기존 항목은 덮어쓰되, 새로 온 값이 비어 있으면 예전 값을 지키지 않는다
+// — 지운 것인지 못 읽은 것인지 알 수 없기 때문이다. 대신 '언제 봤는지'를 갱신하고 가격 이력을 남긴다.
+export const mergeIntoCatalog = (catalog, items, { keepHistory = 20 } = {}) => {
+  const summary = { 새로: 0, 갱신: 0, 그대로: 0, 건너뜀: 0 };
+  for (const item of items) {
+    if (!item?.key) { summary.건너뜀 += 1; continue; }
+    const cur = catalog.items[item.key];
+    const priceChanged = cur && Number.isFinite(cur.price) && Number.isFinite(item.price) && cur.price !== item.price;
+    const next = {
+      ...item,
+      // 지역·분류는 수집할 때 사람이 지정한 값이라, 이번에 안 넣었으면 예전 것을 지킨다
+      country: item.country ?? cur?.country ?? null,
+      city: item.city ?? cur?.city ?? null,
+      category: item.category ?? cur?.category ?? null,
+      keywords: [...new Set([...(cur?.keywords || []), ...(item.keyword ? [item.keyword] : [])])],
+      firstSeenAt: cur?.firstSeenAt ?? item.checkedAt,
+      priceHistory: priceChanged
+        ? [...(cur.priceHistory || []).slice(-(keepHistory - 1)), { at: cur.checkedAt, price: cur.price, currency: cur.currency }]
+        : cur?.priceHistory ?? [],
+    };
+    delete next.keyword;
+    if (!cur) summary.새로 += 1;
+    else if (cur.name !== next.name || cur.price !== next.price) summary.갱신 += 1;
+    else summary.그대로 += 1;
+    catalog.items[item.key] = next;
+  }
+  return summary;
+};
+
+// ── 로컬 검색 ───────────────────────────────────────────────────────────────
+// 판매처에 다시 묻지 않고 쌓아 둔 목록에서 찾는다.
+const normalize = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+const tokens = (s) => new Set(normalize(s).replace(/[^가-힣a-z0-9]+/g, ' ').split(' ').filter((w) => w.length >= 2));
+
+export const scoreItem = (item, queryTokens) => {
+  if (!queryTokens.size) return 0;
+  const name = tokens(item.name);
+  let hit = 0;
+  for (const t of queryTokens) if (name.has(t)) hit += 1;
+  return hit / queryTokens.size;
+};
+
+export const searchCatalog = (catalog, { query = '', partner = null, country = null, city = null, category = null, limit = 5, minScore = 0.34 } = {}) => {
+  const q = tokens(query);
+  const eq = (a, b) => !b || normalize(a) === normalize(b);
+  const rows = Object.values(catalog.items)
+    .filter((it) => eq(it.partner, partner) && eq(it.country, country) && eq(it.city, city) && eq(it.category, category))
+    .map((it) => ({ item: it, score: q.size ? scoreItem(it, q) : 1 }))
+    .filter((r) => (q.size ? r.score >= minScore : true))
+    .sort((a, b) => b.score - a.score || String(a.item.name).length - String(b.item.name).length);
+  const n = Number.isInteger(limit) && limit > 0 && limit <= 50 ? limit : 5;
+  return rows.slice(0, n).map(({ item, score }) => ({
+    partner: item.partner,
+    sellerProductId: item.sellerProductId,
+    name: item.name,
+    url: item.url,
+    price: item.price,
+    currency: item.currency,
+    statedAvailability: item.statedAvailability,
+    country: item.country,
+    city: item.city,
+    category: item.category,
+    checkedAt: item.checkedAt,
+    score: Math.round(score * 100) / 100,
+  }));
+};
