@@ -22,6 +22,18 @@ const LEAVE_MESSAGE = '저장하지 않은 변경 내용이 있어요. 그래도
 // 오류가 있을 때 화면을 옮겨 줄 순서 (위에서 아래로)
 const ERROR_ORDER = ['name', 'description', 'price', 'rating', 'reviewCount', 'categories', 'locations', 'partnerLinks'];
 
+// 승인 화면에서 '같은 상품으로 본 근거' 를 한국어로 보여 주기 위한 이름표
+const COMPARE_LABELS: Record<string, string> = {
+  type: '종류', country: '나라', region: '지역', venue: '장소', ticket: '권종',
+  ageGroup: '연령', accessArea: '이용 구역', origin: '출발', destination: '도착',
+  direction: '방향', duration: '소요 시간', coverage: '이용 범위',
+  itinerary: '일정', included: '포함', excluded: '불포함',
+};
+// 상품 종류 값(partnerCandidate.js 의 fields 열쇠)도 한국어로
+const COMPARE_VALUES: Record<string, string> = {
+  admission: '입장권', transport: '교통', tour: '투어',
+};
+
 // 공개 상태 안내 (손님에게 보일지). 판매처 예약 가능 여부와는 따로 정함
 const PUBLISH_OPTIONS: Array<{ value: Exclude<PublishStatus, 'needs_classification'>; label: string; help: string }> = [
   { value: 'draft', label: '초안', help: '작성·수집·검수 중. 관리자만 볼 수 있어요' },
@@ -173,17 +185,23 @@ export default function ProductFormPage() {
     const p = (await api.getProduct(id)) as any;   // 실패를 삼키면 승인했는데 옛 목록이 남는다
     const rev = Number(p?.rev) || 0;
     setCands({ list: Array.isArray(p?.pendingPartnerCandidates) ? p.pendingPartnerCandidates : [], rev });
-    // 승인하면 서버에서 저장 번호가 오르고 판매처 링크도 하나 늘어난다.
-    // 저장 번호만 맞추면 폼이 들고 있던 '옛 판매처 목록' 으로 조용히 덮어써서
-    // 방금 승인한 판매처가 사라진다. 둘을 같이 맞춰야 한다. (코덱스 5차 지적 ④ 재고침)
+    // 승인하면 서버에서 저장 번호가 오르고 판매처가 하나 늘어난다. 두 가지를 다 틀렸었다.
+    //  - 저장 번호만 맞추면: 폼의 옛 목록으로 덮어써서 방금 승인한 판매처가 사라진다
+    //  - 서버 목록으로 통째로 바꾸면: 대표님이 고치던 가격이 되돌아간다
+    // 그래서 '새로 생긴 판매처만 더한다'. 이미 폼에 있는 줄은 손대지 않는다.
+    // (코덱스 5·6·7차 지적)
     if (syncFormRev) {
-      setFormData((prev) => ({
-        ...prev,
-        baseRev: rev,
-        partnerLinks: Array.isArray(p?.partnerLinks) && p.partnerLinks.length > 0
-          ? p.partnerLinks
-          : prev.partnerLinks,
-      }));
+      const key = (v: unknown) => String(v ?? '').trim().toLowerCase();
+      setFormData((prev) => {
+        const have = new Set(prev.partnerLinks.map((l) => key(l.partner)));
+        const added = (Array.isArray(p?.partnerLinks) ? p.partnerLinks : [])
+          .filter((l: PartnerLink) => !have.has(key(l.partner)));
+        return {
+          ...prev,
+          baseRev: rev,
+          ...(added.length ? { partnerLinks: [...prev.partnerLinks, ...added] } : {}),
+        };
+      });
     }
   }, [isEdit, id]);
 
@@ -199,7 +217,8 @@ export default function ProductFormPage() {
       alert('승인했어요. 판매처 링크로 들어갔습니다. 화면을 새로 불러오면 아래 목록에 보여요.');
     } catch (e: any) {
       setCandError(e?.message || '승인하지 못했어요.');
-      await loadCands(true).catch(() => setCandError('승인 결과를 다시 불러오지 못했어요. 화면을 새로 고쳐 주세요.'));
+      // 실패했으면 폼은 그대로 두고 후보 목록만 다시 본다 (고치던 내용을 건드리지 않게)
+      await loadCands(false).catch(() => setCandError('승인 결과를 다시 불러오지 못했어요. 화면을 새로 고쳐 주세요.'));
     } finally {
       setCandBusy('');
     }
@@ -1097,6 +1116,20 @@ export default function ProductFormPage() {
                     상품번호 {c.externalId} · {who}
                     {when ? ` · ${when}` : ''}
                   </p>
+                  {/* 같은 상품이라고 본 근거. 이게 없으면 대표님은 이름과 가격만 보고
+                      '같은 관광지의 다른 구간·연령' 을 같은 상품으로 승인할 수 있다. (코덱스 7차 지적) */}
+                  {c.comparison?.offer && (
+                    <p className="text-xs text-gray-600">
+                      같은 상품으로 본 근거:{' '}
+                      {Object.entries(c.comparison.offer)
+                        .filter(([, v]) => v)
+                        .map(([k, v]) => `${COMPARE_LABELS[k] || k} ${COMPARE_VALUES[String(v)] || v}`)
+                        .join(' · ')}
+                    </p>
+                  )}
+                  {c.evidenceUrl && c.evidenceUrl !== c.url && (
+                    <p className="text-xs text-gray-500 break-all">근거로 본 판매처 쪽 주소: {c.evidenceUrl}</p>
+                  )}
                   <button
                     type="button"
                     onClick={() => approveCand(c)}

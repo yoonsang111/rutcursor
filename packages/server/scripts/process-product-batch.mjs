@@ -128,6 +128,9 @@ export async function processProductBatch(config, { request, fetchPage = fetch, 
             ...(link.price !== undefined ? {
               price: link.price, currency: link.priceCurrency, checkedAt: link.priceCheckedAt,
               conditions: link.priceConditions,
+              // 판매처 화면에 적힌 문구('45,000원부터')를 승인 화면에서 봐야 한다.
+              // 여기서 안 보내면 대표님은 '부터' 를 모른 채 승인한다. (코덱스 7차 지적)
+              display: link.priceDisplay,
             } : {}),
             // 목적지는 확인됐다. 다만 '누가' 확인했는지를 남긴다 — 사람이 브라우저로
             // 보고 적어 준 것과 코드가 직접 받아 본 것은 믿음의 무게가 다르다.

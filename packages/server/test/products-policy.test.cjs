@@ -655,11 +655,12 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
 
     // 대표님은 화면에 보이는 '판매처·링크·가격' 을 보고 승인한다. 보이는 것과 저장되는 것이
     // 다르거나, 가격이 없거나, 시각이 글자이면 승인시키면 안 된다. (코덱스 5차 지적)
-    const withCandidate = (evidence) => {
+    const withCandidate = (evidence, evidenceUrl) => {
       const list = s.stored();
       const target = list.find((item) => item.id === '1');
       target.pendingPartnerCandidates = [{
         partner: 'WAUG', externalId: 'W1', url: 'https://www.waug.com/ko/activities/333',
+        ...(evidenceUrl ? { evidenceUrl } : {}),
         comparison: { decision: 'matches_supplied_facts' },
         offerEvidence: { destinationVerified: true, verifiedBy: 'human', ...evidence },
       }];
@@ -669,12 +670,13 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
     const approveW1 = (rev) => request('POST', '/products/1/partner-candidates/approve',
       { partner: 'WAUG', externalId: 'W1', baseRev: rev, approved: true }, true);
 
+    // 근거로 본 상품 페이지와 링크가 실제로 닿은 곳이 다른 상품이면 승인하면 안 된다
     let rev = withCandidate({
       resolvedUrl: 'https://www.waug.com/ko/activities/999-DIFFERENT',
       price: { price: 45000, priceCurrency: 'KRW' },
-    });
+    }, 'https://www.waug.com/ko/activities/333');
     await assert.rejects(() => approveW1(rev), /tourstream_http_422/,
-      '화면이 보여 준 주소와 저장될 주소가 다르면 승인 거부');
+      '근거로 본 상품과 도착지가 다르면 승인 거부');
 
     rev = withCandidate({ resolvedUrl: 'https://www.waug.com/ko/activities/333', price: {} });
     await assert.rejects(() => approveW1(rev), /tourstream_http_422/,
@@ -683,11 +685,11 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
     // 제휴 링크는 눌렀을 때 상품 페이지로 옮겨 가는 것이 정상이다. 글자까지 같아야 한다고
     // 보면 멀쩡한 링크를 막는다. 같은 판매처의 같은 상품이면 통과해야 한다. (코덱스 6차 지적)
     // 아직 연결되지 않은 판매처로 해야 '이미 있는 판매처' 로 막히지 않는다
-    const withOther = (partner, url, evidence) => {
+    const withOther = (partner, url, evidence, evidenceUrl) => {
       const list = s.stored();
       const target = list.find((item) => item.id === '1');
       target.pendingPartnerCandidates = [{
-        partner, externalId: 'X1', url,
+        partner, externalId: 'X1', url, ...(evidenceUrl ? { evidenceUrl } : {}),
         comparison: { decision: 'matches_supplied_facts' },
         offerEvidence: { destinationVerified: true, verifiedBy: 'human', ...evidence },
       }];
@@ -700,13 +702,40 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
     rev = withOther('tripcom', 'https://kr.trip.com/things-to-do/detail/61779269?allianceid=99', {
       resolvedUrl: 'https://kr.trip.com/things-to-do/detail/61779269',
       price: { price: '45000', priceCurrency: 'KRW' },
-    });
+    }, 'https://kr.trip.com/things-to-do/detail/61779269?allianceid=99');
     const redirected = await approveX1('tripcom', rev);
     assert.equal(redirected.status, 200, '제휴 꼬리표만 다르고 같은 상품이면 승인된다');
     const rLink = redirected.body.partnerLinks.find((l) => /trip/i.test(l.partner));
     assert.strictEqual(rLink.price, 45000, "검사만 하고 글자 '45000' 을 그대로 저장하면 안 된다");
 
     // 무한대·상한 초과는 생성 때와 같은 기준으로 막는다
+    // 제휴 링크가 판매처와 다른 호스트로 발급되는 경우(마이리얼트립 myrealt.rip).
+    // 저장되는 url 과 도착지를 비교하면 막힌다. 후보를 만들 때 본 짝
+    // (evidenceUrl ↔ resolvedUrl)을 봐야 한다. (코덱스 7차 지적)
+    rev = (() => {
+      const list = s.stored();
+      const target = list.find((item) => item.id === '1');
+      target.pendingPartnerCandidates = [{
+        partner: 'myrealtrip', externalId: 'M1',
+        url: 'https://myrealt.rip/abc123',
+        evidenceUrl: 'https://www.myrealtrip.com/offers/123456',
+        comparison: { decision: 'matches_supplied_facts' },
+        offerEvidence: {
+          destinationVerified: true, verifiedBy: 'human',
+          resolvedUrl: 'https://www.myrealtrip.com/offers/123456',
+          price: { price: 33000, priceCurrency: 'KRW' },
+        },
+      }];
+      fs.writeFileSync(path.join(s.dir, 'products.json'), JSON.stringify(list));
+      return target.rev;
+    })();
+    const crossHost = await request('POST', '/products/1/partner-candidates/approve',
+      { partner: 'myrealtrip', externalId: 'M1', baseRev: rev, approved: true }, true);
+    assert.equal(crossHost.status, 200, '제휴 링크가 다른 호스트여도 근거 주소와 도착지가 같으면 승인된다');
+    assert.equal(
+      crossHost.body.partnerLinks.find((l) => /myrealtrip/i.test(l.partner)).url,
+      'https://myrealt.rip/abc123', '저장되는 것은 제휴 링크 그대로');
+
     rev = withOther('yanolja', 'https://nol.yanolja.com/ticket/products/Y6001364', {
       resolvedUrl: 'https://nol.yanolja.com/ticket/products/Y6001364',
       price: { price: 'Infinity', priceCurrency: 'KRW' },

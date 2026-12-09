@@ -1460,7 +1460,7 @@ app.post('/api/products/:id/partner-candidates', requireAdminKey, (req, res) => 
       status: 'review_pending',
     };
     if (offerEvidence) {
-      const { resolvedUrl, destinationVerified, price, currency, checkedAt, conditions,
+      const { resolvedUrl, destinationVerified, price, currency, checkedAt, conditions, display,
         verifiedBy, evidence, detailCheckedVia, linkCheckedVia, observedVia, detailCheckedAt, linkCheckedAt } = offerEvidence;
       const original = new URL(evidenceUrl);
       const resolved = isWebUrl(resolvedUrl, ['https:']) ? new URL(resolvedUrl) : null;
@@ -1489,6 +1489,8 @@ app.post('/api/products/:id/partner-candidates', requireAdminKey, (req, res) => 
         candidate.offerEvidence.price = {
           price: verified.price, priceCurrency: verified.priceCurrency,
           priceCheckedAt: verified.priceCheckedAt, priceConditions: verified.priceConditions,
+          // 판매처 화면 문구는 승인할 때 사람이 봐야 하는 값이라 버리지 않는다
+          ...(typeof display === 'string' && display.trim() ? { priceDisplay: display.trim().slice(0, 60) } : {}),
         };
       }
     }
@@ -1532,11 +1534,15 @@ app.post('/api/products/:id/partner-candidates/approve', requireAdminKey, (req, 
     // 제휴 링크는 눌렀을 때 상품 페이지로 옮겨 가는 것이 정상이라, 두 주소가 글자까지
     // 같아야 한다고 보면 멀쩡한 링크를 막는다. 같은 판매처의 같은 상품인지만 본다.
     // (코덱스 6차 지적 — 5차 고침이 과했다)
+    // 후보를 만들 때 서버가 확인한 짝은 evidenceUrl(판매처 상품 페이지) ↔ resolvedUrl(도착지) 다.
+    // 저장되는 url 은 제휴 링크라 호스트부터 다를 수 있다 (마이리얼트립 myrealt.rip).
+    // 그 둘을 비교하면 멀쩡한 링크가 막힌다. 만들 때 본 짝을 그대로 다시 본다. (코덱스 7차 지적)
     const dest = candidate.offerEvidence.resolvedUrl;
-    if (typeof dest === 'string' && dest.trim()) {
+    const basis = candidate.evidenceUrl;
+    if (typeof dest === 'string' && dest.trim() && typeof basis === 'string' && basis.trim()) {
       let ok = false;
-      try { ok = sameSellerProductPage(new URL(candidate.url), new URL(dest)); } catch { ok = false; }
-      if (!ok) throw productInputError('저장될 주소와 확인한 도착지가 같은 상품이 아닙니다. 후보를 다시 만들어 주세요', 422);
+      try { ok = sameSellerProductPage(new URL(basis), new URL(dest)); } catch { ok = false; }
+      if (!ok) throw productInputError('근거로 본 상품 페이지와 확인한 도착지가 같은 상품이 아닙니다. 후보를 다시 만들어 주세요', 422);
     }
     // 가격이 없으면 '가격을 보고 승인한다' 가 성립하지 않는다. 생성 때와 같은 기준으로 본다
     // (문자열·무한대·상한 초과를 통과시키지 않게).
