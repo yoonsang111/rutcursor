@@ -797,6 +797,17 @@ const ISO_CURRENCIES = new Set(typeof Intl.supportedValuesOf === 'function' ? In
 const FUTURE_SLACK_MS = 5 * 60 * 1000;
 const MAX_PRICE = 1e10; // 가격 상한 (어느 통화든 상품 가격으로 이보다 크면 입력 오류)
 
+// 판매처가 화면에 쓴 문구('139,891원부터')를 그대로 쓸지 판단한다.
+// 확인된 숫자가 그 문구 안에 있어야 한다. 없으면 버린다 — 문구는 손님 화면에서
+// 숫자보다 먼저 보이므로, 어긋난 문구는 가격을 속이는 것과 같다.
+const priceDisplayMatching = (display, price) => {
+  const text = typeof display === 'string' ? display.trim() : '';
+  if (!text || text.length > 60 || !(Number(price) > 0)) return false;
+  const digits = text.replace(/[^\d]/g, '');
+  const plain = String(Math.round(Number(price)));
+  return digits.includes(plain);
+};
+
 // 요청의 판매처 하나 검사 (빈 줄만 무시, 그 밖의 잘못된 값은 400)
 const parseSentLink = (raw, nowMs) => {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw productInputError('판매처 형식이 올바르지 않아요');
@@ -1489,8 +1500,10 @@ app.post('/api/products/:id/partner-candidates', requireAdminKey, (req, res) => 
         candidate.offerEvidence.price = {
           price: verified.price, priceCurrency: verified.priceCurrency,
           priceCheckedAt: verified.priceCheckedAt, priceConditions: verified.priceConditions,
-          // 판매처 화면 문구는 승인할 때 사람이 봐야 하는 값이라 버리지 않는다
-          ...(typeof display === 'string' && display.trim() ? { priceDisplay: display.trim().slice(0, 60) } : {}),
+          // 판매처 화면 문구는 승인할 때 사람이 봐야 하는 값이라 버리지 않는다.
+          // 다만 확인된 숫자를 담고 있을 때만 받는다 — '무료' 나 '1,000원' 같이
+          // 숫자와 어긋난 문구가 손님 화면까지 그대로 나가면 안 된다. (코덱스 8차 지적)
+          ...(priceDisplayMatching(display, verified.price) ? { priceDisplay: display.trim() } : {}),
         };
       }
     }
@@ -1537,12 +1550,14 @@ app.post('/api/products/:id/partner-candidates/approve', requireAdminKey, (req, 
     // 후보를 만들 때 서버가 확인한 짝은 evidenceUrl(판매처 상품 페이지) ↔ resolvedUrl(도착지) 다.
     // 저장되는 url 은 제휴 링크라 호스트부터 다를 수 있다 (마이리얼트립 myrealt.rip).
     // 그 둘을 비교하면 멀쩡한 링크가 막힌다. 만들 때 본 짝을 그대로 다시 본다. (코덱스 7차 지적)
+    // 둘 중 하나라도 없으면 건너뛰지 않고 막는다. 지금 생성 경로는 둘 다 넣지만,
+    // 옛 자료나 다른 경로로 들어온 후보가 검사 없이 통과하면 안 된다. (코덱스 8차 지적)
     const dest = candidate.offerEvidence.resolvedUrl;
     const basis = candidate.evidenceUrl;
-    if (typeof dest === 'string' && dest.trim() && typeof basis === 'string' && basis.trim()) {
-      let ok = false;
-      try { ok = sameSellerProductPage(new URL(basis), new URL(dest)); } catch { ok = false; }
-      if (!ok) throw productInputError('근거로 본 상품 페이지와 확인한 도착지가 같은 상품이 아닙니다. 후보를 다시 만들어 주세요', 422);
+    let sameProduct = false;
+    try { sameProduct = sameSellerProductPage(new URL(basis), new URL(dest)); } catch { sameProduct = false; }
+    if (!sameProduct) {
+      throw productInputError('근거로 본 상품 페이지와 확인한 도착지가 같은 상품인지 확인되지 않았습니다. 후보를 다시 만들어 주세요', 422);
     }
     // 가격이 없으면 '가격을 보고 승인한다' 가 성립하지 않는다. 생성 때와 같은 기준으로 본다
     // (문자열·무한대·상한 초과를 통과시키지 않게).

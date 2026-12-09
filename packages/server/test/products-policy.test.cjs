@@ -736,6 +736,20 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
       crossHost.body.partnerLinks.find((l) => /myrealtrip/i.test(l.partner)).url,
       'https://myrealt.rip/abc123', '저장되는 것은 제휴 링크 그대로');
 
+    // 근거 주소나 도착지가 빠진 후보는 검사를 건너뛰지 말고 막아야 한다 (코덱스 8차 지적)
+    const YURL = 'https://nol.yanolja.com/ticket/products/Y999';
+    rev = withOther('yanolja', YURL, {
+      price: { price: 1000, priceCurrency: 'KRW' },   // resolvedUrl 없음
+    }, YURL);
+    await assert.rejects(() => approveX1('yanolja', rev), /tourstream_http_422/,
+      '도착지를 확인하지 않은 후보는 승인 거부');
+
+    rev = withOther('yanolja', YURL, {
+      resolvedUrl: YURL, price: { price: 1000, priceCurrency: 'KRW' },
+    });                                                // evidenceUrl 없음
+    await assert.rejects(() => approveX1('yanolja', rev), /tourstream_http_422/,
+      '근거 주소가 없는 후보는 승인 거부');
+
     rev = withOther('yanolja', 'https://nol.yanolja.com/ticket/products/Y6001364', {
       resolvedUrl: 'https://nol.yanolja.com/ticket/products/Y6001364',
       price: { price: 'Infinity', priceCurrency: 'KRW' },
@@ -747,7 +761,7 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
       resolvedUrl: 'https://www.waug.com/ko/activities/333',
       detailCheckedAt: '아무말', linkCheckedAt: iso(now),
       price: { price: 45000, priceCurrency: 'KRW' },
-    });
+    }, 'https://www.waug.com/ko/activities/333');
     const res = await approveW1(rev);
     assert.equal(res.status, 200, '주소·가격이 맞으면 승인된다');
     const wLink = res.body.partnerLinks.find((l) => /waug/i.test(l.partner));

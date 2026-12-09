@@ -180,26 +180,35 @@ export default function ProductFormPage() {
   const [candBusy, setCandBusy] = useState('');
   const [candError, setCandError] = useState('');
 
-  const loadCands = React.useCallback(async (syncFormRev = false) => {
+  const loadCands = React.useCallback(async (approvedPartner?: string) => {
     if (!isEdit || !id) return;
     const p = (await api.getProduct(id)) as any;   // 실패를 삼키면 승인했는데 옛 목록이 남는다
     const rev = Number(p?.rev) || 0;
     setCands({ list: Array.isArray(p?.pendingPartnerCandidates) ? p.pendingPartnerCandidates : [], rev });
-    // 승인하면 서버에서 저장 번호가 오르고 판매처가 하나 늘어난다. 두 가지를 다 틀렸었다.
-    //  - 저장 번호만 맞추면: 폼의 옛 목록으로 덮어써서 방금 승인한 판매처가 사라진다
-    //  - 서버 목록으로 통째로 바꾸면: 대표님이 고치던 가격이 되돌아간다
-    // 그래서 '새로 생긴 판매처만 더한다'. 이미 폼에 있는 줄은 손대지 않는다.
-    // (코덱스 5·6·7차 지적)
-    if (syncFormRev) {
+    // 승인 후 폼을 맞추는 일을 네 번 틀렸다. 기록해 둔다.
+    //  5차: 저장 번호를 안 맞춤      → 이어서 저장하면 409
+    //  6차: 저장 번호만 맞춤         → 방금 승인한 판매처가 지워짐
+    //  7차: 서버 목록으로 통째로 바꿈 → 대표님이 고치던 내용이 되돌아감
+    //  8차: 폼에 없는 것을 다 더함    → 대표님이 지운 판매처가 되살아남
+    // 그래서 '방금 승인한 그 판매처 하나만' 더한다. 나머지는 손대지 않는다.
+    if (approvedPartner) {
       const key = (v: unknown) => String(v ?? '').trim().toLowerCase();
+      const want = key(approvedPartner);
+      const fresh = (Array.isArray(p?.partnerLinks) ? p.partnerLinks : [])
+        .find((l: PartnerLink) => key(l.partner) === want);
       setFormData((prev) => {
-        const have = new Set(prev.partnerLinks.map((l) => key(l.partner)));
-        const added = (Array.isArray(p?.partnerLinks) ? p.partnerLinks : [])
-          .filter((l: PartnerLink) => !have.has(key(l.partner)));
+        const already = prev.partnerLinks.some((l) => key(l.partner) === want);
+        // 폼에 같은 판매처를 손으로 넣어 둔 상태면 덮어쓰지 않는다. 대신 알린다 —
+        // 모르고 저장하면 방금 승인한 주소·가격 대신 폼의 값이 남는다.
+        if (already) {
+          setCandError(`폼에 이미 ${approvedPartner} 줄이 있어 승인한 내용이 반영되지 않았어요. `
+            + '지금 저장하면 폼의 값이 남습니다. 승인한 값을 쓰려면 화면을 새로 불러와 주세요.');
+          return { ...prev, baseRev: rev };
+        }
         return {
           ...prev,
           baseRev: rev,
-          ...(added.length ? { partnerLinks: [...prev.partnerLinks, ...added] } : {}),
+          ...(fresh ? { partnerLinks: [...prev.partnerLinks, fresh] } : {}),
         };
       });
     }
@@ -213,12 +222,12 @@ export default function ProductFormPage() {
     setCandError('');
     try {
       await api.approvePartnerCandidate(id as string, { partner: c.partner, externalId: c.externalId, baseRev: cands.rev });
-      await loadCands(true);
+      await loadCands(c.partner);
       alert('승인했어요. 판매처 링크로 들어갔습니다. 화면을 새로 불러오면 아래 목록에 보여요.');
     } catch (e: any) {
       setCandError(e?.message || '승인하지 못했어요.');
       // 실패했으면 폼은 그대로 두고 후보 목록만 다시 본다 (고치던 내용을 건드리지 않게)
-      await loadCands(false).catch(() => setCandError('승인 결과를 다시 불러오지 못했어요. 화면을 새로 고쳐 주세요.'));
+      await loadCands().catch(() => setCandError('승인 결과를 다시 불러오지 못했어요. 화면을 새로 고쳐 주세요.'));
     } finally {
       setCandBusy('');
     }
@@ -1116,11 +1125,12 @@ export default function ProductFormPage() {
                     상품번호 {c.externalId} · {who}
                     {when ? ` · ${when}` : ''}
                   </p>
-                  {/* 같은 상품이라고 본 근거. 이게 없으면 대표님은 이름과 가격만 보고
-                      '같은 관광지의 다른 구간·연령' 을 같은 상품으로 승인할 수 있다. (코덱스 7차 지적) */}
+                  {/* 이름과 가격만 보면 '같은 관광지의 다른 구간·연령' 을 같은 상품으로
+                      승인할 수 있다. 다만 이 값은 수집할 때 '적어 낸 것' 이지 서버가 판매처
+                      화면에서 다시 확인한 사실이 아니다. 말로 분명히 한다. (코덱스 7·8차 지적) */}
                   {c.comparison?.offer && (
                     <p className="text-xs text-gray-600">
-                      같은 상품으로 본 근거:{' '}
+                      같은 상품이라며 적어 낸 조건 (서버가 다시 확인한 것은 아님):{' '}
                       {Object.entries(c.comparison.offer)
                         .filter(([, v]) => v)
                         .map(([k, v]) => `${COMPARE_LABELS[k] || k} ${COMPARE_VALUES[String(v)] || v}`)
