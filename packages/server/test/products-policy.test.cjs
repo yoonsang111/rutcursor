@@ -680,6 +680,40 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
     await assert.rejects(() => approveW1(rev), /tourstream_http_422/,
       '가격을 확인하지 않은 후보는 승인 거부');
 
+    // 제휴 링크는 눌렀을 때 상품 페이지로 옮겨 가는 것이 정상이다. 글자까지 같아야 한다고
+    // 보면 멀쩡한 링크를 막는다. 같은 판매처의 같은 상품이면 통과해야 한다. (코덱스 6차 지적)
+    // 아직 연결되지 않은 판매처로 해야 '이미 있는 판매처' 로 막히지 않는다
+    const withOther = (partner, url, evidence) => {
+      const list = s.stored();
+      const target = list.find((item) => item.id === '1');
+      target.pendingPartnerCandidates = [{
+        partner, externalId: 'X1', url,
+        comparison: { decision: 'matches_supplied_facts' },
+        offerEvidence: { destinationVerified: true, verifiedBy: 'human', ...evidence },
+      }];
+      fs.writeFileSync(path.join(s.dir, 'products.json'), JSON.stringify(list));
+      return target.rev;
+    };
+    const approveX1 = (partner, r) => request('POST', '/products/1/partner-candidates/approve',
+      { partner, externalId: 'X1', baseRev: r, approved: true }, true);
+
+    rev = withOther('tripcom', 'https://kr.trip.com/things-to-do/detail/61779269?allianceid=99', {
+      resolvedUrl: 'https://kr.trip.com/things-to-do/detail/61779269',
+      price: { price: '45000', priceCurrency: 'KRW' },
+    });
+    const redirected = await approveX1('tripcom', rev);
+    assert.equal(redirected.status, 200, '제휴 꼬리표만 다르고 같은 상품이면 승인된다');
+    const rLink = redirected.body.partnerLinks.find((l) => /trip/i.test(l.partner));
+    assert.strictEqual(rLink.price, 45000, "검사만 하고 글자 '45000' 을 그대로 저장하면 안 된다");
+
+    // 무한대·상한 초과는 생성 때와 같은 기준으로 막는다
+    rev = withOther('yanolja', 'https://nol.yanolja.com/ticket/products/Y6001364', {
+      resolvedUrl: 'https://nol.yanolja.com/ticket/products/Y6001364',
+      price: { price: 'Infinity', priceCurrency: 'KRW' },
+    });
+    await assert.rejects(() => approveX1('yanolja', rev), /tourstream_http_422/,
+      '무한대 가격은 승인 거부');
+
     rev = withCandidate({
       resolvedUrl: 'https://www.waug.com/ko/activities/333',
       detailCheckedAt: '아무말', linkCheckedAt: iso(now),

@@ -173,9 +173,18 @@ export default function ProductFormPage() {
     const p = (await api.getProduct(id)) as any;   // 실패를 삼키면 승인했는데 옛 목록이 남는다
     const rev = Number(p?.rev) || 0;
     setCands({ list: Array.isArray(p?.pendingPartnerCandidates) ? p.pendingPartnerCandidates : [], rev });
-    // 승인하면 서버에서 상품 저장 번호가 올라간다. 폼이 옛 번호를 들고 있으면
-    // 이어서 '수정하기' 를 눌렀을 때 409 로 거절당한다. (코덱스 5차 지적)
-    if (syncFormRev) setFormData((prev) => ({ ...prev, baseRev: rev }));
+    // 승인하면 서버에서 저장 번호가 오르고 판매처 링크도 하나 늘어난다.
+    // 저장 번호만 맞추면 폼이 들고 있던 '옛 판매처 목록' 으로 조용히 덮어써서
+    // 방금 승인한 판매처가 사라진다. 둘을 같이 맞춰야 한다. (코덱스 5차 지적 ④ 재고침)
+    if (syncFormRev) {
+      setFormData((prev) => ({
+        ...prev,
+        baseRev: rev,
+        partnerLinks: Array.isArray(p?.partnerLinks) && p.partnerLinks.length > 0
+          ? p.partnerLinks
+          : prev.partnerLinks,
+      }));
+    }
   }, [isEdit, id]);
 
   useEffect(() => { loadCands().catch(() => { /* 첫 조회 실패는 상품 수정을 막지 않는다 */ }); }, [loadCands]);
@@ -1053,6 +1062,13 @@ export default function ProductFormPage() {
               const who = ev.verifiedBy === 'human' ? '사람이 화면을 보고 확인했다는 기록'
                 : ev.verifiedBy === 'machine' ? '자동으로 링크를 따라가 확인한 기록'
                 : '누가 확인했는지 기록 없음';
+              // 큰 글씨 가격은 저장될 숫자와 통화에서 직접 만든다. 판매처 화면 문구(priceDisplay)를
+              // 그대로 쓰면 통화와 어긋난 값('100원' 인데 100 USD)이 그대로 보인다. 그 문구는
+              // 아래에 따로 보여 준다. 통화를 모르면 '원' 이라고 단정하지 않는다. (코덱스 6차 지적)
+              const amount = Number(price.price);
+              const priceText = amount > 0
+                ? `${amount.toLocaleString()}${price.priceCurrency ? (price.priceCurrency === 'KRW' ? '원' : ` ${price.priceCurrency}`) : ' (통화 미확인)'}`
+                : '가격 없음';
               const whenRaw = ev.linkCheckedAt || ev.detailCheckedAt;
               const when = Number.isFinite(Date.parse(whenRaw)) ? new Date(whenRaw).toLocaleString('ko-KR') : '';
               return (
@@ -1060,13 +1076,13 @@ export default function ProductFormPage() {
                   <div className="flex items-baseline justify-between gap-2 flex-wrap">
                     <span className="text-sm font-semibold text-gray-900">{c.partner}</span>
                     <span className="text-sm font-semibold text-gray-900">
-                      {price.priceDisplay
-                        || (price.price > 0
-                          ? `${Number(price.price).toLocaleString()}${price.priceCurrency === 'KRW' || !price.priceCurrency ? '원' : ` ${price.priceCurrency}`}`
-                          : '가격 없음')}
+                      {priceText}
                     </span>
                   </div>
                   {price.priceConditions && <p className="text-xs text-gray-600">{price.priceConditions}</p>}
+                  {price.priceDisplay && price.priceDisplay !== priceText && (
+                    <p className="text-xs text-gray-500">판매처 화면 문구: {price.priceDisplay}</p>
+                  )}
                   {/* 승인하면 '이 주소' 가 저장된다. 화면이 다른 주소를 보여 주면
                       대표님은 보지 않은 주소를 승인하게 된다. (코덱스 5차 지적) */}
                   <a

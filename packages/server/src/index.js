@@ -1528,13 +1528,22 @@ app.post('/api/products/:id/partner-candidates/approve', requireAdminKey, (req, 
     if (candidate.comparison.decision !== 'matches_supplied_facts' || !candidate.offerEvidence?.destinationVerified) {
       throw productInputError('동일 상품 조건과 링크 목적지를 확인한 후보만 승인할 수 있습니다', 422);
     }
-    // 대표님은 승인 화면에서 '판매처·링크·가격' 을 보고 누른다. 그러니 화면이 보여 준 것과
-    // 저장되는 것이 같아야 하고, 가격이 없으면 애초에 승인 대상이 아니다. (코덱스 5차 지적)
-    const shownUrl = candidate.offerEvidence.resolvedUrl;
-    if (typeof shownUrl === 'string' && shownUrl.trim() && shownUrl !== candidate.url) {
-      throw productInputError('승인 화면에 보이는 주소와 저장될 주소가 다릅니다. 후보를 다시 만들어 주세요', 422);
+    // 대표님은 승인 화면에서 '판매처·링크·가격' 을 보고 누른다.
+    // 제휴 링크는 눌렀을 때 상품 페이지로 옮겨 가는 것이 정상이라, 두 주소가 글자까지
+    // 같아야 한다고 보면 멀쩡한 링크를 막는다. 같은 판매처의 같은 상품인지만 본다.
+    // (코덱스 6차 지적 — 5차 고침이 과했다)
+    const dest = candidate.offerEvidence.resolvedUrl;
+    if (typeof dest === 'string' && dest.trim()) {
+      let ok = false;
+      try { ok = sameSellerProductPage(new URL(candidate.url), new URL(dest)); } catch { ok = false; }
+      if (!ok) throw productInputError('저장될 주소와 확인한 도착지가 같은 상품이 아닙니다. 후보를 다시 만들어 주세요', 422);
     }
-    if (!(Number(candidate.offerEvidence.price?.price) > 0)) {
+    // 가격이 없으면 '가격을 보고 승인한다' 가 성립하지 않는다. 생성 때와 같은 기준으로 본다
+    // (문자열·무한대·상한 초과를 통과시키지 않게).
+    const rawPrice = candidate.offerEvidence.price?.price;
+    const priceNum = typeof rawPrice === 'number' ? rawPrice
+      : typeof rawPrice === 'string' && /^\d+(\.\d+)?$/.test(rawPrice.trim()) ? Number(rawPrice) : NaN;
+    if (!(Number.isFinite(priceNum) && priceNum > 0 && priceNum <= MAX_PRICE)) {
       throw productInputError('가격을 확인한 후보만 승인할 수 있습니다', 422);
     }
     // 승인해도 '누가·언제 확인했는지' 는 링크에 남긴다. 후보는 지워지므로 여기서 안 옮기면
@@ -1546,6 +1555,7 @@ app.post('/api/products/:id/partner-candidates/approve', requireAdminKey, (req, 
     const link = {
       partner: candidate.partner, externalId: candidate.externalId, url: candidate.url,
       source: 'manual', ...(candidate.offerEvidence.price || {}),
+      price: priceNum,  // 검사만 하고 원래 글자('45000')를 그대로 두면 숫자가 아닌 값이 저장된다
       ...(keep(e.verifiedBy) ? { verifiedBy: keep(e.verifiedBy) } : {}),
       ...(keep(e.evidence) ? { evidence: keep(e.evidence) } : {}),
       ...(keep(e.detailCheckedVia) ? { detailCheckedVia: keep(e.detailCheckedVia) } : {}),
