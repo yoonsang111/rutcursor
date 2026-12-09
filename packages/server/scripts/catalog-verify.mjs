@@ -137,7 +137,7 @@ for (const o of observations) {
       // (둘을 따로 보려면 detailCheckedVia / linkCheckedVia 를 본다)
       evidence: (browserLive || how === 'browser') ? 'human_reported' : 'machine_checked',
       detailCheckedAt: browserLive ? browserLive.checkedAt : new Date().toISOString(),
-      ...(o.linkFromBrowser?.checkedAt ? { linkCheckedAt: o.linkFromBrowser.checkedAt } : {}),
+      ...(how === 'browser' ? { linkCheckedAt: o.linkFromBrowser.checkedAt } : how === 'ok' ? { linkCheckedAt: new Date().toISOString() } : {}),
       ...(livePrice ? {
         price: livePrice.price, priceCurrency: livePrice.currency,
         priceCheckedAt: livePrice.checkedAt, priceConditions: priceConditionsOf(live),
@@ -187,6 +187,9 @@ for (const o of observations) {
   // 사람이 브라우저로 이미 따라가 봤으면 그 결과를 쓴다 (KKday 처럼 서버 요청을 막는 곳).
   if (o.linkFromBrowser) {
     const { openedUrl, resolvedUrl: r } = o.linkFromBrowser;
+    const at = Date.parse(o.linkFromBrowser.checkedAt);
+    if (!Number.isFinite(at) || at > Date.now()) { pending.push({ ...o, verifyStatus: 'browser_link_time_invalid' }); continue; }
+    if ((Date.now() - at) / 60000 > Number(process.env.BROWSER_DETAIL_MAX_MINUTES || 60)) { pending.push({ ...o, verifyStatus: 'browser_link_stale' }); continue; }
     // 어떤 주소를 열었는지 적게 하고, 그게 방금 발급한 제휴 주소인지 대조한다.
     // 이게 없으면 원본 주소를 적어 놓고 '링크를 확인했다'고 할 수 있다.
     if (!sameUrl(openedUrl, affiliateUrl)) {

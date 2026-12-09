@@ -133,12 +133,14 @@ export async function processProductBatch(config, { request, fetchPage = fetch, 
             // 보고 적어 준 것과 코드가 직접 받아 본 것은 믿음의 무게가 다르다.
             // (클로드 — 코덱스 3차 검수 2026-12-09)
             destinationVerified: true,
-            verifiedBy: text(observation.linkCheckedVia) === 'browser' ? 'human' : 'machine',
+            verifiedBy: observation.linkCheckedVia === 'browser' ? 'human' : observation.linkCheckedVia === 'ok' ? 'machine' : 'unknown',
             resolvedUrl: observation.resolvedUrl || observation.originalUrl,
             ...(text(observation.evidence) ? { evidence: text(observation.evidence).slice(0, 40) } : {}),
             ...(text(observation.detailCheckedVia) ? { detailCheckedVia: text(observation.detailCheckedVia).slice(0, 40) } : {}),
             ...(text(observation.linkCheckedVia) ? { linkCheckedVia: text(observation.linkCheckedVia).slice(0, 40) } : {}),
             ...(text(observation.observedVia) ? { observedVia: text(observation.observedVia).slice(0, 40) } : {}),
+          ...(text(observation.detailCheckedAt) ? { detailCheckedAt: text(observation.detailCheckedAt) } : {}),
+            ...(text(observation.linkCheckedAt) ? { linkCheckedAt: text(observation.linkCheckedAt) } : {}),
           },
         };
         if (apply) await request('POST', '/products/' + encodeURIComponent(target.id) + '/partner-candidates', candidate, true);
@@ -176,6 +178,8 @@ export async function processProductBatch(config, { request, fetchPage = fetch, 
           // 어디서 본 값이고 어떻게 확인했는지. 관리자가 초안만 보고도 알 수 있어야 한다.
           // (클로드 추가 — 코덱스 2차 검수 2026-12-09)
           ...(text(observation.observedVia) ? { observedVia: text(observation.observedVia).slice(0, 40) } : {}),
+          ...(text(observation.detailCheckedAt) ? { detailCheckedAt: text(observation.detailCheckedAt) } : {}),
+          ...(text(observation.linkCheckedAt) ? { linkCheckedAt: text(observation.linkCheckedAt) } : {}),
           ...(text(observation.detailCheckedVia) ? { detailCheckedVia: text(observation.detailCheckedVia).slice(0, 40) } : {}),
           ...(text(observation.linkCheckedVia) ? { linkCheckedVia: text(observation.linkCheckedVia).slice(0, 40) } : {}),
           // machine_checked = 코드가 직접 받아 확인 / human_reported = 사람이 화면을 보고 적어 준 주장

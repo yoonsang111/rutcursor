@@ -4,7 +4,7 @@ import test from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { readCatalog, writeCatalog, toCatalogItem, mergeIntoCatalog, searchCatalog, itemKey, catalogPath } from '../src/productCatalog.js';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ts-catalog-'));
@@ -189,4 +189,21 @@ for (let n = 0; n < 40; n += 1) writeCatalog(${JSON.stringify(dir)}, { items: { 
   assert.equal(typeof after.items, 'object');
   assert.equal(fs.readdirSync(path.join(dir, 'cache')).filter((f) => f.endsWith('.tmp')).length, 0, '임시 파일이 남으면 안 된다');
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('검색 CLI가 고른 상품과 배치 CLI의 상품이 같다', () => {
+  const dir = tmpDir();
+  try {
+    const catalog = {items:{}};
+    const ctx = {country:'이탈리아', city:'로마', category:'티켓'};
+    mergeIntoCatalog(catalog, [toCatalogItem(collected({partner:'waug', sellerProductId:null, url:'https://www.waug.com/a', name:'로마 콜로세움 투어'}),ctx), toCatalogItem(collected({partner:'waug', sellerProductId:null, url:'https://www.waug.com/b', name:'로마 콜로세움 입장권'}),ctx)]);
+    writeCatalog(dir,catalog);
+    const env = {...process.env, DATA_DIR:dir, JSON:'1'};
+    const root = path.join(path.dirname(new URL(import.meta.url).pathname),'..');
+    const search = JSON.parse(execFileSync(process.execPath,[path.join(root,'scripts/catalog-search.mjs'),'콜로세움 입장권','--limit','1'],{env,encoding:'utf8'}));
+    let output; try { output = execFileSync(process.execPath,[process.env.TEST_BATCH_SCRIPT || path.join(root,'scripts/catalog-to-batch.mjs'),'--search','콜로세움 입장권','--limit','1'],{env,encoding:'utf8',stdio:['ignore','pipe','pipe']}); } catch (e) { output = e.stdout; }
+    const batch = JSON.parse(output);
+    assert.equal(batch.observations[0].originalUrl, search.results[0].url);
+    assert.equal(batch.observations[0].name, search.results[0].name);
+  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });

@@ -1461,7 +1461,7 @@ app.post('/api/products/:id/partner-candidates', requireAdminKey, (req, res) => 
     };
     if (offerEvidence) {
       const { resolvedUrl, destinationVerified, price, currency, checkedAt, conditions,
-        verifiedBy, evidence, detailCheckedVia, linkCheckedVia, observedVia } = offerEvidence;
+        verifiedBy, evidence, detailCheckedVia, linkCheckedVia, observedVia, detailCheckedAt, linkCheckedAt } = offerEvidence;
       const original = new URL(evidenceUrl);
       const resolved = isWebUrl(resolvedUrl, ['https:']) ? new URL(resolvedUrl) : null;
       if (destinationVerified !== true || !resolved || resolved.username || resolved.password ||
@@ -1474,7 +1474,9 @@ app.post('/api/products/:id/partner-candidates', requireAdminKey, (req, res) => 
       candidate.offerEvidence = {
         resolvedUrl: resolved.href,
         destinationVerified: true,
-        verifiedBy: verifiedBy === 'human' ? 'human' : 'machine',
+        verifiedBy: ['human', 'machine'].includes(verifiedBy) ? verifiedBy : 'unknown',
+        ...(shortText(detailCheckedAt) ? { detailCheckedAt: shortText(detailCheckedAt) } : {}),
+        ...(shortText(linkCheckedAt) ? { linkCheckedAt: shortText(linkCheckedAt) } : {}),
         ...(shortText(evidence) ? { evidence: shortText(evidence) } : {}),
         ...(shortText(detailCheckedVia) ? { detailCheckedVia: shortText(detailCheckedVia) } : {}),
         ...(shortText(linkCheckedVia) ? { linkCheckedVia: shortText(linkCheckedVia) } : {}),
@@ -1526,9 +1528,20 @@ app.post('/api/products/:id/partner-candidates/approve', requireAdminKey, (req, 
     if (candidate.comparison.decision !== 'matches_supplied_facts' || !candidate.offerEvidence?.destinationVerified) {
       throw productInputError('동일 상품 조건과 링크 목적지를 확인한 후보만 승인할 수 있습니다', 422);
     }
+    // 승인해도 '누가·언제 확인했는지' 는 링크에 남긴다. 후보는 지워지므로 여기서 안 옮기면
+    // 나중에 이 링크가 사람 주장으로 붙은 것인지 알 수 없다. (대표 결정 2026-12-09)
+    const e = candidate.offerEvidence || {};
+    const keep = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 40) : undefined);
     const link = {
       partner: candidate.partner, externalId: candidate.externalId, url: candidate.url,
       source: 'manual', ...(candidate.offerEvidence.price || {}),
+      ...(keep(e.verifiedBy) ? { verifiedBy: keep(e.verifiedBy) } : {}),
+      ...(keep(e.evidence) ? { evidence: keep(e.evidence) } : {}),
+      ...(keep(e.detailCheckedVia) ? { detailCheckedVia: keep(e.detailCheckedVia) } : {}),
+      ...(keep(e.linkCheckedVia) ? { linkCheckedVia: keep(e.linkCheckedVia) } : {}),
+      ...(keep(e.detailCheckedAt) ? { detailCheckedAt: keep(e.detailCheckedAt) } : {}),
+      ...(keep(e.linkCheckedAt) ? { linkCheckedAt: keep(e.linkCheckedAt) } : {}),
+      approvedAt: new Date().toISOString(),
     };
     products[index] = {
       ...product, partnerLinks: [...links, link],

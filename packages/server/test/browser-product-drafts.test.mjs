@@ -94,3 +94,17 @@ test('공식 대시보드 링크를 발급하고 다른 상품이나 다른 옵�
     await assert.rejects(issue(origin + detail + '0'), /affiliate_destination_unverified/);
   }
 });
+
+test('출처를 모르는 후보는 unknown이고 확인 시각은 초안과 후보에 남는다', async () => {
+  const { processProductBatch } = await import('../scripts/process-product-batch.mjs');
+  const at = new Date().toISOString();
+  const o = { partner: 'kkday', originalUrl: 'https://www.kkday.com/ko/product/1', affiliateUrl: 'https://www.kkday.com/ko/product/1?cid=1', resolvedUrl: 'https://www.kkday.com/ko/product/1', externalId: '1', name: '테스트 상품', country: '한국', region: '서울', category: '티켓', detailCheckedAt: at, linkCheckedAt: at };
+  const writes = [];
+  const request = async (method, route, body) => method === 'GET' ? {body: [{id:'existing', name:'기존', partnerLinks:[]}]} : (writes.push(body), {status:201, body:{id:'new'}});
+  await processProductBatch({ observations: [o, {...o, externalId:'2', existingProductId:'existing', reference:{}, offer:{}}] }, {request, apply:true});
+  assert.equal(writes[0].discovery.detailCheckedAt, at);
+  assert.equal(writes[0].discovery.linkCheckedAt, at);
+  assert.equal(writes[1].offerEvidence.verifiedBy, 'unknown');
+  assert.equal(writes[1].offerEvidence.detailCheckedAt, at);
+  assert.equal(writes[1].offerEvidence.linkCheckedAt, at);
+});

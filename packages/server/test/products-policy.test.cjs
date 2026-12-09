@@ -588,7 +588,7 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
       kkday, yanolja,
       // 클로드 추가 (코덱스 3차 검수 2026-12-09): 사람이 브라우저로 보고 적어 준 건이다.
       { ...kkday, existingProductId: '1', externalId: '592676', reference: facts, offer: facts,
-        evidence: 'human_reported', detailCheckedVia: 'browser', linkCheckedVia: 'browser', observedVia: 'browser' },
+        evidence: 'human_reported', detailCheckedVia: 'browser', linkCheckedVia: 'browser', observedVia: 'browser', detailCheckedAt: iso(now), linkCheckedAt: iso(now) },
       { ...kkday, existingProductId: '1', externalId: '592677', reference: facts, offer: { ...facts, ageGroup: '어린이' } },
     ],
   };
@@ -612,6 +612,8 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
       assert.equal(c.offerEvidence.evidence, 'human_reported');
       assert.equal(c.offerEvidence.detailCheckedVia, 'browser');
       assert.equal(c.offerEvidence.linkCheckedVia, 'browser');
+      assert.equal(c.offerEvidence.detailCheckedAt, iso(now));
+      assert.equal(c.offerEvidence.linkCheckedAt, iso(now));
     }
     assert.deepEqual(saved[0].partnerLinks, initial[0].partnerLinks);
     const second = await processProductBatch(config, { request, apply: true });
@@ -640,6 +642,16 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
     }, true);
     assert.equal(approved.body.partnerLinks.length, 2);
     assert.equal(approved.body.pendingPartnerCandidates.length, 0);
+    // 승인하면 후보는 지워진다. 출처를 링크로 옮겨 두지 않으면 이 링크가 사람 주장으로
+    // 붙은 것인지 영영 알 수 없다. (대표 결정 2026-12-09: human 도 승인 가능 → 기록은 남겨야 한다)
+    const kkLink = approved.body.partnerLinks.find((l) => /kkday/i.test(l.partner));
+    assert.equal(kkLink.verifiedBy, 'human', '사람이 확인한 것이라는 표시가 링크에 남아야 한다');
+    assert.equal(kkLink.evidence, 'human_reported');
+    assert.equal(kkLink.detailCheckedVia, 'browser');
+    assert.equal(kkLink.linkCheckedVia, 'browser');
+    assert.equal(kkLink.detailCheckedAt, iso(now), '상세를 언제 봤는지도 남아야 한다');
+    assert.equal(kkLink.linkCheckedAt, iso(now), '링크를 언제 확인했는지도 남아야 한다');
+    assert.ok(Date.parse(kkLink.approvedAt) > 0, '언제 승인했는지도 남아야 한다');
     const publicProducts = await json(await fetch(`${s.base}/products`));
     assert.ok(publicProducts.every((item) => !item.pendingPartnerCandidates && !item.partnerPriceHistory));
     assert.ok(publicProducts.every((item) => item.name !== kkday.name && item.name !== yanolja.name));

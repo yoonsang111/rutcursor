@@ -231,6 +231,28 @@ export const api = {
     return { ...product, id: toSafeString((product as any)?.id) };
   },
 
+  // 기다리는 판매처 후보를 승인한다 (대표님이 판매처·링크·가격을 보고 누름).
+  // baseRev 는 화면에 띄울 때 받은 저장 번호 — 그사이 상품이 바뀌었으면 서버가 409 로 막는다.
+  approvePartnerCandidate: async (
+    productId: string,
+    body: { partner: string; externalId: string; baseRev: number },
+  ) => {
+    const response = await fetch(
+      `${API_BASE_URL}/products/${encodeURIComponent(productId)}/partner-candidates/approve`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        ...adminRequestInit(),
+        body: JSON.stringify({ ...body, approved: true }),
+      },
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error((data as any)?.error || '승인하지 못했습니다');
+    }
+    return data;
+  },
+
   createProduct: async (product: Omit<any, 'id' | 'views'>) => {
     try {
       console.log('[API] 상품 등록 요청:', product.name);

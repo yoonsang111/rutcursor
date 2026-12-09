@@ -162,6 +162,40 @@ export default function ProductFormPage() {
     };
   }, [isEdit, id, product]);
 
+  // 기다리는 판매처 후보. 자동 수집이 "이 상품에 이 판매처도 있다"고 찾아 둔 것으로,
+  // 대표님이 판매처·링크·가격을 보고 승인해야 링크가 된다. (대표 결정 2026-12-09: 승인 가능하게 둔다)
+  const [cands, setCands] = useState<{ list: any[]; rev: number }>({ list: [], rev: 0 });
+  const [candBusy, setCandBusy] = useState('');
+  const [candError, setCandError] = useState('');
+
+  const loadCands = React.useCallback(async () => {
+    if (!isEdit || !id) return;
+    try {
+      const p = (await api.getProduct(id)) as any;
+      setCands({ list: Array.isArray(p?.pendingPartnerCandidates) ? p.pendingPartnerCandidates : [], rev: Number(p?.rev) || 0 });
+    } catch {
+      // 못 불러와도 상품 수정 자체는 되게 둔다
+    }
+  }, [isEdit, id]);
+
+  useEffect(() => { loadCands(); }, [loadCands]);
+
+  const approveCand = async (c: any) => {
+    const key = `${c.partner}/${c.externalId}`;
+    setCandBusy(key);
+    setCandError('');
+    try {
+      await api.approvePartnerCandidate(id as string, { partner: c.partner, externalId: c.externalId, baseRev: cands.rev });
+      await loadCands();
+      alert('승인했어요. 판매처 링크로 들어갔습니다. 화면을 새로 불러오면 아래 목록에 보여요.');
+    } catch (e: any) {
+      setCandError(e?.message || '승인하지 못했어요.');
+      await loadCands();
+    } finally {
+      setCandBusy('');
+    }
+  };
+
   // 바뀐 내용이 있는데 탭을 닫거나 새로고침하면 브라우저 확인창을 띄운다.
   useEffect(() => {
     if (!isDirty) return;
@@ -998,6 +1032,58 @@ export default function ProductFormPage() {
             ))}
           </div>
         </div>
+
+        {/* 승인 기다리는 판매처 후보 */}
+        {cands.list.length > 0 && (
+          <div className="space-y-2 border border-amber-300 bg-amber-50 rounded-lg p-3">
+            <div>
+              <p className="text-sm font-semibold text-gray-900">승인을 기다리는 판매처 {cands.list.length}곳</p>
+              <p className="text-xs text-gray-600 mt-0.5">
+                자동으로 찾아 둔 판매처예요. 아래 <b>판매처·가격·링크</b>를 보고 맞으면 승인해 주세요.
+                승인하면 손님이 비교할 수 있는 판매처로 들어갑니다.
+              </p>
+            </div>
+            {candError && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">{candError}</p>}
+            {cands.list.map((c: any) => {
+              const key = `${c.partner}/${c.externalId}`;
+              const price = c?.offerEvidence?.price || {};
+              const ev = c?.offerEvidence || {};
+              const who = ev.verifiedBy === 'human' ? '사람이 화면을 보고 확인' : ev.verifiedBy === 'machine' ? '자동으로 링크를 따라가 확인' : '누가 확인했는지 모름';
+              const when = ev.linkCheckedAt || ev.detailCheckedAt;
+              return (
+                <div key={key} className="bg-white border border-gray-200 rounded-lg p-3 space-y-2">
+                  <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                    <span className="text-sm font-semibold text-gray-900">{c.partner}</span>
+                    <span className="text-sm font-semibold text-gray-900">
+                      {price.priceDisplay || (price.price > 0 ? `${Number(price.price).toLocaleString()}원` : '가격 없음')}
+                    </span>
+                  </div>
+                  {price.priceConditions && <p className="text-xs text-gray-600">{price.priceConditions}</p>}
+                  <a
+                    href={ev.resolvedUrl || c.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="block text-xs text-blue-700 underline break-all"
+                  >
+                    {ev.resolvedUrl || c.url}
+                  </a>
+                  <p className="text-xs text-gray-500">
+                    상품번호 {c.externalId} · {who}
+                    {when ? ` · ${new Date(when).toLocaleString('ko-KR')}` : ''}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => approveCand(c)}
+                    disabled={candBusy === key}
+                    className="w-full min-h-[44px] rounded-lg bg-gray-900 text-white text-sm font-semibold disabled:opacity-50"
+                  >
+                    {candBusy === key ? '승인하는 중…' : '승인해서 판매처로 넣기'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* 예약 URL (파트너 링크) */}
         <div id="field-partnerLinks" className="space-y-3">

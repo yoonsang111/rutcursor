@@ -16,12 +16,12 @@
 export const PARTNER_URL_RULES = {
   // 슬러그(뒤에 붙는 영문 이름)는 있을 때도 없을 때도 있다.
   // KKday 검색 결과는 /ko/product/572315 처럼 슬러그가 없다 (2026-12-09 실제 화면 확인).
-  klook: { hosts: ['klook.com'], path: /^\/(?:[a-z-]+\/)?activity\/(\d+)(?:-[^/]*)?\/?$/ },
+  klook: { hosts: ['klook.com'], path: /^\/(?:[a-zA-Z-]+\/)?activity\/(\d+)(?:-[^/]*)?\/?$/ },
   kkday: { hosts: ['kkday.com'], path: /^\/(?:[a-z-]+\/)?product\/(\d+)(?:-[^/]*)?\/?$/ },
   waug: { hosts: ['waug.com'], path: /^\/(?:[a-z-]+\/)?activities\/(\d+)\/?$/ },
-  tripcom: { hosts: ['trip.com'], path: /^\/(?:[a-z-]+\/)?things-to-do\/detail\/(\d+)\/?$/ },
+  tripcom: { hosts: ['trip.com'], path: /^\/(?:things-to-do\/detail\/(\d+)|travel-guide\/attraction\/[^/]+\/[^/]+-(\d+))\/?$/ },
   myrealtrip: { hosts: ['myrealtrip.com'], path: /^\/(?:[a-z-]+\/)?(?:offers|products)\/(\d+)\/?$/ },
-  yanolja: { hosts: ['yanolja.com', 'nol.co.kr', 'nolgogi.com'], path: /^\/.*?\/?products?\/(\d+)\/?$/ },
+  yanolja: { hosts: ['yanolja.com'], path: /^\/ticket\/products\/(Y\d+)\/?$/ },
 };
 
 // 주소에서 판매처 상품번호를 뽑는다. 집도 길도 맞아야 한다.
@@ -34,7 +34,7 @@ export const productIdFromUrl = (value, partner) => {
   const host = url.hostname.toLowerCase();
   if (!rule.hosts.some((h) => host === h || host.endsWith('.' + h))) return null;
   const m = url.pathname.match(rule.path);
-  return m ? m[1] : null;
+  return m ? (m[1] || m[2]) : null;
 };
 
 // 가격은 '숫자 하나'일 때만 받는다. 두 숫자가 붙어 읽히면(할인가 + 정가) 버린다.

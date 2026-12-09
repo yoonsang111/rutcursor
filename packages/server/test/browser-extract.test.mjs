@@ -77,3 +77,11 @@ assert.equal(productIdFromUrl('https://www.waug.com/ko/activities/103594', 'waug
 assert.equal(normalizeBrowserItem({ url: 'https://evil.com/ko/product/591701', name: '가짜 상품' }, { partner: 'kkday' }), null);
 
 console.log('browser-extract: 30가지 통과');
+
+for (const [partner, url, id] of [
+  ['klook', 'https://www.klook.com/en-AU/activity/123-test', '123'],
+  ['tripcom', 'https://kr.trip.com/travel-guide/attraction/rome/colosseum-12345', '12345'],
+  ['yanolja', 'https://nol.yanolja.com/ticket/products/Y6001364', 'Y6001364'],
+]) assert.equal(normalizeBrowserItem({ url, name: '테스트 상품' }, { partner })?.sellerProductId, id);
+assert.equal(normalizeBrowserItem({ url: 'https://nol.co.kr/ticket/products/Y6001364', name: '테스트 상품' }, { partner: 'yanolja' }), null);
+assert.equal(normalizeBrowserItem({ url: 'https://evil.com/ko/product/591701', name: '테스트 상품' }, { partner: 'kkday' }), null);

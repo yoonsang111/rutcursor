@@ -28,7 +28,7 @@ const base = () => ({
   },
   linkFromBrowser: {
     openedUrl: 'https://www.kkday.com/ko/product/591701?cid=19400',
-    resolvedUrl: 'https://www.kkday.com/ko/product/591701?cid=19400',
+    resolvedUrl: 'https://www.kkday.com/ko/product/591701?cid=19400', checkedAt: now(),
   },
 });
 
@@ -123,3 +123,7 @@ test('와그·트립닷컴은 대시보드로 보낸다', () => {
 });
 
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+for (const [label, value, status] of [['누락', undefined, 'browser_link_time_invalid'], ['미래', new Date(Date.now()+300000).toISOString(), 'browser_link_time_invalid'], ['오래됨', new Date(Date.now()-7200000).toISOString(), 'browser_link_stale']]) {
+  test(`링크 확인 시각 ${label} 거부`, () => { const o=base(); o.linkFromBrowser.checkedAt=value; const {verified,pending}=run(o); assert.equal(verified.length,0); assert.equal(pending[0].verifyStatus,status); });
+}
