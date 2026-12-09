@@ -475,8 +475,8 @@ function buildRouteHtml(baseHtml, meta) {
   // 상품 페이지에 Product JSON-LD 삽입 (크롤러용 - JS 렌더링 전에 보임)
   if (meta.product) {
     const jsonLd = buildProductJsonLd(meta.product);
-    const scriptTag = `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`;
-    html = html.replace("</head>", `  ${scriptTag}\n</head>`);
+    const scriptTag = `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`;
+    html = html.replace("</head>", () => `  ${scriptTag}\n</head>`);
   }
 
   // 목록 페이지(전체/인기/카테고리/국가/지역/목적지 조합)에 CollectionPage+ItemList JSON-LD 삽입
@@ -484,8 +484,8 @@ function buildRouteHtml(baseHtml, meta) {
     const jsonLd = buildItemListJsonLd(meta.path, meta.itemListProducts, meta.title, {
       includeOffers: Boolean(meta.itemListIncludeOffers),
     });
-    const scriptTag = `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`;
-    html = html.replace("</head>", `  ${scriptTag}\n</head>`);
+    const scriptTag = `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`;
+    html = html.replace("</head>", () => `  ${scriptTag}\n</head>`);
   }
 
   return html;

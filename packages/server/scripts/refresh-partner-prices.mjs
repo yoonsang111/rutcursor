@@ -25,7 +25,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // 관리자 조회로 전체 상품(초안·숨김 포함)을 읽음. 판매처 조회에 몇 분이 걸리므로, 저장은 바뀐 가격만 서버에 보냄
 const products = await api('GET', '/products');
-const priceUpdates = new Map(); // `${상품 id}::${externalId}` → { price, priceDisplay, priceCurrency, priceCheckedAt }
+const priceUpdates = new Map(); // `${상품 id}::${판매처}::${externalId}` → { price, priceDisplay, priceCurrency, priceCheckedAt }
 
 const PARTNER_KEY_BY_NAME = { 마이리얼트립: 'myrealtrip' };
 
@@ -121,8 +121,7 @@ for (const { product, link } of targets) {
   }
 
   // 마이리얼트립 가격은 원화. 확인 시각 = 지금 조회한 시각
-  priceUpdates.set(`${product.id}::${link.externalId}`, { productId: product.id, externalId: link.externalId, price: result.price, priceDisplay: result.priceDisplay, priceCurrency: 'KRW', priceConditions: displayed ? '판매처 표시 가격' : '옵션 가격에서 계산한 대표 가격', priceCheckedAt: new Date().toISOString() });
-  refreshed += 1;
+  priceUpdates.set(`${product.id}::${link.partner}::${link.externalId}`, { productId: product.id, partner: link.partner, externalId: link.externalId, price: result.price, priceDisplay: result.priceDisplay, priceCurrency: 'KRW', priceConditions: displayed ? '판매처 표시 가격' : '옵션 가격에서 계산한 대표 가격', priceCheckedAt: new Date().toISOString() });
   console.log(
     `[refresh-partner-prices] ${product.id} ${product.name} - ${link.partner}: ${result.priceDisplay} (${displayed ? '파트너 노출가' : '옵션 역산'})`
   );
@@ -134,10 +133,12 @@ for (const u of priceUpdates.values()) byProduct.set(u.productId, [...(byProduct
 for (const [productId, updates] of byProduct) {
   try {
     await api('PUT', `/products/${encodeURIComponent(productId)}/partner-prices`, { updates: updates.map(({ productId: _p, ...u }) => u) });
+    refreshed += updates.length;
   } catch (error) {
-    failed += 1;
+    failed += updates.length;
     console.error(`[refresh-partner-prices] 저장 실패 (상품 ${productId}):`, error.message);
   }
 }
 
 console.log(`[refresh-partner-prices] 완료 - 갱신: ${refreshed}, 건너뜀: ${skipped}, 보류(의심 변동): ${flagged}, 실패: ${failed}`);
+if (failed > 0) process.exitCode = 1;

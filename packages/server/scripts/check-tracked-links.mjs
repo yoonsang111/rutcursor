@@ -26,24 +26,20 @@ const link = async (key, url) => (await getPartnerIntegration(key).createTracked
   assert.equal(u.searchParams.get('utm_medium'), 'online_publisher');
   // 이미 발급된 단축 링크는 그대로 둔다 (우리가 만들 수 없는 값이라 건드리면 깨진다)
   assert.equal(await link('getyourguide', 'https://gyg.me/5RuLB92e'), 'https://gyg.me/5RuLB92e');
+  const existing = 'https://www.getyourguide.com/test?partner_id=existing';
+  assert.equal(await link('getyourguide', existing), existing);
 }
 
-// ── 트립닷컴 ────────────────────────────────────────────────────────────────
-{
-  const u = new URL(await link('tripcom', 'https://kr.trip.com/travel-guide/attraction/osaka/usj-81012'));
-  assert.equal(u.searchParams.get('Allianceid'), '5017790');
-  assert.equal(u.searchParams.get('SID'), '92571095');
-  // 운영 링크에 이미 붙어 있는 trip_sub3 같은 값은 지우지 않는다
-  const keep = new URL(await link('tripcom', 'https://kr.trip.com/x?Allianceid=5017790&SID=92571095&trip_sub3=D6076632'));
-  assert.equal(keep.searchParams.get('trip_sub3'), 'D6076632');
-}
+// 트립닷컴은 운영자가 대시보드에서 발급한 링크를 사용한다.
+const tripcom = getPartnerIntegration('tripcom');
+assert.equal(tripcom.trackedLinkMode, 'dashboard');
+assert.equal(tripcom.createTrackedLink, undefined);
 
 // ── 공통: 원래 주소의 다른 파라미터와 경로를 잃지 않는다 ────────────────────
 for (const [key, url] of [
   ['klook', 'https://www.klook.com/ko/activity/892-x/?spm=abc&date=2026-01-01'],
   ['kkday', 'https://www.kkday.com/ko/product/18618-x?lang=ko'],
   ['getyourguide', 'https://www.getyourguide.com/x-l1/y-t2/?ranking_uuid=zz'],
-  ['tripcom', 'https://kr.trip.com/x?curr=KRW'],
 ]) {
   const before = new URL(url);
   const after = new URL(await link(key, url));
@@ -53,4 +49,4 @@ for (const [key, url] of [
   }
 }
 
-console.log('OK — 링크 변환 4개 파트너, 원래 주소 보존까지 통과');
+console.log('OK — 링크 변환 3개 파트너와 트립닷컴 대시보드 전용 정책 점검 통과');

@@ -1,3 +1,4 @@
+import { comparePartnerCandidate, sameSellerProductPage } from './partnerCandidate.js';
 import express from 'express';
 import cors from 'cors';
 import crypto from 'crypto';
@@ -585,13 +586,10 @@ const COUNTRY_NAME_SET = new Set([
 
 // 검색 API 없이 URL 파라미터 조합만으로 트래킹 링크가 되는 파트너.
 // 이름이 일치하면 저장 시 자동으로 변환하고, 어드민에서 별도 버튼을 누를 필요가 없음.
-// 트립닷컴·GetYourGuide 는 대표가 제휴 대시보드에서 확인해 준 값으로 2026-12-07 추가.
-// 이미 저장돼 있는 링크는 값이 같거나(트립닷컴) 발급형 단축 링크라(gyg.me) 바뀌지 않는다.
+// 트립닷컴은 제휴 대시보드에서 발급한 URL을 그대로 저장한다.
 const AUTO_TRACKED_PARTNER_KEYS = {
   klook: 'klook',
   kkday: 'kkday',
-  getyourguide: 'getyourguide',
-  트립닷컴: 'tripcom',
 };
 
 const normalizeProductPayload = async (input = {}) => {
@@ -625,6 +623,8 @@ const normalizeProductPayload = async (input = {}) => {
     else delete normalized[key];
   }
 
+  delete normalized.pendingPartnerCandidates;
+  delete normalized.partnerPriceHistory;
   delete normalized.partnerLinks; // 판매처 목록은 저장된 목록과 합쳐야 해서 처리 함수(mergePartnerLinks)에서
   delete normalized.rev; // 저장 번호는 서버만 정함
   delete normalized.baseRev;
@@ -1355,7 +1355,7 @@ app.put('/api/products/:id', requireAdminKey, async (req, res) => {
     const next = { ...current };
     for (const key of Object.keys(body)) {
       // 서버만 정하는 칸은 요청으로 바꾸거나 지우지 못함. 판매처 목록은 아래에서 저장된 목록과 합침
-      if (['id', 'views', 'clientRequestId', 'publishStatus', 'isAvailable', 'visibilitySync', 'publishMigration', 'rev', 'baseRev', 'warnings', 'partnerLinks'].includes(key)) continue;
+      if (['id', 'views', 'clientRequestId', 'publishStatus', 'isAvailable', 'visibilitySync', 'publishMigration', 'rev', 'baseRev', 'warnings', 'partnerLinks', 'pendingPartnerCandidates', 'partnerPriceHistory'].includes(key)) continue;
       if (key in normalizedPayload && normalizedPayload[key] !== null) next[key] = normalizedPayload[key];
       else delete next[key]; // null = 지우기 (잘못된 값은 위 검사에서 400)
     }
@@ -1429,6 +1429,107 @@ app.put('/api/products/:id/partner-availability', requireAdminKey, (req, res) =>
 // 판매처 가격만 갱신 (가격 갱신 스크립트용 — 파일을 직접 쓰지 않고 이 서버를 거침). 공개 상태·판매처 예약 상태는 바꾸지 않음
 // body: { updates: [{ url | externalId | index, price, priceCurrency, priceConditions, priceCheckedAt, priceDisplay? }] }
 // 일반 수정과 같은 가격 묶음 규칙(mergePartnerLinks): 새 가격이면 값·통화·조건·확인 시각 모두, 옛 확인 시각이면 409, price가 null·0이면 가격 삭제
+// 판매처 후보는 관리자 조회에서만 노출되고 공개 가격·판매처 목록에는 들어가지 않는다.
+app.post('/api/products/:id/partner-candidates', requireAdminKey, (req, res) => {
+  try {
+    const { partner, externalId, url, evidenceUrl, reference, offer, offerEvidence } = req.body || {};
+    const name = typeof partner === 'string' ? partner.trim() : '';
+    const identity = typeof externalId === 'string' ? externalId.trim() : '';
+    if (!name || name.length > 80 || !identity || identity.length > 120 ||
+        ![url, evidenceUrl].every((value) => typeof value === 'string' &&
+          value.length <= 2000 && isWebUrl(value, ['https:']) &&
+          !new URL(value).username && !new URL(value).password)) {
+      throw productInputError('판매처 이름, 연동번호, 상품 및 검증 근거 URL이 필요합니다');
+    }
+    const products = readProducts();
+    const index = findProductIndex(products, req.params.id);
+    if (index === -1) return res.status(404).json({ error: '상품을 찾을 수 없습니다' });
+    const product = products[index];
+    const samePartner = (link) => partnerKeyOf(link.partner) === partnerKeyOf(name);
+    if ((product.partnerLinks || []).some(samePartner)) {
+      throw productInputError('이미 등록된 판매처입니다', 409);
+    }
+    const comparison = comparePartnerCandidate(reference, offer);
+    if (comparison.decision === 'mismatch') return res.status(422).json(comparison);
+
+    const candidates = Array.isArray(product.pendingPartnerCandidates) ? product.pendingPartnerCandidates : [];
+    const previous = candidates.findIndex((candidate) => samePartner(candidate) && candidate.externalId === identity);
+    if (previous === -1 && candidates.length >= 20) throw productInputError('검증 대기 후보가 최대 20개입니다', 409);
+    const candidate = {
+      partner: name, externalId: identity, url, evidenceUrl, comparison,
+      status: 'review_pending',
+    };
+    if (offerEvidence) {
+      const { resolvedUrl, destinationVerified, price, currency, checkedAt, conditions } = offerEvidence;
+      const original = new URL(evidenceUrl);
+      const resolved = isWebUrl(resolvedUrl, ['https:']) ? new URL(resolvedUrl) : null;
+      if (destinationVerified !== true || !resolved || resolved.username || resolved.password ||
+          !sameSellerProductPage(original, resolved)) {
+        throw productInputError('발급 링크의 이동 대상이 근거로 제출한 상품과 일치해야 합니다');
+      }
+      candidate.offerEvidence = { resolvedUrl: resolved.href, destinationVerified: true };
+      if (price !== undefined) {
+        const verified = parseSentLink({ partner: name, url, price, priceCurrency: currency,
+          priceCheckedAt: checkedAt, priceConditions: conditions }, Date.now());
+        if (!verified.price) throw productInputError('확인된 판매가가 필요합니다');
+        candidate.offerEvidence.price = {
+          price: verified.price, priceCurrency: verified.priceCurrency,
+          priceCheckedAt: verified.priceCheckedAt, priceConditions: verified.priceConditions,
+        };
+      }
+    }
+    if (previous >= 0 && JSON.stringify(candidates[previous]) === JSON.stringify(candidate)) {
+      return res.json(candidate);
+    }
+    const next = [...candidates];
+    if (previous >= 0) next[previous] = candidate;
+    else next.push(candidate);
+    products[index] = { ...product, pendingPartnerCandidates: next, rev: (Number(product.rev) || 0) + 1 };
+    writeProducts(products);
+    return res.status(previous >= 0 ? 200 : 201).json(candidate);
+  } catch (error) {
+    return sendProductError(res, error);
+  }
+});
+
+// 검증 후보를 공개 상품에 붙이는 결정은 별도 관리자 요청으로 받는다.
+app.post('/api/products/:id/partner-candidates/approve', requireAdminKey, (req, res) => {
+  try {
+    const { partner, externalId, baseRev, approved } = req.body || {};
+    if (approved !== true || typeof partner !== 'string' || !partner.trim() ||
+        typeof externalId !== 'string' || !externalId.trim() || !Number.isInteger(baseRev) || baseRev < 0) {
+      throw productInputError('승인, 판매처, 상품번호 및 확인한 상품 저장 번호가 필요합니다');
+    }
+    const products = readProducts();
+    const index = findProductIndex(products, req.params.id);
+    if (index === -1) return res.status(404).json({ error: '상품을 찾을 수 없습니다' });
+    const product = products[index];
+    const samePartner = (link) => partnerKeyOf(link.partner) === partnerKeyOf(partner);
+    const links = product.partnerLinks || [];
+    const candidates = product.pendingPartnerCandidates || [];
+    const candidate = candidates.find((item) => samePartner(item) && item.externalId === externalId);
+    if (!candidate || (Number(product.rev) || 0) !== baseRev || links.some(samePartner)) {
+      throw productInputError('상품이 바뀌었거나 후보가 이미 처리됐습니다. 상품을 다시 조회해 주세요', 409);
+    }
+    if (candidate.comparison.decision !== 'matches_supplied_facts' || !candidate.offerEvidence?.destinationVerified) {
+      throw productInputError('동일 상품 조건과 링크 목적지를 확인한 후보만 승인할 수 있습니다', 422);
+    }
+    const link = {
+      partner: candidate.partner, externalId: candidate.externalId, url: candidate.url,
+      source: 'manual', ...(candidate.offerEvidence.price || {}),
+    };
+    products[index] = {
+      ...product, partnerLinks: [...links, link],
+      pendingPartnerCandidates: candidates.filter((entry) => entry !== candidate),
+      rev: baseRev + 1,
+    };
+    writeProducts(products);
+    res.json(toAdminProduct(products[index]));
+  } catch (error) {
+    sendProductError(res, error);
+  }
+});
+
 app.put('/api/products/:id/partner-prices', requireAdminKey, async (req, res) => {
   try {
     const updates = Array.isArray(req.body?.updates) ? req.body.updates : [];
@@ -1436,17 +1537,95 @@ app.put('/api/products/:id/partner-prices', requireAdminKey, async (req, res) =>
     const products = readProducts();
     const index = findProductIndex(products, req.params.id);
     if (index === -1) return res.status(404).json({ error: '상품을 찾을 수 없습니다' });
-    const links = products[index].partnerLinks || [];
-    // 다른 판매처는 '그대로'(정체성만), 바꿀 판매처에는 가격 칸만 실어서 일반 수정과 같은 규칙으로 합침
-    const sent = links.map((link) => ({ partner: link.partner, url: link.url, source: link.source, ...(externalIdOf(link) ? { externalId: externalIdOf(link) } : {}) }));
-    for (const update of updates) {
-      const at = links.findIndex((link, i) => (update.url && link.url === update.url) || (update.externalId !== undefined && externalIdOf(link) && externalIdOf(link) === String(update.externalId).trim()) || (Number.isInteger(update.index) && i === update.index));
-      if (at === -1) throw productInputError(`판매처를 찾지 못했어요: ${update.url || update.externalId || update.index}`);
-      for (const key of [...PRICE_KEYS, 'priceDisplay']) if (hasKey(update, key)) sent[at][key] = update[key];
-      if (hasKey(update, 'price') && (update.price === 0 || update.price === null)) sent[at].price = null;
+    if (hasKey(req.body, 'baseRev') && (Number(products[index].rev) || 0) !== req.body.baseRev) {
+      throw productInputError('상품이 바뀌었습니다. 다시 조회해 주세요', 409);
     }
-    const merged = await mergePartnerLinks(sent, links);
-    products[index] = { ...products[index], partnerLinks: merged, rev: (Number(products[index].rev) || 0) + 1 };
+    const links = products[index].partnerLinks || [];
+    const patches = new Map();
+    for (const update of updates) {
+      if (!update || typeof update !== 'object') throw productInputError('가격 변경 형식이 올바르지 않아요');
+      const matches = links.flatMap((link, i) => {
+        if (update.partner && partnerKeyOf(link.partner) !== partnerKeyOf(update.partner)) return [];
+        const matchesIdentity = (update.url && link.url === update.url) ||
+          (update.externalId !== undefined && externalIdOf(link) && externalIdOf(link) === String(update.externalId).trim()) ||
+          (Number.isInteger(update.index) && i === update.index);
+        return matchesIdentity ? [i] : [];
+      });
+      if (matches.length !== 1) throw productInputError('가격을 바꿀 판매처를 하나로 지정해 주세요');
+      const [index] = matches;
+      const patch = patches.get(index) || {};
+      for (const key of [...PRICE_KEYS, 'priceDisplay']) if (hasKey(update, key)) patch[key] = update[key];
+      patches.set(index, patch);
+    }
+    // 가격만 바꾸는 요청에서는 저장된 제휴 주소를 다시 변환하지 않는다.
+    const merged = links.map((link, i) => {
+      const patch = patches.get(i);
+      if (!patch) return link;
+      const sent = parseSentLink({ ...patch, partner: link.partner, url: link.url, source: link.source }, Date.now());
+      return { ...mergeLink(sent, link), url: link.url, partner: link.partner, source: link.source };
+    });
+    const snapshot = (link) => Object.fromEntries([...PRICE_KEYS, 'priceDisplay']
+      .filter((key) => hasKey(link, key)).map((key) => [key, link[key]]));
+    const changes = [...patches.keys()].flatMap((i) => {
+      const before = snapshot(links[i]);
+      const after = snapshot(merged[i]);
+      if (JSON.stringify(before) === JSON.stringify(after)) return [];
+      return [{
+        id: crypto.randomUUID(), partner: links[i].partner, externalId: externalIdOf(links[i]),
+        url: links[i].url, before, after, changedAt: new Date().toISOString(),
+      }];
+    });
+    const product = products[index];
+    if (!changes.length) return res.json(toAdminProduct(product));
+    products[index] = {
+      ...product, partnerLinks: merged, rev: (Number(product.rev) || 0) + 1,
+      partnerPriceHistory: [...(Array.isArray(product.partnerPriceHistory) ? product.partnerPriceHistory : []), ...changes].slice(-100),
+    };
+    writeProducts(products);
+    res.json(toAdminProduct(products[index]));
+  } catch (error) {
+    sendProductError(res, error);
+  }
+});
+
+app.post('/api/products/:id/partner-prices/rollback', requireAdminKey, (req, res) => {
+  try {
+    const { changeId, baseRev } = req.body || {};
+    if (typeof changeId !== 'string' || !changeId || !Number.isInteger(baseRev) || baseRev < 0) {
+      throw productInputError('되돌릴 가격 변경 번호와 제품 저장 번호가 필요합니다');
+    }
+    const products = readProducts();
+    const index = findProductIndex(products, req.params.id);
+    if (index === -1) return res.status(404).json({ error: '상품을 찾을 수 없습니다' });
+    const product = products[index];
+    const history = Array.isArray(product.partnerPriceHistory) ? product.partnerPriceHistory : [];
+    const change = history.find((entry) => entry.id === changeId);
+    if (!change || change.reverts || history.some((entry) => entry.reverts === changeId) ||
+        (Number(product.rev) || 0) !== baseRev) {
+      throw productInputError('가격 이력이 이미 처리됐거나 상품이 바뀌었습니다', 409);
+    }
+    const newestChange = history.findLast((entry) => entry.url === change.url &&
+      partnerKeyOf(entry.partner) === partnerKeyOf(change.partner) && entry.externalId === change.externalId);
+    if (newestChange !== change) throw productInputError('이 판매처에는 더 최근 가격 변경이 있습니다', 409);
+    const links = product.partnerLinks || [];
+    const matches = links.flatMap((link, i) => link.url === change.url &&
+      partnerKeyOf(link.partner) === partnerKeyOf(change.partner) && externalIdOf(link) === change.externalId ? [i] : []);
+    const [at] = matches;
+    const current = links[at];
+    const priceKeys = [...PRICE_KEYS, 'priceDisplay'];
+    if (matches.length !== 1 || priceKeys.some((key) => current[key] !== change.after[key])) {
+      throw productInputError('현재 가격이나 판매처 링크가 이후에 변경됐습니다', 409);
+    }
+    const restored = { ...current };
+    for (const key of priceKeys) delete restored[key];
+    Object.assign(restored, change.before);
+    const partnerLinks = links.map((link, i) => i === at ? restored : link);
+    const reversal = {
+      id: crypto.randomUUID(), reverts: changeId, partner: change.partner,
+      externalId: change.externalId, url: change.url, before: change.after,
+      after: change.before, changedAt: new Date().toISOString(),
+    };
+    products[index] = { ...product, partnerLinks, partnerPriceHistory: [...history, reversal].slice(-100), rev: baseRev + 1 };
     writeProducts(products);
     res.json(toAdminProduct(products[index]));
   } catch (error) {
@@ -1639,6 +1818,9 @@ app.post('/api/admin/partner-link', requireAdminKey, async (req, res) => {
   }
   try {
     const integration = getPartnerIntegration(partner);
+    if (integration.trackedLinkMode === 'dashboard') {
+      return res.status(400).json({ error: '제휴 대시보드에서 발급한 트립닷컴 링크를 입력해 주세요' });
+    }
     if (typeof integration.createTrackedLink !== 'function') {
       return res.json({ url });
     }

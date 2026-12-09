@@ -374,3 +374,266 @@ test('복구 기간에 예전 버전이 isAvailable만 바꾼 상품: 공개였�
     assert.deepEqual(all, { 1: 'hidden', 2: 'needs_classification', 3: 'published' });
   } finally { await s.stop(); }
 });
+
+test('가격 배치는 판매처별 연동번호를 구분하고 저장된 제휴 주소를 보존한다', async () => {
+  const products = seed();
+  const originalUrl = 'https://www.getyourguide.com/test?partner_id=existing';
+  products[0].partnerLinks = [
+    { ...link('GetYourGuide'), url: originalUrl, externalId: '123' },
+    { ...link('마이리얼트립'), url: 'https://myrealt.rip/test', source: 'api', externalId: '123' },
+  ];
+  const s = await startServer(products);
+  const put = (update) => fetch(`${s.base}/products/1/partner-prices`, {
+    method: 'PUT',
+    headers: admin,
+    body: JSON.stringify({ updates: [update] }),
+  });
+  const price = {
+    externalId: '123',
+    price: 12000,
+    priceCurrency: 'KRW',
+    priceConditions: '판매처 표시 가격',
+    priceCheckedAt: iso(now),
+  };
+  try {
+    assert.equal((await put(price)).status, 400);
+    assert.deepEqual(s.stored()[0].partnerLinks, products[0].partnerLinks);
+    assert.equal((await put({ ...price, partner: '마이리얼트립' })).status, 200);
+    const [other, updated] = s.stored()[0].partnerLinks;
+    assert.deepEqual(other, products[0].partnerLinks[0]);
+    assert.equal(updated.price, price.price);
+    assert.equal(updated.url, products[0].partnerLinks[1].url);
+  } finally {
+    await s.stop();
+    fs.rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+test('상품 발굴은 미리보기에서 쓰지 않고 하루 한도 안에서 비공개 초안만 등록한다', async () => {
+  const s = await startServer([]);
+  const mock = new URL('data:text/javascript,' + encodeURIComponent(`
+    const fetchActual = globalThis.fetch;
+    globalThis.fetch = (url, options) => {
+      if (!String(url).startsWith('https://partner-ext-api.myrealtrip.com/')) {
+        return fetchActual(url, options);
+      }
+      if (url.endsWith('/search')) {
+        const items = Array.from({ length: 7 }, (_, index) => ({
+          gid: 100 + index,
+          itemName: '오사카 전망대 ' + index,
+          salePrice: 12000,
+          productUrl: 'https://www.myrealtrip.com/offers/' + index,
+        }));
+        return Response.json({ data: { items } });
+      }
+      const { targetUrl } = JSON.parse(options.body);
+      const id = targetUrl.split('/').at(-1);
+      return Response.json({ data: { mylink: id === '0' ? targetUrl : 'https://myrealt.rip/' + id } });
+    };
+  `));
+  const run = (write) => {
+    const result = spawnSync(process.execPath, [
+      '--import', mock.href, path.join(__dirname, '../scripts/discover-and-register-drafts.mjs'),
+    ], {
+      encoding: 'utf8',
+      timeout: 10000,
+      env: {
+        ...process.env,
+        API_BASE_URL: s.base,
+        OFFICE_API_KEY: OFFICE_KEY,
+        MYREALTRIP_API_KEY: 'local-fixture',
+        DISCOVERY_TARGETS: JSON.stringify([{
+          keyword: '오사카 전망대', nameIncludes: '전망대', country: '일본',
+          region: '오사카', category: '티켓/입장권',
+        }]),
+        REGISTER_DRAFTS: write ? '1' : '0',
+        MYREALTRIP_IMAGES_APPROVED: '0',
+      },
+    });
+    assert.ifError(result.error);
+    return { status: result.status, summary: JSON.parse(result.stdout) };
+  };
+  try {
+    assert.equal(run(false).status, 0);
+    assert.deepEqual(s.stored(), []);
+    const { status, summary } = run(true);
+    assert.equal(status, 1, '링크 생성 실패를 실행 결과에 반영');
+    assert.equal(summary.failed, 1);
+    assert.equal(summary.created, 5);
+    const drafts = s.stored();
+    assert.equal(drafts.length, 5);
+    assert.ok(drafts.every((draft) => draft.publishStatus === 'draft'));
+    assert.ok(drafts.every((draft) => draft.partnerLinks[0].url.startsWith('https://myrealt.rip/')));
+    assert.equal(run(true).summary.created, 0);
+    assert.deepEqual(s.stored(), drafts);
+    assert.deepEqual(await json(await fetch(`${s.base}/products`)), []);
+  } finally {
+    await s.stop();
+    fs.rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+test('판매처 후보는 왕복 조건이 다르면 거절하고 일치해도 공개 가격에 반영하지 않는다', async () => {
+  const s = await startServer();
+  const facts = {
+    type: 'transport', country: '일본', region: '오사카', ticket: '공항 열차',
+    ageGroup: '성인', origin: '공항', destination: '난바', direction: '편도',
+    duration: '당일', coverage: '일반석',
+  };
+  const submit = (offer, headers = admin) => fetch(`${s.base}/products/1/partner-candidates`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      partner: 'KLOOK', externalId: '123', url: 'https://www.klook.com/test',
+      evidenceUrl: 'https://www.klook.com/test#options', reference: facts, offer,
+    }),
+  });
+  try {
+    const before = s.stored()[0];
+    assert.equal((await submit(facts, { ...admin, 'x-admin-key': OFFICE_KEY })).status, 403);
+    assert.equal((await submit({ ...facts, direction: '왕복' })).status, 422);
+    assert.deepEqual(s.stored()[0], before);
+
+    const pending = await submit({ ...facts, coverage: '' });
+    assert.equal(pending.status, 201);
+    assert.deepEqual((await pending.json()).comparison.missing, ['coverage']);
+    const matched = await submit(facts);
+    assert.equal(matched.status, 200);
+    const candidate = await matched.json();
+    assert.equal(candidate.comparison.decision, 'matches_supplied_facts');
+    assert.equal(candidate.status, 'review_pending');
+    const saved = s.stored()[0];
+    assert.equal(saved.pendingPartnerCandidates.length, 1);
+    assert.deepEqual(saved.partnerLinks, before.partnerLinks);
+    assert.equal(saved.publishStatus, before.publishStatus);
+    assert.equal((await submit(facts)).status, 200);
+    assert.equal(s.stored()[0].rev, saved.rev);
+
+    const publicProduct = (await (await fetch(`${s.base}/products`)).json()).find((item) => item.id === '1');
+    assert.equal(publicProduct.pendingPartnerCandidates, undefined);
+    assert.ok(publicProduct.partnerLinks.every((link) => link.partner !== 'KLOOK'));
+    const adminProduct = await (await fetch(`${s.base}/products/1`, { headers: admin })).json();
+    assert.equal(adminProduct.pendingPartnerCandidates.length, 1);
+  } finally {
+    await s.stop();
+    fs.rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+test('트립닷컴은 대시보드 발급 주소를 저장하고 자체 제휴 링크 생성은 거절한다', async () => {
+  const s = await startServer([]);
+  const affiliateUrl = 'https://www.trip.com/t/local-test';
+  try {
+    const converted = await fetch(`${s.base}/admin/partner-link`, {
+      method: 'POST',
+      headers: admin,
+      body: JSON.stringify({ partner: 'tripcom', url: 'https://kr.trip.com/travel-guide/attraction/rome/colosseum-100366' }),
+    });
+    assert.equal(converted.status, 400);
+    assert.match((await converted.json()).error, /대시보드/);
+
+    const created = await fetch(`${s.base}/products`, {
+      method: 'POST',
+      headers: admin,
+      body: JSON.stringify({
+        name: '트립닷컴 제휴 링크 검증용 초안',
+        publishStatus: 'draft',
+        partnerLinks: [{ partner: '트립닷컴', url: affiliateUrl }],
+      }),
+    });
+    assert.equal(created.status, 201);
+    assert.equal((await created.json()).partnerLinks[0].url, affiliateUrl);
+    assert.equal(s.stored()[0].partnerLinks[0].url, affiliateUrl);
+  } finally {
+    await s.stop();
+    fs.rmSync(s.dir, { recursive: true, force: true });
+  }
+});
+
+test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하고 하나의 가격 이력을 되돌린다', async () => {
+  const { processProductBatch } = await import('../scripts/process-product-batch.mjs');
+  const initial = seed();
+  const oldChecked = iso(now - 86400e3);
+  const klookUrl = 'https://www.klook.com/ko/activity/555/?aid=7';
+  initial[0].partnerLinks = [{
+    partner: 'KLOOK', url: klookUrl, externalId: '555', source: 'manual',
+    price: 39000, priceCurrency: 'KRW', priceConditions: '성인 1일 기본권', priceCheckedAt: oldChecked,
+  }];
+  const s = await startServer(initial);
+  const request = async (method, route, body, needsAdmin) => {
+    const headers = needsAdmin ? admin : { ...admin, 'x-admin-key': OFFICE_KEY };
+    const res = await fetch(s.base + route, { method, headers, body: body && JSON.stringify(body) });
+    if (!res.ok) throw new Error('tourstream_http_' + res.status);
+    return { status: res.status, body: await res.json() };
+  };
+  const facts = {
+    type: 'admission', country: '이탈리아', region: '로마', venue: '콜로세움',
+    ticket: '기본권', ageGroup: '성인', accessArea: '일반 구역',
+  };
+  const kkday = {
+    partner: 'kkday', originalUrl: 'https://www.kkday.com/ko/product/592675',
+    affiliateUrl: 'https://www.kkday.com/ko/product/592675?cid=19400',
+    resolvedUrl: 'https://www.kkday.com/ko/product/592675?cid=19400',
+    externalId: '592675', name: '로마 콜로세움 입장권', country: '이탈리아', region: '로마',
+    category: '티켓/입장권', price: 40481, priceCurrency: 'KRW',
+    priceConditions: '판매처 화면 시작가', priceCheckedAt: iso(now),
+  };
+  const yanolja = {
+    ...kkday, partner: 'yanolja', originalUrl: 'https://tour.yanolja.com/tna/products/example',
+    externalId: 'example', name: 'NOL 로마 입장권',
+    affiliateUrl: undefined, resolvedUrl: undefined,
+  };
+  const config = {
+    observations: [
+      kkday, yanolja,
+      { ...kkday, existingProductId: '1', externalId: '592676', reference: facts, offer: facts },
+      { ...kkday, existingProductId: '1', externalId: '592677', reference: facts, offer: { ...facts, ageGroup: '어린이' } },
+    ],
+  };
+  try {
+    const preview = await processProductBatch(config, { request });
+    assert.equal(preview.actions.filter((item) => item.status === 'would_create_draft').length, 2);
+    assert.deepEqual(s.stored(), initial);
+
+    const first = await processProductBatch(config, { request, apply: true });
+    assert.equal(first.actions.filter((item) => item.status === 'draft_created').length, 2);
+    assert.ok(first.exceptions.some((item) => item.reason === 'offer_scope_mismatch'));
+    const saved = s.stored();
+    assert.equal(saved.filter((item) => item.tags?.includes('partner-discovery') && item.publishStatus === 'draft').length, 2);
+    assert.equal(saved.find((item) => item.name === yanolja.name).partnerLinks[0].url, yanolja.originalUrl);
+    assert.equal(saved[0].pendingPartnerCandidates.length, 1);
+    assert.deepEqual(saved[0].partnerLinks, initial[0].partnerLinks);
+    const second = await processProductBatch(config, { request, apply: true });
+    assert.equal(second.actions.filter((item) => item.status === 'draft_created').length, 0);
+    assert.deepEqual(s.stored(), saved);
+
+    const report = await processProductBatch({ verifiedPrices: [{
+      productId: '1', partner: 'klook', url: klookUrl, evidenceUrl: 'https://www.klook.com/ko/activity/555/',
+      reference: facts, offer: facts, checkedAt: iso(now), price: 42000, previousPrice: 39000,
+      previousCheckedAt: oldChecked, currency: 'KRW', priceConditions: '성인 1일 기본권',
+    }] }, { request, applyPrices: true });
+    assert.equal(report.actions[0].status, 'price_updated');
+    const updated = s.stored()[0];
+    assert.equal(updated.partnerLinks[0].price, 42000);
+    assert.equal(updated.partnerPriceHistory[0].before.price, 39000);
+    assert.equal(updated.partnerPriceHistory[0].after.price, 42000);
+
+    const rollback = await request('POST', '/products/1/partner-prices/rollback', {
+      changeId: updated.partnerPriceHistory[0].id, baseRev: updated.rev,
+    }, true);
+    assert.equal(rollback.body.partnerLinks[0].price, 39000);
+    assert.equal(rollback.body.partnerLinks[0].url, klookUrl);
+
+    const approved = await request('POST', '/products/1/partner-candidates/approve', {
+      partner: 'KKday', externalId: '592676', baseRev: rollback.body.rev, approved: true,
+    }, true);
+    assert.equal(approved.body.partnerLinks.length, 2);
+    assert.equal(approved.body.pendingPartnerCandidates.length, 0);
+    const publicProducts = await json(await fetch(`${s.base}/products`));
+    assert.ok(publicProducts.every((item) => !item.pendingPartnerCandidates && !item.partnerPriceHistory));
+    assert.ok(publicProducts.every((item) => item.name !== kkday.name && item.name !== yanolja.name));
+  } finally {
+    await s.stop();
+    fs.rmSync(s.dir, { recursive: true, force: true });
+  }
+});

@@ -9,6 +9,8 @@ const getApiKey = () => {
 const request = async (method, endpoint, body) => {
   const res = await fetch(`${BASE_URL}${endpoint}`, {
     method,
+    signal: AbortSignal.timeout(15000),
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${getApiKey()}`,
       ...(body ? { 'Content-Type': 'application/json' } : {}),

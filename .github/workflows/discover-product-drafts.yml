@@ -1,0 +1,35 @@
+name: Discover product drafts
+
+on:
+  schedule:
+    - cron: '15 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tourstream-product-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    if: github.repository == 'yoonsang111/rutcursor' && github.ref == 'refs/heads/main' && vars.DISCOVERY_ENABLED == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+      - run: node packages/server/scripts/discover-and-register-drafts.mjs
+        env:
+          API_BASE_URL: https://api.tourstream.kr/api
+          OFFICE_API_KEY: ${{ secrets.OFFICE_API_KEY }}
+          MYREALTRIP_API_KEY: ${{ secrets.MYREALTRIP_API_KEY }}
+          DISCOVERY_TARGETS: ${{ vars.DISCOVERY_TARGETS }}
+          REGISTER_DRAFTS: ${{ vars.REGISTER_DISCOVERY_DRAFTS }}
+          MYREALTRIP_IMAGES_APPROVED: ${{ vars.MYREALTRIP_IMAGES_APPROVED }}

@@ -1,0 +1,56 @@
+name: Preview product batch
+
+on:
+  schedule:
+    - cron: '45 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tourstream-product-batch-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.repository == 'yoonsang111/rutcursor' && github.ref == 'refs/heads/main' && vars.PRODUCT_BATCH_PREVIEW_ENABLED == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+      - name: Preview and report counts
+        env:
+          API_BASE_URL: https://api.tourstream.kr/api
+          ALLOW_PRODUCTION_BATCH: '1'
+          APPLY_PRODUCT_BATCH: '0'
+          APPLY_VERIFIED_PRICES: '0'
+          OFFICE_API_KEY: ${{ secrets.OFFICE_API_KEY }}
+          PRODUCT_BATCH_CONFIG: ${{ vars.PRODUCT_BATCH_CONFIG }}
+        run: |
+          config="$(mktemp)"
+          report="$(mktemp)"
+          trap 'rm -f "$config" "$report"' EXIT
+          printf '%s' "$PRODUCT_BATCH_CONFIG" > "$config"
+          status=0
+          node packages/server/scripts/process-product-batch.mjs "$config" > "$report" || status=$?
+          if [ -s "$report" ]; then
+            node --input-type=module - "$report" >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const report = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+          const counts = {};
+          for (const item of report.exceptions) counts[item.reason] = (counts[item.reason] || 0) + 1;
+          console.log('## TOURSTREAM product batch preview\n');
+          console.log('- Planned actions: ' + report.actions.length);
+          console.log('- Price observations: ' + report.prices.length);
+          console.log('- Exceptions: ' + report.exceptions.length);
+          for (const [reason, count] of Object.entries(counts)) console.log('- ' + reason + ': ' + count);
+          NODE
+          fi
+          exit "$status"

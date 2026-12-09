@@ -11,8 +11,10 @@
 //   API_BASE_URL   기본 https://api.tourstream.kr/api
 //   PICKS_FILE     기본 <repo>/docs/daily-tour-picks-log.json
 //   DRY_RUN        1이면 실제 등록 안 함
+//   ENRICH_MYREALTRIP  1이면 기존 마이리얼트립 링크와 정확히 일치하는 검색 결과로 누락 정보를 채움
 
 import fs from 'fs';
+import { isPausedAutomationPartner } from '../src/partnerAutomationPolicy.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -22,6 +24,7 @@ const API_BASE_URL = (process.env.API_BASE_URL || 'https://api.tourstream.kr/api
 const ADMIN_API_KEY = process.env.ADMIN_API_KEY || '';
 const PICKS_FILE = process.env.PICKS_FILE || path.resolve(__dirname, '../../../docs/daily-tour-picks-log.json');
 const DRY_RUN = process.env.DRY_RUN === '1';
+const ENRICH_MYREALTRIP = process.env.ENRICH_MYREALTRIP === '1';
 
 const DEFAULT_CATEGORY = '티켓/입장권';
 const SOURCE_TAG = 'daily-pick';
@@ -67,6 +70,52 @@ const apiPost = async (p, body) => {
 const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
 const isHttpUrl = (s) => typeof s === 'string' && /^https?:\/\//i.test(s.trim());
 
+const normalizedProductUrl = (value) => {
+  if (!isHttpUrl(value)) return '';
+  try {
+    const url = new URL(value.trim());
+    url.hash = '';
+    url.searchParams.sort();
+    return url.href;
+  } catch {
+    return '';
+  }
+};
+
+const enrichMyRealTrip = async (item) => {
+  const value = item.links?.myrealtrip;
+  const link = typeof value === 'string' ? { url: value } : value;
+  const targetUrl = normalizedProductUrl(link?.url);
+  if (!targetUrl) return item;
+
+  const hasImages = Array.isArray(item.images) && item.images.some(isHttpUrl);
+  const hasPrice = Number.isFinite(Number(link.price)) && Number(link.price) > 0;
+  const externalId = String(link.externalId ?? '').trim();
+  if (hasImages && hasPrice && externalId) return item;
+
+  const query = new URLSearchParams({ partner: 'myrealtrip', keyword: item.name.trim() });
+  const { results } = await apiGet(`/admin/partner-search?${query}`);
+  const matches = (Array.isArray(results) ? results : []).filter((candidate) =>
+    normalizedProductUrl(candidate?.url) === targetUrl &&
+    String(candidate.externalId ?? '').trim() &&
+    (!externalId || String(candidate.externalId).trim() === externalId),
+  );
+  if (matches.length !== 1) return item;
+
+  const match = matches[0];
+  const price = !hasPrice && Number.isFinite(match.price) && match.price > 0
+    ? { price: match.price, priceDisplay: match.priceDisplay }
+    : {};
+  return {
+    ...item,
+    images: !hasImages && isHttpUrl(match.thumbnail) ? [match.thumbnail] : item.images,
+    links: {
+      ...item.links,
+      myrealtrip: { ...link, externalId: String(match.externalId).trim(), source: 'api', ...price },
+    },
+  };
+};
+
 // "프라하, 체코" → { region: '프라하', country: '체코' }. 콤마 없으면 전체를 지역으로.
 const parseDestination = (destination = '') => {
   const parts = String(destination).split(',').map((s) => s.trim()).filter(Boolean);
@@ -102,20 +151,22 @@ const buildProductFromPick = (item, date) => {
   // links 는 두 가지 형태를 받는다.
   //   "klook": "https://..."                                   ← 주소만 (지금까지 쓰던 형태)
   //   "myrealtrip": { url, price, externalId, priceDisplay }    ← 가격·연동번호까지
-  // 연동번호(externalId)가 있어야 가격 자동 갱신 배치가 그 링크를 집어간다.
-  // 없으면 등록은 되지만 가격이 영영 그대로라, 발굴한 값을 버리지 않고 같이 넘긴다.
+  // 상품번호는 브라우저에서 확인한 링크에도 있을 수 있으므로 출처와 별개로 저장한다.
   const partnerLinks = Object.entries(item.links || {})
+    .filter(([key]) => !isPausedAutomationPartner(key))
     .map(([key, value]) => {
       const info = typeof value === 'string' ? { url: value } : value || {};
       if (!isHttpUrl(info.url)) return null;
       const price = Number(info.price);
       const hasPrice = Number.isFinite(price) && price > 0;
+      const externalId = String(info.externalId ?? '').trim();
+      // 기존 로그의 마이리얼트립 API 형식은 source가 생략돼 있다.
+      const apiLinked = key === 'myrealtrip' && externalId && (info.source === undefined || info.source === 'api');
       return {
         partner: PARTNER_NAME_BY_KEY[key] || key,
         url: String(info.url).trim(),
-        // 판매처 API 로 가져온 것만 'api' 로 둔다 (가격 갱신 대상이 된다)
-        source: info.externalId ? 'api' : 'manual',
-        ...(info.externalId ? { externalId: String(info.externalId) } : {}),
+        source: apiLinked ? 'api' : 'manual',
+        ...(externalId ? { externalId } : {}),
         ...(hasPrice
           ? {
               price,
@@ -196,8 +247,9 @@ const main = async () => {
 
   const toCreate = [];
   const skipped = [];
+  let enrichmentFailures = 0;
   for (const { item, date } of picks) {
-    const product = buildProductFromPick(item, date);
+    let product = buildProductFromPick(item, date);
     if (!product.name) {
       skipped.push({ name: '(이름 없음)', reason: '상품명 없음' });
       continue;
@@ -209,6 +261,14 @@ const main = async () => {
     if (product.partnerLinks.length === 0) {
       skipped.push({ name: product.name, reason: '유효한 파트너 링크 없음' });
       continue;
+    }
+    if (ENRICH_MYREALTRIP) {
+      try {
+        product = buildProductFromPick(await enrichMyRealTrip(item), date);
+      } catch (error) {
+        enrichmentFailures += 1;
+        console.warn(`[register-picks] 마이리얼트립 정보 조회 실패: ${product.name} (${error.message})`);
+      }
     }
     existingNames.add(norm(product.name)); // 같은 실행 내 중복 방지
     ensureCategory(product.category);
@@ -241,6 +301,7 @@ const main = async () => {
 
   skipped.forEach((s) => console.log(`  - 건너뜀: ${s.name} (${s.reason})`));
   console.log(`[register-picks] 완료 - 등록 ${created}, 건너뜀 ${skipped.length}, 실패 ${failed}`);
+  if (enrichmentFailures > 0) console.warn(`[register-picks] 판매처 정보 조회 실패 ${enrichmentFailures}건은 기존 입력으로 처리했습니다.`);
   if (failed > 0) process.exit(1);
 };
 
