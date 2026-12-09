@@ -652,6 +652,44 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
     assert.equal(kkLink.detailCheckedAt, iso(now), '상세를 언제 봤는지도 남아야 한다');
     assert.equal(kkLink.linkCheckedAt, iso(now), '링크를 언제 확인했는지도 남아야 한다');
     assert.ok(Date.parse(kkLink.approvedAt) > 0, '언제 승인했는지도 남아야 한다');
+
+    // 대표님은 화면에 보이는 '판매처·링크·가격' 을 보고 승인한다. 보이는 것과 저장되는 것이
+    // 다르거나, 가격이 없거나, 시각이 글자이면 승인시키면 안 된다. (코덱스 5차 지적)
+    const withCandidate = (evidence) => {
+      const list = s.stored();
+      const target = list.find((item) => item.id === '1');
+      target.pendingPartnerCandidates = [{
+        partner: 'WAUG', externalId: 'W1', url: 'https://www.waug.com/ko/activities/333',
+        comparison: { decision: 'matches_supplied_facts' },
+        offerEvidence: { destinationVerified: true, verifiedBy: 'human', ...evidence },
+      }];
+      fs.writeFileSync(path.join(s.dir, 'products.json'), JSON.stringify(list));
+      return target.rev;
+    };
+    const approveW1 = (rev) => request('POST', '/products/1/partner-candidates/approve',
+      { partner: 'WAUG', externalId: 'W1', baseRev: rev, approved: true }, true);
+
+    let rev = withCandidate({
+      resolvedUrl: 'https://www.waug.com/ko/activities/999-DIFFERENT',
+      price: { price: 45000, priceCurrency: 'KRW' },
+    });
+    await assert.rejects(() => approveW1(rev), /tourstream_http_422/,
+      '화면이 보여 준 주소와 저장될 주소가 다르면 승인 거부');
+
+    rev = withCandidate({ resolvedUrl: 'https://www.waug.com/ko/activities/333', price: {} });
+    await assert.rejects(() => approveW1(rev), /tourstream_http_422/,
+      '가격을 확인하지 않은 후보는 승인 거부');
+
+    rev = withCandidate({
+      resolvedUrl: 'https://www.waug.com/ko/activities/333',
+      detailCheckedAt: '아무말', linkCheckedAt: iso(now),
+      price: { price: 45000, priceCurrency: 'KRW' },
+    });
+    const res = await approveW1(rev);
+    assert.equal(res.status, 200, '주소·가격이 맞으면 승인된다');
+    const wLink = res.body.partnerLinks.find((l) => /waug/i.test(l.partner));
+    assert.equal(wLink.detailCheckedAt, undefined, '읽을 수 없는 시각은 버린다 (화면에 Invalid Date 가 뜬다)');
+    assert.equal(wLink.linkCheckedAt, iso(now), '멀쩡한 시각은 남긴다');
     const publicProducts = await json(await fetch(`${s.base}/products`));
     assert.ok(publicProducts.every((item) => !item.pendingPartnerCandidates && !item.partnerPriceHistory));
     assert.ok(publicProducts.every((item) => item.name !== kkday.name && item.name !== yanolja.name));

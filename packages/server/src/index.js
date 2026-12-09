@@ -1528,10 +1528,21 @@ app.post('/api/products/:id/partner-candidates/approve', requireAdminKey, (req, 
     if (candidate.comparison.decision !== 'matches_supplied_facts' || !candidate.offerEvidence?.destinationVerified) {
       throw productInputError('동일 상품 조건과 링크 목적지를 확인한 후보만 승인할 수 있습니다', 422);
     }
+    // 대표님은 승인 화면에서 '판매처·링크·가격' 을 보고 누른다. 그러니 화면이 보여 준 것과
+    // 저장되는 것이 같아야 하고, 가격이 없으면 애초에 승인 대상이 아니다. (코덱스 5차 지적)
+    const shownUrl = candidate.offerEvidence.resolvedUrl;
+    if (typeof shownUrl === 'string' && shownUrl.trim() && shownUrl !== candidate.url) {
+      throw productInputError('승인 화면에 보이는 주소와 저장될 주소가 다릅니다. 후보를 다시 만들어 주세요', 422);
+    }
+    if (!(Number(candidate.offerEvidence.price?.price) > 0)) {
+      throw productInputError('가격을 확인한 후보만 승인할 수 있습니다', 422);
+    }
     // 승인해도 '누가·언제 확인했는지' 는 링크에 남긴다. 후보는 지워지므로 여기서 안 옮기면
     // 나중에 이 링크가 사람 주장으로 붙은 것인지 알 수 없다. (대표 결정 2026-12-09)
     const e = candidate.offerEvidence || {};
     const keep = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 40) : undefined);
+    // 시각 칸에 아무 글자나 들어오면 화면에 'Invalid Date' 로 뜬다. 읽을 수 있는 시각만 남긴다.
+    const keepTime = (v) => (Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : undefined);
     const link = {
       partner: candidate.partner, externalId: candidate.externalId, url: candidate.url,
       source: 'manual', ...(candidate.offerEvidence.price || {}),
@@ -1539,8 +1550,8 @@ app.post('/api/products/:id/partner-candidates/approve', requireAdminKey, (req, 
       ...(keep(e.evidence) ? { evidence: keep(e.evidence) } : {}),
       ...(keep(e.detailCheckedVia) ? { detailCheckedVia: keep(e.detailCheckedVia) } : {}),
       ...(keep(e.linkCheckedVia) ? { linkCheckedVia: keep(e.linkCheckedVia) } : {}),
-      ...(keep(e.detailCheckedAt) ? { detailCheckedAt: keep(e.detailCheckedAt) } : {}),
-      ...(keep(e.linkCheckedAt) ? { linkCheckedAt: keep(e.linkCheckedAt) } : {}),
+      ...(keepTime(e.detailCheckedAt) ? { detailCheckedAt: keepTime(e.detailCheckedAt) } : {}),
+      ...(keepTime(e.linkCheckedAt) ? { linkCheckedAt: keepTime(e.linkCheckedAt) } : {}),
       approvedAt: new Date().toISOString(),
     };
     products[index] = {

@@ -168,17 +168,17 @@ export default function ProductFormPage() {
   const [candBusy, setCandBusy] = useState('');
   const [candError, setCandError] = useState('');
 
-  const loadCands = React.useCallback(async () => {
+  const loadCands = React.useCallback(async (syncFormRev = false) => {
     if (!isEdit || !id) return;
-    try {
-      const p = (await api.getProduct(id)) as any;
-      setCands({ list: Array.isArray(p?.pendingPartnerCandidates) ? p.pendingPartnerCandidates : [], rev: Number(p?.rev) || 0 });
-    } catch {
-      // 못 불러와도 상품 수정 자체는 되게 둔다
-    }
+    const p = (await api.getProduct(id)) as any;   // 실패를 삼키면 승인했는데 옛 목록이 남는다
+    const rev = Number(p?.rev) || 0;
+    setCands({ list: Array.isArray(p?.pendingPartnerCandidates) ? p.pendingPartnerCandidates : [], rev });
+    // 승인하면 서버에서 상품 저장 번호가 올라간다. 폼이 옛 번호를 들고 있으면
+    // 이어서 '수정하기' 를 눌렀을 때 409 로 거절당한다. (코덱스 5차 지적)
+    if (syncFormRev) setFormData((prev) => ({ ...prev, baseRev: rev }));
   }, [isEdit, id]);
 
-  useEffect(() => { loadCands(); }, [loadCands]);
+  useEffect(() => { loadCands().catch(() => { /* 첫 조회 실패는 상품 수정을 막지 않는다 */ }); }, [loadCands]);
 
   const approveCand = async (c: any) => {
     const key = `${c.partner}/${c.externalId}`;
@@ -186,11 +186,11 @@ export default function ProductFormPage() {
     setCandError('');
     try {
       await api.approvePartnerCandidate(id as string, { partner: c.partner, externalId: c.externalId, baseRev: cands.rev });
-      await loadCands();
+      await loadCands(true);
       alert('승인했어요. 판매처 링크로 들어갔습니다. 화면을 새로 불러오면 아래 목록에 보여요.');
     } catch (e: any) {
       setCandError(e?.message || '승인하지 못했어요.');
-      await loadCands();
+      await loadCands(true).catch(() => setCandError('승인 결과를 다시 불러오지 못했어요. 화면을 새로 고쳐 주세요.'));
     } finally {
       setCandBusy('');
     }
@@ -1048,36 +1048,46 @@ export default function ProductFormPage() {
               const key = `${c.partner}/${c.externalId}`;
               const price = c?.offerEvidence?.price || {};
               const ev = c?.offerEvidence || {};
-              const who = ev.verifiedBy === 'human' ? '사람이 화면을 보고 확인' : ev.verifiedBy === 'machine' ? '자동으로 링크를 따라가 확인' : '누가 확인했는지 모름';
-              const when = ev.linkCheckedAt || ev.detailCheckedAt;
+              // 서버가 사람이 봤는지 직접 확인한 것이 아니라, 수집할 때 적힌 기록이다.
+              // 실제보다 믿음직하게 들리지 않게 '기록' 이라고 쓴다. (코덱스 5차 지적)
+              const who = ev.verifiedBy === 'human' ? '사람이 화면을 보고 확인했다는 기록'
+                : ev.verifiedBy === 'machine' ? '자동으로 링크를 따라가 확인한 기록'
+                : '누가 확인했는지 기록 없음';
+              const whenRaw = ev.linkCheckedAt || ev.detailCheckedAt;
+              const when = Number.isFinite(Date.parse(whenRaw)) ? new Date(whenRaw).toLocaleString('ko-KR') : '';
               return (
                 <div key={key} className="bg-white border border-gray-200 rounded-lg p-3 space-y-2">
                   <div className="flex items-baseline justify-between gap-2 flex-wrap">
                     <span className="text-sm font-semibold text-gray-900">{c.partner}</span>
                     <span className="text-sm font-semibold text-gray-900">
-                      {price.priceDisplay || (price.price > 0 ? `${Number(price.price).toLocaleString()}원` : '가격 없음')}
+                      {price.priceDisplay
+                        || (price.price > 0
+                          ? `${Number(price.price).toLocaleString()}${price.priceCurrency === 'KRW' || !price.priceCurrency ? '원' : ` ${price.priceCurrency}`}`
+                          : '가격 없음')}
                     </span>
                   </div>
                   {price.priceConditions && <p className="text-xs text-gray-600">{price.priceConditions}</p>}
+                  {/* 승인하면 '이 주소' 가 저장된다. 화면이 다른 주소를 보여 주면
+                      대표님은 보지 않은 주소를 승인하게 된다. (코덱스 5차 지적) */}
                   <a
-                    href={ev.resolvedUrl || c.url}
+                    href={c.url}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
                     className="block text-xs text-blue-700 underline break-all"
                   >
-                    {ev.resolvedUrl || c.url}
+                    {c.url}
                   </a>
                   <p className="text-xs text-gray-500">
                     상품번호 {c.externalId} · {who}
-                    {when ? ` · ${new Date(when).toLocaleString('ko-KR')}` : ''}
+                    {when ? ` · ${when}` : ''}
                   </p>
                   <button
                     type="button"
                     onClick={() => approveCand(c)}
-                    disabled={candBusy === key}
+                    disabled={!!candBusy || !(price.price > 0)}
                     className="w-full min-h-[44px] rounded-lg bg-gray-900 text-white text-sm font-semibold disabled:opacity-50"
                   >
-                    {candBusy === key ? '승인하는 중…' : '승인해서 판매처로 넣기'}
+                    {candBusy === key ? '승인하는 중…' : !(price.price > 0) ? '가격을 확인해야 승인할 수 있어요' : '승인해서 판매처로 넣기'}
                   </button>
                 </div>
               );
