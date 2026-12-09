@@ -149,6 +149,8 @@ export const searchCatalog = (catalog, { query = '', partner = null, country = n
     .sort((a, b) => b.score - a.score || String(a.item.name).length - String(b.item.name).length);
   const n = Number.isInteger(limit) && limit > 0 && limit <= 50 ? limit : 5;
   return rows.slice(0, n).map(({ item, score }) => ({
+    // 열쇠를 같이 준다. 판매처+상품번호로 다시 찾으면 상품번호가 없는 것끼리 섞인다.
+    key: item.key,
     partner: item.partner,
     sellerProductId: item.sellerProductId,
     name: item.name,

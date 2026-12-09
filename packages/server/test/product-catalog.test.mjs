@@ -87,7 +87,7 @@ test('검색 결과에는 다음 단계에 필요한 것만 담는다', () => {
   mergeIntoCatalog(catalog, [toCatalogItem(collected(), { country: '이탈리아', city: '로마' })]);
   const [row] = searchCatalog(catalog, { query: '콜로세움' });
   assert.deepEqual(Object.keys(row).sort(), [
-    'category', 'checkedAt', 'city', 'country', 'currency', 'name',
+    'category', 'checkedAt', 'city', 'country', 'currency', 'key', 'name',
     'partner', 'price', 'score', 'sellerProductId', 'statedAvailability', 'url',
   ]);
   // 사진 주소·수집 근거 같은 큰 값은 검색 결과에 넣지 않는다 (읽는 양을 줄이는 게 목적)
@@ -152,6 +152,22 @@ test('목록 파일이 배열이면 받지 않는다', () => {
   fs.writeFileSync(catalogPath(dir), JSON.stringify([1, 2]), 'utf8');
   assert.throws(() => readCatalog(dir), /형식이 올바르지 않습니다/);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('검색 결과에 열쇠가 담긴다 — 상품번호가 없는 것끼리 섞이지 않게', () => {
+  // 코덱스 3차 검수: 판매처+상품번호로 다시 찾으면 번호가 null 인 것 둘이 섞인다.
+  const mk = (url, name) => toCatalogItem(
+    { partner: 'waug', url, name, sellerProductId: null, status: 'review_pending' },
+    { city: '로마', category: '티켓/입장권' });
+  const catalog = { items: {} };
+  mergeIntoCatalog(catalog, [mk('https://www.waug.com/a', '로마 콜로세움 입장권 가'), mk('https://www.waug.com/b', '로마 콜로세움 입장권 나')]);
+  const rows = searchCatalog(catalog, { query: '콜로세움 입장권', limit: 5 });
+  assert.equal(rows.length, 2);
+  assert.notEqual(rows[0].key, rows[1].key, '열쇠가 서로 달라야 한다');
+  for (const r of rows) {
+    assert.ok(r.key, '검색 결과에 열쇠가 있어야 한다');
+    assert.equal(Object.values(catalog.items).find((it) => it.key === r.key).name, r.name, '열쇠로 찾으면 같은 상품이어야 한다');
+  }
 });
 
 test('진짜로 동시에 써도 파일이 깨지지 않는다 (별도 프로세스 8개)', async () => {

@@ -34,7 +34,9 @@ if (keys.length) {
   if (missing.length) { console.error(`목록에 없는 열쇠: ${missing.join(', ')}`); process.exit(1); }
 } else if (flag('search')) {
   const found = searchCatalog(catalog, { query: flag('search'), partner: flag('partner'), city: flag('city'), limit: Number(flag('limit') || 3) });
-  picked = found.map((r) => all.find((it) => it.partner === r.partner && it.sellerProductId === r.sellerProductId)).filter(Boolean);
+  // 열쇠로 고른다. 판매처+상품번호로 찾으면 상품번호가 없는 것(주소가 열쇠인 것)끼리
+  // 섞여서, 검색으로 본 상품과 배치에 넣는 상품이 달라질 수 있다.
+  picked = found.map((r) => all.find((it) => it.key === r.key)).filter(Boolean);
 } else {
   console.error('후보 열쇠를 적거나 --search 를 주세요. 사용법은 파일 맨 위 주석을 보세요.');
   process.exit(1);

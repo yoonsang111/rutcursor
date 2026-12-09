@@ -1460,14 +1460,26 @@ app.post('/api/products/:id/partner-candidates', requireAdminKey, (req, res) => 
       status: 'review_pending',
     };
     if (offerEvidence) {
-      const { resolvedUrl, destinationVerified, price, currency, checkedAt, conditions } = offerEvidence;
+      const { resolvedUrl, destinationVerified, price, currency, checkedAt, conditions,
+        verifiedBy, evidence, detailCheckedVia, linkCheckedVia, observedVia } = offerEvidence;
       const original = new URL(evidenceUrl);
       const resolved = isWebUrl(resolvedUrl, ['https:']) ? new URL(resolvedUrl) : null;
       if (destinationVerified !== true || !resolved || resolved.username || resolved.password ||
           !sameSellerProductPage(original, resolved)) {
         throw productInputError('발급 링크의 이동 대상이 근거로 제출한 상품과 일치해야 합니다');
       }
-      candidate.offerEvidence = { resolvedUrl: resolved.href, destinationVerified: true };
+      // 누가·어떻게 확인했는지는 승인할 때 사람이 봐야 하는 값이라 버리지 않는다.
+      // 'human' = 사람이 브라우저로 보고 적어 준 것 / 'machine' = 코드가 직접 받아 확인한 것
+      const shortText = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 40) : undefined);
+      candidate.offerEvidence = {
+        resolvedUrl: resolved.href,
+        destinationVerified: true,
+        verifiedBy: verifiedBy === 'human' ? 'human' : 'machine',
+        ...(shortText(evidence) ? { evidence: shortText(evidence) } : {}),
+        ...(shortText(detailCheckedVia) ? { detailCheckedVia: shortText(detailCheckedVia) } : {}),
+        ...(shortText(linkCheckedVia) ? { linkCheckedVia: shortText(linkCheckedVia) } : {}),
+        ...(shortText(observedVia) ? { observedVia: shortText(observedVia) } : {}),
+      };
       if (price !== undefined) {
         const verified = parseSentLink({ partner: name, url, price, priceCurrency: currency,
           priceCheckedAt: checkedAt, priceConditions: conditions }, Date.now());

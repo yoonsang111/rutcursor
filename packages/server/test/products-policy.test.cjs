@@ -586,7 +586,9 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
   const config = {
     observations: [
       kkday, yanolja,
-      { ...kkday, existingProductId: '1', externalId: '592676', reference: facts, offer: facts },
+      // 클로드 추가 (코덱스 3차 검수 2026-12-09): 사람이 브라우저로 보고 적어 준 건이다.
+      { ...kkday, existingProductId: '1', externalId: '592676', reference: facts, offer: facts,
+        evidence: 'human_reported', detailCheckedVia: 'browser', linkCheckedVia: 'browser', observedVia: 'browser' },
       { ...kkday, existingProductId: '1', externalId: '592677', reference: facts, offer: { ...facts, ageGroup: '어린이' } },
     ],
   };
@@ -602,6 +604,15 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
     assert.equal(saved.filter((item) => item.tags?.includes('partner-discovery') && item.publishStatus === 'draft').length, 2);
     assert.equal(saved.find((item) => item.name === yanolja.name).partnerLinks[0].url, yanolja.originalUrl);
     assert.equal(saved[0].pendingPartnerCandidates.length, 1);
+    // 사람이 적어 준 것을 '기계가 확인함' 으로 저장하면 안 된다 (코덱스 3차 검수)
+    {
+      const c = saved[0].pendingPartnerCandidates[0];
+      assert.equal(c.offerEvidence.destinationVerified, true);
+      assert.equal(c.offerEvidence.verifiedBy, 'human', '사람이 확인한 것임을 남겨야 한다');
+      assert.equal(c.offerEvidence.evidence, 'human_reported');
+      assert.equal(c.offerEvidence.detailCheckedVia, 'browser');
+      assert.equal(c.offerEvidence.linkCheckedVia, 'browser');
+    }
     assert.deepEqual(saved[0].partnerLinks, initial[0].partnerLinks);
     const second = await processProductBatch(config, { request, apply: true });
     assert.equal(second.actions.filter((item) => item.status === 'draft_created').length, 0);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { normalizeBrowserItem, normalizeBrowserBatch, toNumber } from '../src/browserExtract.js';
+import { normalizeBrowserItem, normalizeBrowserBatch, toNumber, productIdFromUrl } from '../src/browserExtract.js';
 
 // 상품번호를 주소에서 뽑는다
 {
@@ -58,4 +58,22 @@ assert.equal(normalizeBrowserBatch([
   { url: 'https://www.kkday.com/ko/deals/b', name: '상품 주소가 아닌 것' },
 ], { partner: 'kkday' }).length, 1);
 
-console.log('browser-extract: 17가지 통과');
+// ── 코덱스 3차 검수: 주소가 '그 판매처 집' 인지도 봐야 한다 ──────────────
+// 길만 보면 다른 사이트 주소가 그 판매처 상품인 척 들어온다.
+assert.equal(productIdFromUrl('https://www.kkday.com/ko/product/591701', 'kkday'), '591701');
+assert.equal(productIdFromUrl('https://www.kkday.com/ko/product/12156-osaka/', 'kkday'), '12156');
+assert.equal(productIdFromUrl('https://evil.com/ko/product/591701', 'kkday'), null, '다른 집 주소는 거부');
+assert.equal(productIdFromUrl('https://evil.com/?x=/ko/product/591701', 'kkday'), null, '길이 물음표 뒤에 숨어 있어도 거부');
+assert.equal(productIdFromUrl('https://www.kkday.com.evil.com/ko/product/1', 'kkday'), null, '집 이름을 앞에 붙여도 거부');
+assert.equal(productIdFromUrl('http://www.kkday.com/ko/product/591701', 'kkday'), null, 'https 아니면 거부');
+assert.equal(productIdFromUrl('https://u:p@www.kkday.com/ko/product/1', 'kkday'), null, '아이디·비밀번호가 박힌 주소는 거부');
+assert.equal(productIdFromUrl('https://www.kkday.com/ko/product/productlist/search?keyword=x', 'kkday'), null, '검색 주소 거부');
+assert.equal(productIdFromUrl('https://www.kkday.com/ko/deals/summer', 'kkday'), null, '기획전 주소 거부');
+assert.equal(productIdFromUrl('https://www.klook.com/ko/activity/892-usj/', 'klook'), '892');
+assert.equal(productIdFromUrl('https://kr.trip.com/things-to-do/detail/61779269', 'tripcom'), '61779269');
+assert.equal(productIdFromUrl('https://www.waug.com/ko/activities/103594', 'waug'), '103594');
+
+// 그 검사가 실제로 묶음 처리에서도 걸러지는지
+assert.equal(normalizeBrowserItem({ url: 'https://evil.com/ko/product/591701', name: '가짜 상품' }, { partner: 'kkday' }), null);
+
+console.log('browser-extract: 30가지 통과');

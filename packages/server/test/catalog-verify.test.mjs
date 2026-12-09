@@ -32,9 +32,9 @@ const base = () => ({
   },
 });
 
-const run = (observation) => {
+const run = (...observations) => {
   const file = path.join(dir, `${Math.random().toString(36).slice(2)}.json`);
-  fs.writeFileSync(file, JSON.stringify({ observations: [observation] }), 'utf8');
+  fs.writeFileSync(file, JSON.stringify({ observations }), 'utf8');
   let out = '';
   try { out = execFileSync(process.execPath, [script, file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
   catch (error) { out = error.stdout || '{"observations":[]}'; }
@@ -53,6 +53,13 @@ test('옛 가격 글자가 새 가격과 섞이지 않는다 (고객 화면에 �
   assert.equal(v.priceConditions, '판매처 표시 최저가 (옵션에 따라 올라감)');
 });
 
+test('"부터" 여부를 모르면 모른다고 적는다 (아니라고 적지 않는다)', () => {
+  const o = base(); delete o.liveFromBrowser.fromPrice;
+  const v = run(o).verified[0];
+  assert.equal(v.priceConditions, '판매처 표시 가격 (최저가 표시 여부 미확인)');
+  assert.equal(v.fromPrice, undefined);
+});
+
 test('브라우저 값은 사람 주장으로 표시한다', () => {
   const v = run(base()).verified[0];
   assert.equal(v.evidence, 'human_reported');
@@ -60,29 +67,42 @@ test('브라우저 값은 사람 주장으로 표시한다', () => {
   assert.equal(v.linkCheckedVia, 'browser');
 });
 
-test('주장을 지어내면 막힌다', () => {
-  const cases = [
-    ['제휴 주소가 아닌 원본을 열었다고 함', (o) => { o.linkFromBrowser.openedUrl = o.originalUrl; }, 'browser_link_not_the_affiliate_url'],
-    ['다른 상품을 보고 적음', (o) => { o.liveFromBrowser.url = 'https://www.kkday.com/ko/product/999999'; }, 'browser_detail_url_mismatch'],
-    ['상품번호를 안 적음', (o) => { delete o.liveFromBrowser.sellerProductId; }, 'browser_detail_id_missing'],
-    ['다른 상품번호를 적음', (o) => { o.liveFromBrowser.sellerProductId = '999999'; }, 'product_id_mismatch'],
-    ['미래 시각', (o) => { o.liveFromBrowser.checkedAt = new Date(Date.now() + 3600000).toISOString(); }, 'browser_detail_time_invalid'],
-    ['오래된 값', (o) => { o.liveFromBrowser.checkedAt = '2026-12-01T00:00:00Z'; }, 'browser_detail_stale'],
-    ['닿은 곳이 다른 상품', (o) => { o.linkFromBrowser.resolvedUrl = 'https://www.kkday.com/ko/product/999999'; }, 'affiliate_destination_unverified'],
-  ];
-  for (const [label, mutate, expected] of cases) {
+// 코덱스 3차 검수: 하나로 묶으면 첫 실패에서 나머지가 안 돌아 회귀 위치를 모른다.
+// 미래 시각은 30초 뒤로 둔다 — 고치기 전 코드가 60초까지 봐줬기 때문이다.
+const 거짓주장 = [
+  ['제휴 주소가 아닌 원본을 열었다고 함', (o) => { o.linkFromBrowser.openedUrl = o.originalUrl; }, 'browser_link_not_the_affiliate_url'],
+  ['다른 상품을 보고 적음', (o) => { o.liveFromBrowser.url = 'https://www.kkday.com/ko/product/999999'; }, 'browser_detail_url_mismatch'],
+  ['상품번호를 안 적음', (o) => { delete o.liveFromBrowser.sellerProductId; }, 'browser_detail_id_missing'],
+  ['다른 상품번호를 적음', (o) => { o.liveFromBrowser.sellerProductId = '999999'; }, 'product_id_mismatch'],
+  ['30초 뒤 미래 시각', (o) => { o.liveFromBrowser.checkedAt = new Date(Date.now() + 30000).toISOString(); }, 'browser_detail_time_invalid'],
+  ['오래된 값', (o) => { o.liveFromBrowser.checkedAt = '2026-12-01T00:00:00Z'; }, 'browser_detail_stale'],
+  ['닿은 곳이 다른 상품', (o) => { o.linkFromBrowser.resolvedUrl = 'https://www.kkday.com/ko/product/999999'; }, 'affiliate_destination_unverified'],
+];
+for (const [label, mutate, expected] of 거짓주장) {
+  test(`주장을 지어내면 막힌다 — ${label}`, () => {
     const o = base(); mutate(o);
     const { verified, pending } = run(o);
-    assert.equal(verified.length, 0, `${label}: 통과하면 안 된다`);
-    assert.equal(pending[0]?.verifyStatus, expected, label);
-  }
+    assert.equal(verified.length, 0, '통과하면 안 된다');
+    assert.equal(pending[0]?.verifyStatus, expected);
+  });
+}
+
+test('한 건이 깨져도 나머지는 그대로 처리된다', () => {
+  const 깨진것 = base(); 깨진것.originalUrl = '엉터리주소'; 깨진것.name = '주소가 깨진 상품';
+  const 멀쩡한것 = base();
+  const { verified, pending } = run(깨진것, 멀쩡한것);
+  assert.equal(verified.length, 1, '멀쩡한 건은 통과해야 한다');
+  assert.equal(verified[0].name, '로마 콜로세움 입장권');
+  assert.equal(pending.length, 1, '깨진 건만 대기');
+  assert.equal(pending[0].name, '주소가 깨진 상품');
 });
 
-test('주소가 깨져 있어도 그 한 건만 대기하고 전체가 멈추지 않는다', () => {
-  const o = base(); o.originalUrl = '엉터리주소';
-  const { verified, pending } = run(o);
-  assert.equal(verified.length, 0);
-  assert.equal(pending.length, 1);
+test('옛 판매 가능 상태가 새 확인 결과에 남지 않는다', () => {
+  const o = base();
+  o.statedAvailability = 'InStock';               // 쌓아 둔 옛 값
+  delete o.liveFromBrowser.statedAvailability;    // 이번엔 못 읽었다
+  const v = run(o).verified[0];
+  assert.equal(v.statedAvailability, undefined, '못 읽었으면 비어 있어야 한다');
 });
 
 test('상세를 아예 안 적으면 통과시키지 않는다', () => {

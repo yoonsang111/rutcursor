@@ -24,10 +24,13 @@ const ORIGINAL_URL_OK = new Set(['yanolja']);          // 야놀자는 원본 �
 
 // 판매처가 "부터"를 붙인 값은 옵션 중 가장 싼 값이다. 그 뜻을 가격 조건에 적어 둔다.
 // 이게 빠지면 선택 옵션 가격이 대표가로 실린다.
-const priceConditionsOf = (live) =>
-  live?.fromPrice === true
-    ? '판매처 표시 최저가 (옵션에 따라 올라감)'
-    : '판매처 표시 가격';
+// 서버 수집기는 '부터' 여부를 읽지 못한다. 그때는 '아니다' 가 아니라 '모른다' 로 적는다.
+// 옛 fromPrice 를 끌어다 쓰지 않는다 — 이번에 읽은 것만 본다.
+const priceConditionsOf = (live) => {
+  if (live?.fromPrice === true) return '판매처 표시 최저가 (옵션에 따라 올라감)';
+  if (live?.fromPrice === false) return '판매처 표시 가격';
+  return '판매처 표시 가격 (최저가 표시 여부 미확인)';
+};
 
 // 주소 비교. 잘못된 주소가 와도 전체 실행이 멈추지 않게 한다.
 const sameUrl = (a, b) => {
@@ -123,13 +126,18 @@ for (const o of observations) {
     // ("17,604원부터" 가 남은 채 가격만 30,000 으로 바뀌면 고객은 틀린 값을 본다).
     const {
       price: _p, priceCurrency: _c, priceCheckedAt: _t, priceConditions: _k,
-      priceDisplay: _d, fromPrice: _f, liveFromBrowser: _b, linkFromBrowser: _l, ...rest
+      priceDisplay: _d, fromPrice: _f, statedAvailability: _a,
+      liveFromBrowser: _b, linkFromBrowser: _l, ...rest
     } = o;
     verified.push({
       ...rest, affiliateUrl: link, resolvedUrl: resolved, linkCheckedVia: how,
       detailCheckedVia: browserLive ? 'browser' : 'server',
-      // 브라우저 값은 '기계가 확인한 것'이 아니라 '사람이 적어 준 주장'이다. 구분해 남긴다.
-      evidence: browserLive ? 'human_reported' : 'machine_checked',
+      // 브라우저 값은 '기계가 확인한 것'이 아니라 '사람이 적어 준 주장'이다.
+      // 상세와 링크 중 하나라도 사람 주장이면 전체를 사람 주장으로 본다.
+      // (둘을 따로 보려면 detailCheckedVia / linkCheckedVia 를 본다)
+      evidence: (browserLive || how === 'browser') ? 'human_reported' : 'machine_checked',
+      detailCheckedAt: browserLive ? browserLive.checkedAt : new Date().toISOString(),
+      ...(o.linkFromBrowser?.checkedAt ? { linkCheckedAt: o.linkFromBrowser.checkedAt } : {}),
       ...(livePrice ? {
         price: livePrice.price, priceCurrency: livePrice.currency,
         priceCheckedAt: livePrice.checkedAt, priceConditions: priceConditionsOf(live),

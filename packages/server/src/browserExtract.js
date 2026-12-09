@@ -10,16 +10,31 @@
 // 화면 구조는 빌드마다 바뀌는 해시 클래스(data-v-83bd83cf)가 섞여 있어 못 믿는다.
 // 대신 바뀌지 않는 것을 기준으로 삼는다: 상품 주소의 모양, 그리고 가격 전용 칸.
 
-export const PARTNER_URL_PATTERNS = {
-  // [전체 정규식, 상품번호 자리]
-  // 슬러그(뒤에 붙는 영문 이름)는 있을 때도 있고 없을 때도 있다.
+// 판매처별로 '어느 집 주소인지'와 '상품 페이지 길인지'를 둘 다 본다.
+// 길만 보면 다른 사이트 주소(https://딴곳.com/?x=/ko/product/591701)가 들어온다.
+// 정규식은 pathname 에만, 처음부터 끝까지 맞춰 쓴다.
+export const PARTNER_URL_RULES = {
+  // 슬러그(뒤에 붙는 영문 이름)는 있을 때도 없을 때도 있다.
   // KKday 검색 결과는 /ko/product/572315 처럼 슬러그가 없다 (2026-12-09 실제 화면 확인).
-  klook: /\/(?:[a-z-]+\/)?activity\/(\d+)(?:-[^/?#]*)?(?:[/?#]|$)/,
-  kkday: /\/(?:[a-z-]+\/)?product\/(\d+)(?:-[^/?#]*)?(?:[/?#]|$)/,
-  waug: /\/(?:[a-z-]+\/)?activities\/(\d+)/,
-  tripcom: /\/things-to-do\/detail\/(\d+)/,
-  myrealtrip: /\/products\/(\d+)/,
-  yanolja: /\/products?\/(\d+)/,
+  klook: { hosts: ['klook.com'], path: /^\/(?:[a-z-]+\/)?activity\/(\d+)(?:-[^/]*)?\/?$/ },
+  kkday: { hosts: ['kkday.com'], path: /^\/(?:[a-z-]+\/)?product\/(\d+)(?:-[^/]*)?\/?$/ },
+  waug: { hosts: ['waug.com'], path: /^\/(?:[a-z-]+\/)?activities\/(\d+)\/?$/ },
+  tripcom: { hosts: ['trip.com'], path: /^\/(?:[a-z-]+\/)?things-to-do\/detail\/(\d+)\/?$/ },
+  myrealtrip: { hosts: ['myrealtrip.com'], path: /^\/(?:[a-z-]+\/)?(?:offers|products)\/(\d+)\/?$/ },
+  yanolja: { hosts: ['yanolja.com', 'nol.co.kr', 'nolgogi.com'], path: /^\/.*?\/?products?\/(\d+)\/?$/ },
+};
+
+// 주소에서 판매처 상품번호를 뽑는다. 집도 길도 맞아야 한다.
+export const productIdFromUrl = (value, partner) => {
+  const rule = PARTNER_URL_RULES[String(partner ?? '').trim().toLowerCase()];
+  if (!rule) return null;
+  let url;
+  try { url = new URL(String(value)); } catch { return null; }
+  if (url.protocol !== 'https:' || url.username || url.password) return null;
+  const host = url.hostname.toLowerCase();
+  if (!rule.hosts.some((h) => host === h || host.endsWith('.' + h))) return null;
+  const m = url.pathname.match(rule.path);
+  return m ? m[1] : null;
 };
 
 // 가격은 '숫자 하나'일 때만 받는다. 두 숫자가 붙어 읽히면(할인가 + 정가) 버린다.
@@ -54,14 +69,11 @@ export const priceFromText = (lines, { currencyWord = '원' } = {}) => {
 // 이름이나 상품번호가 없으면 버린다. 값을 임의로 만들지 않는다.
 export const normalizeBrowserItem = (raw, { partner, now = new Date().toISOString() } = {}) => {
   const p = String(partner ?? raw?.partner ?? '').trim().toLowerCase();
-  const pattern = PARTNER_URL_PATTERNS[p];
   const url = String(raw?.url ?? '').trim();
-  if (!p || !pattern || !/^https:\/\//.test(url)) return null;
-  const m = url.match(pattern);
   // 상품 주소에서 번호를 못 뽑으면 받지 않는다. 밖에서 준 번호로 때우면
-  // 상품 페이지가 아닌 주소(기획전·검색)가 아무 번호를 달고 들어온다.
-  if (!m) return null;
-  const fromUrl = m[1];
+  // 상품 페이지가 아닌 주소(기획전·검색)나 다른 사이트 주소가 번호를 달고 들어온다.
+  const fromUrl = productIdFromUrl(url, p);
+  if (!fromUrl) return null;
   // 번호를 두 칸에 서로 다르게 주면 어느 쪽이 맞는지 알 수 없다.
   const given = [raw?.externalId, raw?.sellerProductId].map((v) => String(v ?? '').trim()).filter(Boolean);
   if (new Set(given).size > 1) return null;

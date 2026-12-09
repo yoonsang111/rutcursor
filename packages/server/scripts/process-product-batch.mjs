@@ -129,8 +129,16 @@ export async function processProductBatch(config, { request, fetchPage = fetch, 
               price: link.price, currency: link.priceCurrency, checkedAt: link.priceCheckedAt,
               conditions: link.priceConditions,
             } : {}),
+            // 목적지는 확인됐다. 다만 '누가' 확인했는지를 남긴다 — 사람이 브라우저로
+            // 보고 적어 준 것과 코드가 직접 받아 본 것은 믿음의 무게가 다르다.
+            // (클로드 — 코덱스 3차 검수 2026-12-09)
             destinationVerified: true,
+            verifiedBy: text(observation.linkCheckedVia) === 'browser' ? 'human' : 'machine',
             resolvedUrl: observation.resolvedUrl || observation.originalUrl,
+            ...(text(observation.evidence) ? { evidence: text(observation.evidence).slice(0, 40) } : {}),
+            ...(text(observation.detailCheckedVia) ? { detailCheckedVia: text(observation.detailCheckedVia).slice(0, 40) } : {}),
+            ...(text(observation.linkCheckedVia) ? { linkCheckedVia: text(observation.linkCheckedVia).slice(0, 40) } : {}),
+            ...(text(observation.observedVia) ? { observedVia: text(observation.observedVia).slice(0, 40) } : {}),
           },
         };
         if (apply) await request('POST', '/products/' + encodeURIComponent(target.id) + '/partner-candidates', candidate, true);
