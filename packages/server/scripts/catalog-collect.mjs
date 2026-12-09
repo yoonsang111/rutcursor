@@ -11,7 +11,10 @@
 //     "sources": [
 //       { "partner": "klook", "origin": "https://www.klook.com",
 //         "authorizationReference": "어디서 허용을 확인했는지 — 비우면 거절됨",
-//         "urls": ["https://www.klook.com/ko/activity/..../"] }
+//         "urls": ["https://www.klook.com/ko/activity/..../"] },
+//
+//       // 마이리얼트립은 공식 API 로 받는다. 제휴 계약으로 받은 창구라 허용 근거를 따로 묻지 않는다.
+//       { "partner": "myrealtrip", "api": true, "keyword": "로마 입장권", "size": 20 }
 //     ]
 //   }
 //
@@ -21,6 +24,7 @@
 // 끝내는 값: 0 = 한 건이라도 쌓임, 1 = 쌓은 것 없음 또는 중단됨 (코덱스가 이어갈지 판단)
 import fs from 'node:fs';
 import { collectPartnerProducts } from './collect-partner-products.mjs';
+import { getPartnerIntegration } from '../src/integrations/index.js';
 import { readCatalog, writeCatalog, toCatalogItem, mergeIntoCatalog } from '../src/productCatalog.js';
 
 const DATA_DIR = process.env.DATA_DIR || '/var/www/api/data/production';
@@ -45,18 +49,43 @@ const context = {
   keyword: config.keyword ?? null,
 };
 
+// 마이리얼트립 공식 API 로 받은 것을 수집 결과와 같은 모양으로 바꾼다.
+// 가격은 API 가 하나로 주는 salePrice 만 쓴다. 범위·복수 가격은 애초에 오지 않는다.
+const fromMyrealtripApi = async (source) => {
+  const integration = getPartnerIntegration('myrealtrip');
+  const found = await integration.search(String(source.keyword ?? '').trim());
+  const now = new Date().toISOString();
+  return found.slice(0, Number(source.size) > 0 ? Number(source.size) : 20).map((x) => ({
+    partner: 'myrealtrip',
+    url: x.url,
+    name: x.name,
+    sellerProductId: x.externalId ? String(x.externalId) : null,
+    price: Number.isFinite(Number(x.price)) && Number(x.price) > 0 ? Number(x.price) : undefined,
+    currency: Number(x.price) > 0 ? 'KRW' : undefined,
+    imageUrls: x.thumbnail ? [x.thumbnail] : [],
+    status: 'review_pending',
+    checkedAt: now,
+  }));
+};
+
 const collected = [];
 const problems = [];
 for (const source of sources) {
   let results;
   try {
-    results = await collectPartnerProducts(source, fetch);
+    results = source.partner === 'myrealtrip' && source.api
+      ? await fromMyrealtripApi(source)
+      : await collectPartnerProducts(source, fetch);
   } catch (error) {
     problems.push({ partner: source.partner, status: 'configuration_error', reason: error.message });
     continue;
   }
   for (const r of results) {
-    const item = toCatalogItem(r, { ...context, authorizationReference: source.authorizationReference ?? null });
+    const item = toCatalogItem(r, {
+      ...context,
+      keyword: source.keyword ?? context.keyword,
+      authorizationReference: source.authorizationReference ?? (source.api ? '공식 API (제휴 계약)' : null),
+    });
     if (item) collected.push(item);
     else problems.push({ partner: r.partner, url: r.url, status: r.status, reason: r.reason, httpStatus: r.httpStatus });
   }
