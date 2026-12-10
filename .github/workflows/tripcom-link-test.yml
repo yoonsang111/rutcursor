@@ -1,0 +1,49 @@
+name: Trip.com Link Test
+
+# 맥북 러너에서, 로그인해 둔 전용 크롬으로 트립닷컴 상품 주소 1개를 제휴 링크로 바꿔 보는 시험.
+# 실행할 때마다 트립닷컴 제휴 플랫폼에 Ad ID(D...)가 하나 생긴다.
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: '트립닷컴 상품 주소'
+        required: true
+        default: 'https://kr.trip.com/travel-guide/attraction/rome/colosseum-100366'
+      sub1:
+        description: 'Trip_Sub1 (비워도 됨)'
+        required: false
+        default: ''
+  push:
+    paths:
+      - '.github/workflows/tripcom-link-test.yml'
+      - 'tools/picks/tripcom.mjs'
+      - 'tools/picks/test-tripcom.mjs'
+
+jobs:
+  convert:
+    runs-on: [self-hosted, korea-mac]
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tools/picks
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 도구 설치
+        run: npm ci --no-audit --no-fund
+
+      - name: 트립닷컴 링크 변환
+        env:
+          TRIP_URL: ${{ inputs.url || 'https://kr.trip.com/travel-guide/attraction/rome/colosseum-100366' }}
+          TRIP_SUB1: ${{ inputs.sub1 || '' }}
+        run: node test-tripcom.mjs "$TRIP_URL" "$TRIP_SUB1"
+
+      - name: 화면 캡처 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tripcom-screenshot
+          path: tools/picks/out/
+          if-no-files-found: ignore
+          retention-days: 3
