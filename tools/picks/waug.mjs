@@ -27,9 +27,30 @@ const shortLinksOnPage = async (page) => {
   return new Set(text.match(SHORT_LINK_RE) || []);
 };
 
-const closePopup = async (page) => {
-  const btn = page.getByText('닫기', { exact: true });
-  if (await btn.isVisible({ timeout: 3000 }).catch(() => false)) await btn.click();
+// 화면 전체를 덮는 반투명 배경(팝업 뒤판). 이게 있으면 아래 버튼이 눌리지 않는다.
+const OVERLAY = 'div[class*="waug-pos_fixed"][class*="waug-z_1000"]';
+
+const isVisible = (locator) => locator.first().isVisible().catch(() => false);
+
+// 프로모션 팝업은 페이지가 뜬 뒤 늦게 나타날 수 있다. 잠깐 기다렸다가, 뒤판이 사라질 때까지 치운다.
+// "오늘은 안 볼래요"를 먼저 눌러 다음 실행에서는 안 뜨게 한다.
+const dismissPopups = async (page, { waitForAppearMs = 0 } = {}) => {
+  const overlay = page.locator(OVERLAY);
+  if (waitForAppearMs > 0) {
+    await overlay.first().waitFor({ state: 'visible', timeout: waitForAppearMs }).catch(() => {});
+  }
+  const attempts = [
+    () => page.getByText('오늘은 안 볼래요').first().click({ timeout: 2000 }),
+    () => page.getByText('닫기', { exact: true }).first().click({ timeout: 2000 }),
+    () => page.keyboard.press('Escape'),
+    () => overlay.first().click({ position: { x: 5, y: 5 }, timeout: 2000 }), // 뒤판 빈 곳 클릭
+  ];
+  for (const attempt of attempts) {
+    if (!(await isVisible(overlay))) return;
+    await attempt().catch(() => {});
+    await page.waitForTimeout(700);
+  }
+  if (await isVisible(overlay)) throw new Error('와그 화면의 팝업을 닫지 못했습니다.');
 };
 
 export const convertWaugLink = async (page, productUrl, { timeoutMs = 20000 } = {}) => {
@@ -40,12 +61,19 @@ export const convertWaugLink = async (page, productUrl, { timeoutMs = 20000 } = 
   const ready = await input.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
   if (!ready || !page.url().includes('partners.waug.com')) throw new LoginRequiredError('와그');
 
-  await closePopup(page);
+  await dismissPopups(page, { waitForAppearMs: 5000 });
   await page.waitForTimeout(1000); // 표가 다 그려질 때까지
   const before = await shortLinksOnPage(page);
 
   await input.fill(target);
-  await page.getByRole('button', { name: '링크 생성' }).click();
+  await dismissPopups(page); // 입력하는 사이 다시 뜬 경우
+  const button = page.getByRole('button', { name: '링크 생성' });
+  try {
+    await button.click({ timeout: 5000 });
+  } catch {
+    await dismissPopups(page);
+    await button.click({ timeout: 5000 });
+  }
 
   // 새로 생긴 링크가 화면 어딘가(표 맨 위 또는 결과 창)에 나타날 때까지 기다린다
   const deadline = Date.now() + timeoutMs;
