@@ -53,6 +53,28 @@ const closeModals = async (page) => {
   }
 };
 
+// 막혔을 때 화면 상태를 로그로 남긴다 (캡처 없이 원인을 알 수 있게)
+const describeScreen = (page) =>
+  page.evaluate(() => {
+    const visible = (el) => {
+      const r = el.getBoundingClientRect();
+      const st = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none';
+    };
+    const texts = (sel) =>
+      [...document.querySelectorAll(sel)].filter(visible).map((e) => e.innerText.trim().replace(/\s+/g, ' ')).filter(Boolean);
+    return {
+      url: location.href,
+      errors: texts('[class*="error"], [class*="Error"], [role="alert"], .ant-message, .ant-notification, [class*="toast"], [class*="explain"]').slice(0, 10),
+      dialogs: texts('[role="dialog"], .ant-modal, [class*="modal"], [class*="Modal"]').map((t) => t.slice(0, 300)).slice(0, 5),
+      buttons: texts('button').slice(0, 30),
+      fields: [...document.querySelectorAll('textarea, input[type="text"]')].filter(visible).map((e) => ({
+        id: e.id || undefined,
+        value: (e.value || '').slice(0, 150),
+      })),
+    };
+  });
+
 const isAffiliateLink = (s) => /trip\.com/.test(s) && /Allianceid=|trip_sub|\/t\//i.test(s);
 
 export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutMs = 20000 } = {}) => {
@@ -71,7 +93,11 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
   // 만들어지면 주소에 toolId 가 붙고 "링크 복사" 버튼이 생긴다
   await page.waitForURL(/toolId=D\d+/, { timeout: timeoutMs }).catch(() => {});
   const copyBtn = page.getByRole('button', { name: '링크 복사' });
-  await copyBtn.waitFor({ timeout: timeoutMs });
+  const appeared = await copyBtn.waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  if (!appeared) {
+    const screen = await describeScreen(page);
+    throw new Error(`"제휴 링크 생성" 뒤에 "링크 복사" 버튼이 나오지 않았습니다. 화면 상태:\n${JSON.stringify(screen, null, 2)}`);
+  }
   const toolId = new URL(page.url()).searchParams.get('toolId') || undefined;
 
   await captureCopies(page);
