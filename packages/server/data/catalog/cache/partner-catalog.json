@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-10T04:55:04.098Z",
+ "updatedAt": "2026-12-10T05:30:03.558Z",
  "items": {
   "waug:id:122631": {
    "key": "waug:id:122631",
@@ -44,6 +44,52 @@
    "checkedAt": "2026-12-10T04:55:04.096Z",
    "keywords": [],
    "firstSeenAt": "2026-12-10T04:55:04.096Z",
+   "priceHistory": []
+  },
+  "waug:id:109041": {
+   "key": "waug:id:109041",
+   "partner": "waug",
+   "sellerProductId": "109041",
+   "name": "오사카 유니버설 스튜디오 재팬 티켓",
+   "url": "https://www.waug.com/ko/activities/109041",
+   "price": 43542,
+   "currency": "KRW",
+   "fromPrice": true,
+   "priceDisplay": "₩ 43,542~",
+   "statedAvailability": null,
+   "source": "browser",
+   "imageUrls": [],
+   "country": "일본",
+   "city": "오사카",
+   "category": "티켓/입장권",
+   "authorizationReference": null,
+   "checkedAt": "2026-12-10T05:30:03.494Z",
+   "keywords": [],
+   "firstSeenAt": "2026-12-10T05:30:03.494Z",
+   "priceHistory": []
+  },
+  "tripcom:id:81012": {
+   "key": "tripcom:id:81012",
+   "partner": "tripcom",
+   "sellerProductId": "81012",
+   "name": "유니버설 스튜디오 재팬",
+   "url": "https://kr.trip.com/travel-guide/attraction/osaka/universal-studios-japan-81012",
+   "price": 68300,
+   "currency": "KRW",
+   "fromPrice": true,
+   "priceDisplay": "최저 68,300원",
+   "statedAvailability": null,
+   "source": "browser",
+   "imageUrls": [],
+   "country": "일본",
+   "city": "오사카",
+   "category": "티켓/입장권",
+   "authorizationReference": null,
+   "checkedAt": "2026-12-10T05:30:03.556Z",
+   "keywords": [
+    "1일권 - 성인"
+   ],
+   "firstSeenAt": "2026-12-10T05:30:03.556Z",
    "priceHistory": []
   }
  }
