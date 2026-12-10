@@ -1,0 +1,9 @@
+{
+  "name": "tourstream-picks",
+  "private": true,
+  "type": "module",
+  "description": "맥북 러너(korea-mac)에서 도는 상품 발굴·제휴링크 변환 도구. 모노레포 workspaces 밖에 둔다.",
+  "dependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}
