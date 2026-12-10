@@ -737,6 +737,32 @@ test('상품 일괄 처리는 초안·검증 후보·가격 변경을 보호하�
       'https://myrealt.rip/abc123', '저장되는 것은 제휴 링크 그대로');
 
     // 근거 주소나 도착지가 빠진 후보는 검사를 건너뛰지 말고 막아야 한다 (코덱스 8차 지적)
+    // 판매처 화면 문구는 손님에게 나가면 안 된다 — 서버가 맞는지 확인 못 한다 (코덱스 9차)
+    rev = withOther('interpark', 'https://ticket.interpark.com/goods/777', {
+      resolvedUrl: 'https://ticket.interpark.com/goods/777',
+      price: { price: 45000, priceCurrency: 'KRW', priceDisplay: '1,045,000원' },
+    }, 'https://ticket.interpark.com/goods/777');
+    {
+      const r = await approveX1('interpark', rev);
+      assert.equal(r.status, 200);
+      const link = r.body.partnerLinks.find((l) => /interpark/i.test(l.partner));
+      assert.strictEqual(link.price, 45000, '확인한 숫자는 저장된다');
+      assert.equal(link.priceDisplay, undefined, '판매처 화면 문구는 저장하지 않는다');
+    }
+
+    // comparison 이 없는 후보는 500 이 아니라 422 로 막아야 한다 (9차 재현 중 발견)
+    rev = withOther('tmon', 'https://www.tmon.co.kr/deal/1', {
+      resolvedUrl: 'https://www.tmon.co.kr/deal/1',
+      price: { price: 1000, priceCurrency: 'KRW' },
+    }, 'https://www.tmon.co.kr/deal/1');
+    {
+      const list = s.stored();
+      delete list.find((item) => item.id === '1').pendingPartnerCandidates[0].comparison;
+      fs.writeFileSync(path.join(s.dir, 'products.json'), JSON.stringify(list));
+    }
+    await assert.rejects(() => approveX1('tmon', rev), /tourstream_http_422/,
+      '비교 기록이 없는 후보는 500 이 아니라 422');
+
     const YURL = 'https://nol.yanolja.com/ticket/products/Y999';
     rev = withOther('yanolja', YURL, {
       price: { price: 1000, priceCurrency: 'KRW' },   // resolvedUrl 없음

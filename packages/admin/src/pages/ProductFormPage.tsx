@@ -181,22 +181,14 @@ export default function ProductFormPage() {
   const [candBusy, setCandBusy] = useState('');
   const [candError, setCandError] = useState('');
 
-  const loadCands = React.useCallback(async (approvedPartner?: string) => {
+  const loadCands = React.useCallback(async () => {
     if (!isEdit || !id) return;
-    const p = (await api.getProduct(id)) as any;   // 실패를 삼키면 승인했는데 옛 목록이 남는다
-    const rev = Number(p?.rev) || 0;
-    setCands({ list: Array.isArray(p?.pendingPartnerCandidates) ? p.pendingPartnerCandidates : [], rev });
-    // 합치는 규칙은 mergeApprovedLink 에 있다 (네 번 틀린 자리라 떼어내 검사로 묶었다).
-    if (approvedPartner) {
-      setFormData((prev) => {
-        const merged = mergeApprovedLink(prev.partnerLinks, p?.partnerLinks, approvedPartner);
-        if (merged.conflictPartner) {
-          setCandError(`폼에 이미 ${merged.conflictPartner} 줄이 있어 승인한 내용이 반영되지 않았어요. `
-            + '지금 저장하면 폼의 값이 남습니다. 승인한 값을 쓰려면 화면을 새로 불러와 주세요.');
-        }
-        return { ...prev, baseRev: rev, partnerLinks: merged.partnerLinks };
-      });
-    }
+    // 실패를 삼키면 승인했는데 옛 목록이 남는다
+    const p = (await api.getProduct(id)) as any;
+    setCands({
+      list: Array.isArray(p?.pendingPartnerCandidates) ? p.pendingPartnerCandidates : [],
+      rev: Number(p?.rev) || 0,
+    });
   }, [isEdit, id]);
 
   useEffect(() => { loadCands().catch(() => { /* 첫 조회 실패는 상품 수정을 막지 않는다 */ }); }, [loadCands]);
@@ -206,9 +198,27 @@ export default function ProductFormPage() {
     setCandBusy(key);
     setCandError('');
     try {
-      await api.approvePartnerCandidate(id as string, { partner: c.partner, externalId: c.externalId, baseRev: cands.rev });
-      await loadCands(c.partner);
-      alert('승인했어요. 판매처 링크로 들어갔습니다. 화면을 새로 불러오면 아래 목록에 보여요.');
+      // 폼이 들고 있는 저장 번호로 승인한다. 따로 조회한 번호를 쓰면 그사이 남이
+      // 저장한 것까지 최신으로 받아들여, 이어서 저장할 때 남의 수정이 지워진다.
+      // (코덱스 9차 지적 — 재현했다: 다른 관리자가 고친 이름이 조용히 사라졌다)
+      const updated: any = await api.approvePartnerCandidate(id as string, {
+        partner: c.partner, externalId: c.externalId, baseRev: formData.baseRev as number,
+      });
+      // 승인 응답이 바뀐 상품 전체다. 다시 조회하지 않는다 — 그 틈에 남이 저장하면 또 같은 일이 난다.
+      const rev = Number(updated?.rev) || 0;
+      setCands({ list: Array.isArray(updated?.pendingPartnerCandidates) ? updated.pendingPartnerCandidates : [], rev });
+      const merged = mergeApprovedLink(formData.partnerLinks, updated?.partnerLinks, c.partner);
+      if (merged.conflictPartner) {
+        setCandError(`폼에 이미 ${merged.conflictPartner} 줄이 있어 승인한 내용이 반영되지 않았어요. `
+          + '지금 저장하면 폼의 값이 남습니다. 승인한 값을 쓰려면 화면을 새로 불러와 주세요.');
+      } else if (merged.partnerLinks.length === formData.partnerLinks.length) {
+        // 승인은 됐는데 폼에 넣을 줄을 못 찾았다. 성공이라고 넘기면 안 된다.
+        setCandError('승인은 됐지만 화면에 넣지 못했어요. 화면을 새로 불러와 확인해 주세요.');
+      }
+      setFormData((prev) => ({ ...prev, baseRev: rev, partnerLinks: merged.partnerLinks }));
+      if (!merged.conflictPartner && merged.partnerLinks.length !== formData.partnerLinks.length) {
+        alert('승인했어요. 판매처 링크로 들어갔습니다.');
+      }
     } catch (e: any) {
       setCandError(e?.message || '승인하지 못했어요.');
       // 실패했으면 폼은 그대로 두고 후보 목록만 다시 본다 (고치던 내용을 건드리지 않게)
@@ -1055,6 +1065,14 @@ export default function ProductFormPage() {
           </div>
         </div>
 
+        {/* 승인 결과 알림. 후보 목록 밖에 둔다 — 마지막 후보를 승인하면 목록이
+            사라지는데, 그때 경고까지 같이 사라지면 모르고 저장하게 된다. */}
+        {candError && (
+          <p className="text-sm text-red-800 bg-red-50 border border-red-300 rounded-lg px-3 py-2">
+            {candError}
+          </p>
+        )}
+
         {/* 승인 기다리는 판매처 후보 */}
         {cands.list.length > 0 && (
           <div className="space-y-2 border border-amber-300 bg-amber-50 rounded-lg p-3">
@@ -1065,7 +1083,6 @@ export default function ProductFormPage() {
                 승인하면 손님이 비교할 수 있는 판매처로 들어갑니다.
               </p>
             </div>
-            {candError && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">{candError}</p>}
             {cands.list.map((c: any) => {
               const key = `${c.partner}/${c.externalId}`;
               const price = c?.offerEvidence?.price || {};

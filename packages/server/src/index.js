@@ -797,16 +797,17 @@ const ISO_CURRENCIES = new Set(typeof Intl.supportedValuesOf === 'function' ? In
 const FUTURE_SLACK_MS = 5 * 60 * 1000;
 const MAX_PRICE = 1e10; // 가격 상한 (어느 통화든 상품 가격으로 이보다 크면 입력 오류)
 
-// 판매처가 화면에 쓴 문구('139,891원부터')를 그대로 쓸지 판단한다.
-// 확인된 숫자가 그 문구 안에 있어야 한다. 없으면 버린다 — 문구는 손님 화면에서
-// 숫자보다 먼저 보이므로, 어긋난 문구는 가격을 속이는 것과 같다.
-const priceDisplayMatching = (display, price) => {
-  const text = typeof display === 'string' ? display.trim() : '';
-  if (!text || text.length > 60 || !(Number(price) > 0)) return false;
-  const digits = text.replace(/[^\d]/g, '');
-  const plain = String(Math.round(Number(price)));
-  return digits.includes(plain);
-};
+// 판매처가 화면에 쓴 문구('139,891원부터')는 승인할 때 사람이 봐야 한다.
+// 다만 손님 화면은 이 문구를 숫자보다 먼저 보여 주므로, 확인하지 못한 문구가
+// 그대로 나가면 가격을 속이는 것이 된다.
+//
+// 글자만 봐서는 모순을 못 잡는다. 코덱스 9차에서 확인한 구멍들이다.
+//   확인 45,000 · 문구 '1,045,000원'         → 숫자가 들어 있어 통과한다
+//   확인 45,000 · 문구 '무료 (기존 45,000원)' → 숫자가 들어 있어 통과한다
+//   확인 45.50  · 문구 '45.50 USD'           → 반올림 때문에 거부된다
+// 그래서 검사로 거르지 않는다. 승인 화면에만 쓰고 저장은 하지 않는다.
+// 손님에게는 사람이 확인한 숫자만 보여 준다.
+const CANDIDATE_DISPLAY_MAX = 60;
 
 // 요청의 판매처 하나 검사 (빈 줄만 무시, 그 밖의 잘못된 값은 400)
 const parseSentLink = (raw, nowMs) => {
@@ -1500,10 +1501,9 @@ app.post('/api/products/:id/partner-candidates', requireAdminKey, (req, res) => 
         candidate.offerEvidence.price = {
           price: verified.price, priceCurrency: verified.priceCurrency,
           priceCheckedAt: verified.priceCheckedAt, priceConditions: verified.priceConditions,
-          // 판매처 화면 문구는 승인할 때 사람이 봐야 하는 값이라 버리지 않는다.
-          // 다만 확인된 숫자를 담고 있을 때만 받는다 — '무료' 나 '1,000원' 같이
-          // 숫자와 어긋난 문구가 손님 화면까지 그대로 나가면 안 된다. (코덱스 8차 지적)
-          ...(priceDisplayMatching(display, verified.price) ? { priceDisplay: display.trim() } : {}),
+          // 승인 화면에서 사람이 보라고 담아 둔다. 저장될 때는 떼어낸다.
+          ...(typeof display === 'string' && display.trim()
+            ? { priceDisplay: display.trim().slice(0, CANDIDATE_DISPLAY_MAX) } : {}),
         };
       }
     }
@@ -1540,7 +1540,8 @@ app.post('/api/products/:id/partner-candidates/approve', requireAdminKey, (req, 
     if (!candidate || (Number(product.rev) || 0) !== baseRev || links.some(samePartner)) {
       throw productInputError('상품이 바뀌었거나 후보가 이미 처리됐습니다. 상품을 다시 조회해 주세요', 409);
     }
-    if (candidate.comparison.decision !== 'matches_supplied_facts' || !candidate.offerEvidence?.destinationVerified) {
+    // comparison 이 없는 후보는 여기서 500 으로 터졌다 (9차 재현 중 발견)
+    if (candidate.comparison?.decision !== 'matches_supplied_facts' || !candidate.offerEvidence?.destinationVerified) {
       throw productInputError('동일 상품 조건과 링크 목적지를 확인한 후보만 승인할 수 있습니다', 422);
     }
     // 대표님은 승인 화면에서 '판매처·링크·가격' 을 보고 누른다.
@@ -1575,7 +1576,10 @@ app.post('/api/products/:id/partner-candidates/approve', requireAdminKey, (req, 
     const keepTime = (v) => (Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : undefined);
     const link = {
       partner: candidate.partner, externalId: candidate.externalId, url: candidate.url,
-      source: 'manual', ...(candidate.offerEvidence.price || {}),
+      source: 'manual',
+      // priceDisplay 는 승인 화면 전용이다. 저장하면 손님 화면에서 숫자보다 먼저
+      // 보이는데, 그 문구가 맞는지 서버는 확인하지 못한다. (코덱스 9차 지적)
+      ...(({ priceDisplay, ...rest }) => rest)(candidate.offerEvidence.price || {}),
       price: priceNum,  // 검사만 하고 원래 글자('45000')를 그대로 두면 숫자가 아닌 값이 저장된다
       ...(keep(e.verifiedBy) ? { verifiedBy: keep(e.verifiedBy) } : {}),
       ...(keep(e.evidence) ? { evidence: keep(e.evidence) } : {}),
