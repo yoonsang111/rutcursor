@@ -54,6 +54,8 @@ const observations = picked.map((it) => {
   if (ageDays > STALE_DAYS) notes.push(`${it.key}: 쌓아 둔 가격이 ${Math.round(ageDays)}일 지났습니다 — 배치가 상세에서 다시 확인합니다`);
   if (!Number.isFinite(it.price)) notes.push(`${it.key}: 쌓아 둔 가격이 없습니다 — 가격 없이 초안으로 들어갑니다`);
   if (it.fromPrice) notes.push(`${it.key}: "부터" 가격입니다 — 옵션에 따라 올라갑니다. 가격 조건에 적었습니다`);
+  // 비어 있으면 배치가 거절한다. 거기서 알게 되면 왜 막혔는지 찾기 어려우니 여기서 먼저 말한다.
+  if (!it.affiliateUrl && it.partner !== 'yanolja') notes.push(`${it.key}: 제휴 링크가 없습니다 — 발급해서 보관함에 넣어야 등록됩니다`);
   if (it.source === 'browser' && imagesApproved) notes.push(`${it.key}: 화면에서 읽은 사진을 우리 사이트에 다시 싣습니다. 판매처가 사진 사용을 허용했는지 확인하셨나요?`);
   return {
     partner: it.partner,
@@ -73,6 +75,12 @@ const observations = picked.map((it) => {
       ...(it.priceDisplay ? { priceDisplay: it.priceDisplay } : {}),
     } : {}),
     ...(it.fromPrice ? { fromPrice: true } : {}),
+    // 손님을 보낼 제휴 링크. 없으면 배치가 affiliate_link_missing 으로 거절한다.
+    // 비어 있을 때 원본 주소로 대신 채우지 않는다 — 배치가 둘이 같으면 거절하고,
+    // 채워 넣으면 수수료가 안 붙는 링크를 붙여 놓고 붙은 줄 알게 된다.
+    ...(it.affiliateUrl ? { affiliateUrl: it.affiliateUrl } : {}),
+    ...(it.resolvedUrl ? { resolvedUrl: it.resolvedUrl } : {}),
+    ...(it.affiliateIssuer ? { affiliateIssuer: it.affiliateIssuer } : {}),
     // 어디서 본 값인지 끝까지 들고 간다. 'browser' = 사람이 연 화면에서 읽은 것.
     ...(it.source ? { observedVia: it.source } : {}),
     // 사진 사용 권리가 확인된 경우에만. 배치도 이 값이 참일 때만 받는다.

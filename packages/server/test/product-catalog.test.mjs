@@ -207,3 +207,30 @@ test('검색 CLI가 고른 상품과 배치 CLI의 상품이 같다', () => {
     assert.equal(batch.observations[0].name, search.results[0].name);
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });
+
+// 제휴 링크가 보관함을 건너오지 못해 등록이 전부 막혔다 (5건 중 4건).
+// 칸이 아예 없어서, 코덱스가 발급해도 전달할 자리가 없었다.
+test('제휴 링크 세 칸이 보관함을 건너간다', () => {
+  const item = toCatalogItem({
+    status: 'review_pending', partner: 'klook', sellerProductId: '1324',
+    name: '콜로세움 입장권', url: 'https://www.klook.com/ko/activity/1324-x/',
+    affiliateUrl: 'https://www.klook.com/ko/activity/1324-x/?aid=65706',
+    resolvedUrl: 'https://www.klook.com/ko/activity/1324-x/',
+    affiliateIssuer: 'parameter',
+  }, {});
+  assert.equal(item.affiliateUrl, 'https://www.klook.com/ko/activity/1324-x/?aid=65706');
+  assert.equal(item.resolvedUrl, 'https://www.klook.com/ko/activity/1324-x/');
+  assert.equal(item.affiliateIssuer, 'parameter');
+});
+
+// 못 받았으면 비워 둔다. 원본 주소로 대신 채우면 수수료가 안 붙는 링크를
+// 붙여 놓고 붙은 줄 알게 된다.
+test('제휴 링크를 못 받으면 빈 채로 둔다', () => {
+  const item = toCatalogItem({
+    status: 'review_pending', partner: 'waug', sellerProductId: '122631',
+    name: '콜로세움 통합권', url: 'https://www.waug.com/ko/activities/122631',
+  }, {});
+  assert.equal(item.affiliateUrl, null);
+  assert.equal(item.resolvedUrl, null);
+  assert.equal(item.affiliateIssuer, null);
+});

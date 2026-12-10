@@ -88,6 +88,19 @@ export const toCatalogItem = (result, context = {}) => {
     fromPrice: result.fromPrice === true,
     priceDisplay: result.priceDisplay ?? null,
     statedAvailability: result.statedAvailability ?? null,
+    // 손님을 보낼 제휴 링크. 이게 없으면 등록이 거절된다 (affiliate_link_missing).
+    // 판매처마다 만드는 법이 다르다:
+    //   klook/kkday  주소에 제휴 번호를 붙인다 (열쇠 불필요)
+    //   yanolja      원본 주소를 그대로 쓴다
+    //   myrealtrip   서버의 /api/admin/partner-link 가 MyLink 를 발급한다
+    //   waug/tripcom 제휴 대시보드에서 사람이 발급한다 — affiliateIssuer: 'dashboard'
+    // 발급하지 못했으면 비워 둔다. 원본 주소를 넣지 않는다 (등록 쪽이 같으면 거절한다).
+    affiliateUrl: result.affiliateUrl ?? null,
+    // 그 링크를 실제로 열었을 때 도착한 곳. 등록 쪽이 '근거로 본 상품 페이지'와
+    // 비교해 같은 상품인지 확인한다. 안 열어 봤으면 비워 둔다.
+    resolvedUrl: result.resolvedUrl ?? null,
+    // 누가 발급했는지. 대시보드 발급은 'dashboard' 여야 waug/tripcom 이 통과한다.
+    affiliateIssuer: result.affiliateIssuer ?? null,
     // 어디서 본 값인지. 'browser' = 사람이 연 화면에서 읽은 것.
     source: result.source ?? context.source ?? null,
     imageUrls: Array.isArray(result.imageUrls) ? result.imageUrls.slice(0, 5) : [],
