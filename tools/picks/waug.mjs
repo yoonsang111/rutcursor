@@ -38,6 +38,8 @@ const isClickable = (button) => button.click({ trial: true, timeout: 1500 }).the
 // "오늘은 안 볼래요"를 먼저 눌러 다음 실행에서는 안 뜨게 한다.
 const dismissPopups = async (page, button, { waitForAppearMs = 0 } = {}) => {
   const overlay = page.locator(OVERLAY).first();
+  // 이미 눌리면 팝업을 기다리지 않는다 ("오늘은 안 볼래요"를 한 번 누르면 보통 더 안 뜬다)
+  if (await isClickable(button)) return;
   if (waitForAppearMs > 0) {
     await overlay.waitFor({ state: 'visible', timeout: waitForAppearMs }).catch(() => {});
     await page.waitForTimeout(500); // 팝업이 다 펼쳐질 때까지
@@ -72,7 +74,13 @@ export const convertWaugLink = async (page, productUrl, { timeoutMs = 20000 } = 
 
   await input.fill(target);
   await dismissPopups(page, button, { waitForAppearMs: 5000 });
-  await button.click({ timeout: 5000 });
+  try {
+    await button.click({ timeout: 3000 });
+  } catch {
+    // 확인한 직후에 팝업이 늦게 뜬 경우
+    await dismissPopups(page, button, { waitForAppearMs: 1000 });
+    await button.click({ timeout: 3000 });
+  }
 
   // 새로 생긴 링크가 화면 어딘가(표 맨 위 또는 결과 창)에 나타날 때까지 기다린다
   const deadline = Date.now() + timeoutMs;
