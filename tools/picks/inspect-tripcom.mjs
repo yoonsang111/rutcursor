@@ -53,8 +53,21 @@ try {
   await closeModals(page);
   await page.screenshot({ path: 'out/tripcom-1-dashboard.png' });
 
-  // 왼쪽 메뉴 "제휴 도구 → 제휴 링크"
-  await page.getByText('제휴 링크', { exact: true }).first().click({ timeout: 10000 });
+  // 왼쪽 메뉴의 링크들 (글자 → 주소). 표 안의 "제휴 링크" 글자와 헷갈리지 않게 주소로 이동한다.
+  const menu = await page.evaluate(() =>
+    [...document.querySelectorAll('a[href]')]
+      .map((a) => ({ text: a.innerText.trim().replace(/\s+/g, ' '), href: a.href }))
+      .filter((m) => m.text && m.href.includes('/partners')),
+  );
+  console.log('\n── 메뉴 링크 ──');
+  menu.forEach((m) => console.log(`  ${m.text} → ${m.href}`));
+  const linkMenu = menu.find((m) => /제휴 링크/.test(m.text) && !/dashboard/.test(m.href));
+  if (linkMenu) {
+    await page.goto(linkMenu.href, { waitUntil: 'domcontentloaded' });
+  } else {
+    // 주소가 없는 메뉴면 왼쪽 메뉴 영역 안에서만 누른다
+    await page.locator('aside, nav, [class*="sider"], [class*="menu"]').getByText('제휴 링크', { exact: true }).first().click({ timeout: 10000 });
+  }
   await page.waitForTimeout(4000);
   await closeModals(page);
   console.log(`제휴 링크 화면 주소: ${page.url()}`);
