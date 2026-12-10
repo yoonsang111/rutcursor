@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-10T05:30:03.558Z",
+ "updatedAt": "2026-12-10T05:51:08.045Z",
  "items": {
   "waug:id:122631": {
    "key": "waug:id:122631",
@@ -90,6 +90,28 @@
     "1일권 - 성인"
    ],
    "firstSeenAt": "2026-12-10T05:30:03.556Z",
+   "priceHistory": []
+  },
+  "yanolja:id:14c8bc6e-f4ef-486b-b47c-001a9c6f8103": {
+   "key": "yanolja:id:14c8bc6e-f4ef-486b-b47c-001a9c6f8103",
+   "partner": "yanolja",
+   "sellerProductId": "14c8bc6e-f4ef-486b-b47c-001a9c6f8103",
+   "name": "★쇼핑바우처증정★유니버설 스튜디오 재팬 1일(즉시확정/당일사용)",
+   "url": "https://tour.yanolja.com/tna/products/14c8bc6e-f4ef-486b-b47c-001a9c6f8103",
+   "price": 68300,
+   "currency": "KRW",
+   "fromPrice": true,
+   "priceDisplay": "68,300원~",
+   "statedAvailability": null,
+   "source": "browser",
+   "imageUrls": [],
+   "country": "일본",
+   "city": "오사카",
+   "category": "티켓/입장권",
+   "authorizationReference": null,
+   "checkedAt": "2026-12-10T05:51:08.042Z",
+   "keywords": [],
+   "firstSeenAt": "2026-12-10T05:51:08.042Z",
    "priceHistory": []
   }
  }
