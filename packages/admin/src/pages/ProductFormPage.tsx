@@ -5,6 +5,7 @@ import { useCategories } from '../context/CategoryContext';
 import { useLocations } from '../context/LocationContext';
 import { Product, PartnerLink, PartnerAvailability, PublishStatus } from '@tourstream/shared';
 import { api } from '../utils/api';
+import { mergeApprovedLink } from '../utils/mergeApprovedLink';
 import { useUnsavedChangesGuard } from '../components/AdminLayout';
 
 const KNOWN_PARTNER_NAMES = ['마이리얼트립', 'KLOOK', 'KKday', '와그', 'GetYourGuide', '트립닷컴', '쿠팡'];
@@ -185,31 +186,15 @@ export default function ProductFormPage() {
     const p = (await api.getProduct(id)) as any;   // 실패를 삼키면 승인했는데 옛 목록이 남는다
     const rev = Number(p?.rev) || 0;
     setCands({ list: Array.isArray(p?.pendingPartnerCandidates) ? p.pendingPartnerCandidates : [], rev });
-    // 승인 후 폼을 맞추는 일을 네 번 틀렸다. 기록해 둔다.
-    //  5차: 저장 번호를 안 맞춤      → 이어서 저장하면 409
-    //  6차: 저장 번호만 맞춤         → 방금 승인한 판매처가 지워짐
-    //  7차: 서버 목록으로 통째로 바꿈 → 대표님이 고치던 내용이 되돌아감
-    //  8차: 폼에 없는 것을 다 더함    → 대표님이 지운 판매처가 되살아남
-    // 그래서 '방금 승인한 그 판매처 하나만' 더한다. 나머지는 손대지 않는다.
+    // 합치는 규칙은 mergeApprovedLink 에 있다 (네 번 틀린 자리라 떼어내 검사로 묶었다).
     if (approvedPartner) {
-      const key = (v: unknown) => String(v ?? '').trim().toLowerCase();
-      const want = key(approvedPartner);
-      const fresh = (Array.isArray(p?.partnerLinks) ? p.partnerLinks : [])
-        .find((l: PartnerLink) => key(l.partner) === want);
       setFormData((prev) => {
-        const already = prev.partnerLinks.some((l) => key(l.partner) === want);
-        // 폼에 같은 판매처를 손으로 넣어 둔 상태면 덮어쓰지 않는다. 대신 알린다 —
-        // 모르고 저장하면 방금 승인한 주소·가격 대신 폼의 값이 남는다.
-        if (already) {
-          setCandError(`폼에 이미 ${approvedPartner} 줄이 있어 승인한 내용이 반영되지 않았어요. `
+        const merged = mergeApprovedLink(prev.partnerLinks, p?.partnerLinks, approvedPartner);
+        if (merged.conflictPartner) {
+          setCandError(`폼에 이미 ${merged.conflictPartner} 줄이 있어 승인한 내용이 반영되지 않았어요. `
             + '지금 저장하면 폼의 값이 남습니다. 승인한 값을 쓰려면 화면을 새로 불러와 주세요.');
-          return { ...prev, baseRev: rev };
         }
-        return {
-          ...prev,
-          baseRev: rev,
-          ...(fresh ? { partnerLinks: [...prev.partnerLinks, fresh] } : {}),
-        };
+        return { ...prev, baseRev: rev, partnerLinks: merged.partnerLinks };
       });
     }
   }, [isEdit, id]);
