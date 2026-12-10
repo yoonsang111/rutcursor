@@ -855,5 +855,79 @@
         }
       }
     ]
+  },
+  {
+    "date": "2026-12-10",
+    "source": "web-search",
+    "note": "웹검색으로 찾은 항목. 판매처 페이지에 직접 접속하지 못해 가격·사진·연동번호(externalId)는 비어 있음 — 등록 후 관리자에서 채워야 함. 링크는 검색 결과 주소 그대로.",
+    "items": [
+      {
+        "name": "다낭 바나힐 입장권 (왕복 케이블카·골든브릿지)",
+        "destination": "다낭, 베트남",
+        "description": "다낭 시내에서 차로 약 40분 거리 해발 1,400m 산 위에 있는 선월드 바나힐 테마파크 입장권입니다. 세계에서 손꼽히게 긴 케이블카를 타고 올라가 거대한 손이 받치고 있는 골든브릿지, 프렌치 빌리지, 알파인 코스터, 판타지 파크를 하루 동안 즐길 수 있습니다. 입장은 얼굴 인식 방식으로 바뀌어 사전 등록 방법을 확인해 두는 것이 좋고, 왕복 차량이나 점심 뷔페가 포함된 상품도 함께 비교해 볼 수 있습니다.",
+        "tags": [
+          "바나힐",
+          "다낭바나힐",
+          "골든브릿지",
+          "바나힐케이블카",
+          "다낭여행",
+          "다낭가볼만한곳",
+          "선월드바나힐"
+        ],
+        "category": "투어/액티비티",
+        "country": "베트남",
+        "region": "다낭",
+        "links": {
+          "myrealtrip": "https://experiences.myrealtrip.com/products/5541456",
+          "klook": "https://www.klook.com/activity/13283-ba-na-hills-ticket-da-nang/"
+        }
+      },
+      {
+        "name": "싱가포르 가든스 바이 더 베이 입장권 (플라워 돔·클라우드 포레스트)",
+        "destination": "싱가포르, 싱가포르",
+        "description": "마리나 베이 옆 대형 정원 가든스 바이 더 베이의 실내 온실 두 곳, 플라워 돔과 클라우드 포레스트에 입장하는 티켓입니다. 플라워 돔에서는 세계 각지의 꽃과 고목을, 클라우드 포레스트에서는 35m 높이 실내 폭포와 안개 낀 고산 식물을 볼 수 있습니다. 두 곳은 같은 날 모두 관람해야 하고 재입장이 안 되며, 야외 슈퍼트리 그로브는 무료라 저녁 조명 쇼와 묶어 일정을 짜면 좋습니다.",
+        "tags": [
+          "가든스바이더베이",
+          "플라워돔",
+          "클라우드포레스트",
+          "싱가포르여행",
+          "싱가포르입장권",
+          "마리나베이",
+          "싱가포르가볼만한곳"
+        ],
+        "category": "투어/액티비티",
+        "country": "싱가포르",
+        "region": "싱가포르",
+        "links": {
+          "myrealtrip": "https://experiences.myrealtrip.com/products/3441601",
+          "klook": "https://www.klook.com/activity/127-gardens-by-the-bay-singapore/",
+          "kkday": "https://www.kkday.com/en/product/3158-gardens-by-the-bay-singapore-ticket",
+          "getyourguide": "https://www.getyourguide.com/gardens-by-the-bay-l5785/singapore-gardens-by-the-bay-admission-e-ticket-t289680/"
+        }
+      },
+      {
+        "name": "하롱베이 당일 크루즈 투어 (하노이 출발)",
+        "destination": "하롱베이, 베트남",
+        "description": "유네스코 세계자연유산 하롱베이를 하노이에서 하루에 다녀오는 크루즈 투어입니다. 호텔 픽업 후 약 2시간 반을 이동해 배에 오르고, 기암괴석 섬 사이를 지나며 승솟 동굴, 티톱섬 전망대, 카약을 즐긴 뒤 저녁에 하노이로 돌아옵니다. 하노이 복귀가 밤 9시 무렵이라 일정이 길고, 상품마다 선상 점심·한국어 가이드·리무진 포함 여부가 달라 꼼꼼히 비교해 보는 것이 좋습니다.",
+        "tags": [
+          "하롱베이",
+          "하롱베이투어",
+          "하롱베이크루즈",
+          "하노이근교투어",
+          "하노이여행",
+          "베트남여행",
+          "티톱섬"
+        ],
+        "category": "투어/액티비티",
+        "country": "베트남",
+        "region": "하롱베이",
+        "links": {
+          "myrealtrip": "https://experiences.myrealtrip.com/products/3880867",
+          "klook": "https://www.klook.com/en-US/activity/35991-ha-long-bay-day-cruise-tour-from-ha-noi/",
+          "kkday": "https://www.kkday.com/ko/product/143360-vietnam-hanoi-day-tour-discover-ha-long-bay-with-korean-guide-round-trip-transportation-lunch",
+          "getyourguide": "https://www.getyourguide.com/hanoi-l205/from-hanoi-1-day-halong-bay-cruise-with-big-small-groups-t16476/"
+        }
+      }
+    ]
   }
 ]
