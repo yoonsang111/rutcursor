@@ -4,6 +4,9 @@
 //   - 만들면 주소가 ?toolId=D... 로 바뀌고 "링크 복사" 버튼이 생긴다. 결과 링크는 그 버튼이 복사하는 글자.
 // 만들 때마다 트립닷컴 쪽에 Ad ID(D...)가 하나씩 생긴다.
 
+// Trip_Sub1 은 필수. 따로 안 정하면 이 값을 쓴다.
+export const DEFAULT_SUB1 = 'tourstream';
+
 export const TRIPCOM_CREATE = 'https://kr.trip.com/partners/tools/deeplink/create';
 
 export class LoginRequiredError extends Error {
@@ -65,7 +68,8 @@ const describeScreen = (page) =>
       [...document.querySelectorAll(sel)].filter(visible).map((e) => e.innerText.trim().replace(/\s+/g, ' ')).filter(Boolean);
     return {
       url: location.href,
-      errors: texts('[class*="error"], [class*="Error"], [role="alert"], .ant-message, .ant-notification, [class*="toast"], [class*="explain"]').slice(0, 10),
+      errors: texts('[class*="explain"], [role="alert"], .ant-message, .ant-notification, [class*="toast"]').slice(0, 10),
+      erroredItems: texts('[class*="has-error"], [class*="hasError"]').slice(0, 10),
       dialogs: texts('[role="dialog"], .ant-modal, [class*="modal"], [class*="Modal"]').map((t) => t.slice(0, 300)).slice(0, 5),
       buttons: texts('button').slice(0, 30),
       fields: [...document.querySelectorAll('textarea, input[type="text"]')].filter(visible).map((e) => ({
@@ -86,8 +90,17 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
   if (!ready || !page.url().includes('/partners/')) throw new LoginRequiredError();
   await closeModals(page);
 
-  await urlBox.fill(target);
-  if (sub1) await page.locator('#view-form-common-ouid').fill(sub1);
+  // 화면이 자동 입력(fill)을 값으로 받아들이지 않아 "트립닷컴 URL" 칸이 오류가 났다.
+  // 사람처럼 한 글자씩 치고, Tab 으로 칸을 벗어나 화면이 값을 확정하게 한다.
+  const typeInto = async (locator, text) => {
+    await locator.click();
+    await locator.fill('');
+    await locator.pressSequentially(text, { delay: 5 });
+    await locator.press('Tab');
+  };
+  await typeInto(urlBox, target);
+  // Trip_Sub1 은 필수 칸(*)이다
+  await typeInto(page.locator('#view-form-common-ouid'), sub1 || DEFAULT_SUB1);
   await page.getByRole('button', { name: '제휴 링크 생성' }).click({ timeout: 5000 });
 
   // 만들어지면 주소에 toolId 가 붙고 "링크 복사" 버튼이 생긴다

@@ -11,7 +11,7 @@ on:
         required: true
         default: 'https://kr.trip.com/travel-guide/attraction/rome/colosseum-100366'
       sub1:
-        description: 'Trip_Sub1 (비워도 됨)'
+        description: 'Trip_Sub1 (비우면 tourstream)'
         required: false
         default: ''
   push:
