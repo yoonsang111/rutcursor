@@ -1,1 +1,50 @@
-{"version":1,"updatedAt":null,"items":{}}
+{
+ "version": 1,
+ "updatedAt": "2026-12-10T04:55:04.098Z",
+ "items": {
+  "waug:id:122631": {
+   "key": "waug:id:122631",
+   "partner": "waug",
+   "sellerProductId": "122631",
+   "name": "로마 콜로세움 통합권 - 콜로세움, 포로 로마노, 팔라티노 언덕, 마메르틴 감옥",
+   "url": "https://www.waug.com/ko/activities/122631",
+   "price": 13447,
+   "currency": "KRW",
+   "fromPrice": true,
+   "priceDisplay": "₩ 13,447~",
+   "statedAvailability": null,
+   "source": "browser",
+   "imageUrls": [],
+   "country": "이탈리아",
+   "city": "로마",
+   "category": "티켓/입장권",
+   "authorizationReference": null,
+   "checkedAt": "2026-12-10T04:55:04.015Z",
+   "keywords": [],
+   "firstSeenAt": "2026-12-10T04:55:04.015Z",
+   "priceHistory": []
+  },
+  "kkday:id:591588": {
+   "key": "kkday:id:591588",
+   "partner": "kkday",
+   "sellerProductId": "591588",
+   "name": "로마: 콜로세움 아레나 플로어 또는 지하 투어 | 이탈리아",
+   "url": "https://www.kkday.com/ko/product/591588",
+   "price": 112952,
+   "currency": "KRW",
+   "fromPrice": true,
+   "priceDisplay": "112,952원부터",
+   "statedAvailability": null,
+   "source": "browser",
+   "imageUrls": [],
+   "country": "이탈리아",
+   "city": "로마",
+   "category": "반나절/데이투어",
+   "authorizationReference": null,
+   "checkedAt": "2026-12-10T04:55:04.096Z",
+   "keywords": [],
+   "firstSeenAt": "2026-12-10T04:55:04.096Z",
+   "priceHistory": []
+  }
+ }
+}
