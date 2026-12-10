@@ -23,11 +23,13 @@
 //
 // 끝내는 값: 0 = 한 건이라도 쌓임, 1 = 쌓은 것 없음 또는 중단됨 (코덱스가 이어갈지 판단)
 import fs from 'node:fs';
+import path from 'node:path';
 import { collectPartnerProducts } from './collect-partner-products.mjs';
 import { getPartnerIntegration } from '../src/integrations/index.js';
 import { readCatalog, writeCatalog, toCatalogItem, mergeIntoCatalog } from '../src/productCatalog.js';
 
-const DATA_DIR = process.env.DATA_DIR || '/var/www/api/data/production';
+// 위치를 안 주면 운영 자료를 건드린다. 기본값을 수집 전용 폴더로 바꿨다.
+const DATA_DIR = process.env.DATA_DIR || path.resolve(process.cwd(), 'packages/server/data/catalog');
 const DRY = process.env.DRY_RUN === '1';
 
 const file = process.argv[2];

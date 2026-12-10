@@ -16,7 +16,8 @@
 // --images-approved 를 붙인다 (배치도 imageUseApproved 가 참일 때만 받는다).
 import { readCatalog, searchCatalog } from '../src/productCatalog.js';
 
-const DATA_DIR = process.env.DATA_DIR || '/var/www/api/data/production';
+// 보관함을 읽는 쪽도 같은 곳을 본다. 운영 경로를 기본값으로 두지 않는다.
+const DATA_DIR = process.env.DATA_DIR || path.resolve(process.cwd(), 'packages/server/data/catalog');
 const STALE_DAYS = Number(process.env.STALE_DAYS || 7);
 const argv = process.argv.slice(2);
 const flag = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : null; };

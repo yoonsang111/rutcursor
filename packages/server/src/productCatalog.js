@@ -30,7 +30,15 @@ export const readCatalog = (dataDir) => {
       typeof parsed.items !== 'object' || parsed.items === null || Array.isArray(parsed.items)) {
     throw new Error(`목록 파일의 형식이 올바르지 않습니다: ${file}`);
   }
-  return { version: parsed.version ?? CATALOG_VERSION, updatedAt: parsed.updatedAt ?? null, items: parsed.items };
+  // 형식이 바뀌면 멈춘다. 읽는 쪽과 쓰는 쪽이 다른 집에 살게 되어, 번호가 어긋난 채
+  // 조용히 돌면 값이 엉뚱한 칸으로 들어간다. 조용히 틀리느니 멈추는 게 낫다.
+  const version = parsed.version ?? CATALOG_VERSION;
+  if (version !== CATALOG_VERSION) {
+    throw new Error(
+      `보관함 형식이 다릅니다 (파일 ${version}, 이 코드 ${CATALOG_VERSION}): ${file}\n` +
+      '형식.md 를 보고 맞추거나, 쌓는 쪽과 읽는 쪽의 코드를 같은 번호로 맞춰 주세요.');
+  }
+  return { version, updatedAt: parsed.updatedAt ?? null, items: parsed.items };
 };
 
 export const writeCatalog = (dataDir, catalog) => {

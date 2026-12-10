@@ -46,6 +46,10 @@ packages/*/.env.local
 
 # 데이터 파일 (로컬 및 프로덕션)
 packages/server/data/**/*.json
+# 보관함은 올린다 — 코덱스가 쌓고 클로드가 읽어 가는 파일이다. 이게 두 사람 사이의 통로다.
+!packages/server/data/catalog/cache/partner-catalog.json
+# 열쇠 서식은 올린다. 값은 절대 적지 않는다.
+!**/.env.example
 packages/server/data/local/
 packages/server/data/beta/
 packages/server/data/production/
