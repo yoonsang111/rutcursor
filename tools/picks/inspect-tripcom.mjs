@@ -53,34 +53,28 @@ try {
   await closeModals(page);
   await page.screenshot({ path: 'out/tripcom-1-dashboard.png' });
 
-  // 왼쪽 메뉴의 링크들 (글자 → 주소). 표 안의 "제휴 링크" 글자와 헷갈리지 않게 주소로 이동한다.
-  const menu = await page.evaluate(() =>
-    [...document.querySelectorAll('a[href]')]
-      .map((a) => ({ text: a.innerText.trim().replace(/\s+/g, ' '), href: a.href }))
-      .filter((m) => m.text && m.href.includes('/partners')),
-  );
-  console.log('\n── 메뉴 링크 ──');
-  menu.forEach((m) => console.log(`  ${m.text} → ${m.href}`));
-  const linkMenu = menu.find((m) => /제휴 링크/.test(m.text) && !/dashboard/.test(m.href));
-  if (linkMenu) {
-    await page.goto(linkMenu.href, { waitUntil: 'domcontentloaded' });
-  } else {
-    // 주소가 없는 메뉴면 왼쪽 메뉴 영역 안에서만 누른다
-    await page.locator('aside, nav, [class*="sider"], [class*="menu"]').getByText('제휴 링크', { exact: true }).first().click({ timeout: 10000 });
+  // 왼쪽 메뉴는 링크가 아니라 버튼이라, 대시보드에서 찾은 딥링크 만들기 주소 후보에 직접 들어가 본다.
+  const candidates = [
+    'https://kr.trip.com/partners/tools/deeplink/create',
+    'https://kr.trip.com/partners/tools/deeplink/create?toolId=D21943161',
+    'https://kr.trip.com/partners/tools/deeplink',
+  ];
+  for (const [i, url] of candidates.entries()) {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(4000);
+    await closeModals(page);
+    console.log(`\n════ 후보 ${i + 1}: ${url}`);
+    console.log(`실제 주소: ${page.url()}`);
+    await page.screenshot({ path: `out/tripcom-candidate-${i + 1}.png`, fullPage: true });
+    const elements = await dumpElements(page);
+    fs.writeFileSync(`out/tripcom-candidate-${i + 1}.json`, JSON.stringify({ url: page.url(), ...elements }, null, 2));
+    console.log('── 제목 ──');
+    elements.headings.forEach((h) => console.log(`  ${h}`));
+    console.log('── 입력칸 ──');
+    elements.fields.forEach((f) => console.log(`  ${JSON.stringify(f)}`));
+    console.log('── 버튼 ──');
+    elements.buttons.forEach((b) => console.log(`  ${JSON.stringify(b)}`));
   }
-  await page.waitForTimeout(4000);
-  await closeModals(page);
-  console.log(`제휴 링크 화면 주소: ${page.url()}`);
-  await page.screenshot({ path: 'out/tripcom-2-link-page.png', fullPage: true });
-
-  const elements = await dumpElements(page);
-  fs.writeFileSync('out/tripcom-elements.json', JSON.stringify({ url: page.url(), ...elements }, null, 2));
-  console.log('\n── 제목 ──');
-  elements.headings.forEach((h) => console.log(`  ${h}`));
-  console.log('\n── 입력칸 ──');
-  elements.fields.forEach((f) => console.log(`  ${JSON.stringify(f)}`));
-  console.log('\n── 버튼 ──');
-  elements.buttons.forEach((b) => console.log(`  ${JSON.stringify(b)}`));
   console.log('\n✅ 정찰 완료 (화면 캡처는 Artifacts → tripcom-inspect)');
 } catch (err) {
   console.error(`❌ ${err.code === 'LOGIN_REQUIRED' ? '로그인 필요' : '정찰 실패'}: ${err.message}`);
