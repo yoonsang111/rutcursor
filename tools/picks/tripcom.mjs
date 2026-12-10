@@ -101,15 +101,39 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
   await typeInto(urlBox, target);
   // Trip_Sub1 은 필수 칸(*)이다
   await typeInto(page.locator('#view-form-common-ouid'), sub1 || DEFAULT_SUB1);
-  await page.getByRole('button', { name: '제휴 링크 생성' }).click({ timeout: 5000 });
+  // 버튼을 누른 뒤 서버와 주고받은 내용·새 탭을 기록한다 (결과가 어디로 오는지 확인용)
+  const traffic = [];
+  const onResponse = async (res) => {
+    const req = res.request();
+    if (!['xhr', 'fetch'].includes(req.resourceType())) return;
+    const body = await res.text().catch(() => '');
+    traffic.push({ method: req.method(), url: res.url().slice(0, 200), status: res.status(), body: body.slice(0, 500) });
+  };
+  const newTabs = [];
+  const onNewPage = (p) => newTabs.push(p);
+  page.on('response', onResponse);
+  page.context().on('page', onNewPage);
+
+  const createBtn = page.getByRole('button', { name: '제휴 링크 생성' });
+  await createBtn.scrollIntoViewIfNeeded().catch(() => {});
+  await createBtn.click({ timeout: 5000 });
 
   // 만들어지면 주소에 toolId 가 붙고 "링크 복사" 버튼이 생긴다
   await page.waitForURL(/toolId=D\d+/, { timeout: timeoutMs }).catch(() => {});
   const copyBtn = page.getByRole('button', { name: '링크 복사' });
   const appeared = await copyBtn.waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  page.off('response', onResponse);
+  page.context().off('page', onNewPage);
   if (!appeared) {
     const screen = await describeScreen(page);
-    throw new Error(`"제휴 링크 생성" 뒤에 "링크 복사" 버튼이 나오지 않았습니다. 화면 상태:\n${JSON.stringify(screen, null, 2)}`);
+    const tabs = newTabs.map((p) => p.url());
+    for (const p of newTabs) await p.close().catch(() => {});
+    throw new Error(
+      `"제휴 링크 생성" 뒤에 "링크 복사" 버튼이 나오지 않았습니다.\n` +
+        `화면 상태:\n${JSON.stringify(screen, null, 2)}\n` +
+        `새로 열린 탭: ${JSON.stringify(tabs)}\n` +
+        `버튼 누른 뒤 서버 통신 ${traffic.length}건:\n${JSON.stringify(traffic, null, 2)}`,
+    );
   }
   const toolId = new URL(page.url()).searchParams.get('toolId') || undefined;
 
