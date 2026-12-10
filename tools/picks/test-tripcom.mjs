@@ -19,6 +19,7 @@ try {
   console.log(`   상품 주소: ${result.productUrl}`);
   console.log(`   제휴 링크: ${result.affiliateUrl}`);
   console.log(`   Ad ID: ${result.toolId}`);
+  console.log(`   단축 링크: ${result.isShort ? '예' : '아니오'} (단축 체크: ${result.shortChecked ? '함' : '못 함'})`);
 } catch (err) {
   console.error(`❌ ${err.code === 'LOGIN_REQUIRED' ? '로그인 필요' : '변환 실패'}: ${err.message}`);
   await session?.page.screenshot({ path: 'out/tripcom-failure.png', fullPage: true }).catch(() => {});

@@ -79,7 +79,36 @@ const describeScreen = (page) =>
     };
   });
 
-const isAffiliateLink = (s) => /trip\.com/.test(s) && /Allianceid=|trip_sub|\/t\//i.test(s);
+const isAffiliateLink = (s) =>
+  /trip\.com/i.test(s) && (/Allianceid=|trip_sub/i.test(s) || (/\/(t|w|s)\/[A-Za-z0-9]+/.test(s) && !String(s).includes('?')));
+
+// 단축 링크: 쿼리(?) 없이 짧은 주소 (예: https://kr.trip.com/t/abc123)
+const isShortLink = (s) => !String(s).includes('?') && String(s).length < 80;
+
+const URL_RE = /https?:\/\/[^\s"'<>\\]*trip\.com[^\s"'<>\\]*/gi;
+// 서버 응답(JSON)은 / 가 \/ 로 적혀 올 수 있다
+const extractLinks = (text = '') => String(text).replace(/\\\//g, '/').match(URL_RE) || [];
+const toolIdFrom = (url) => {
+  try {
+    return new URL(url).searchParams.get('toolId') || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+// 화면 글자·입력칸 값·링크 주소에서 트립닷컴 주소와 Ad ID(D숫자)를 모은다
+const findLinksOnPage = async (page) => {
+  const { text, values } = await page.evaluate(() => ({
+    text: document.body.innerText,
+    values: [
+      ...[...document.querySelectorAll('input, textarea')].map((e) => e.value || ''),
+      ...[...document.querySelectorAll('a[href]')].map((a) => a.href),
+    ],
+  }));
+  const links = [...extractLinks(text), ...values.flatMap(extractLinks)];
+  const ids = (text.match(/새로운\s*제휴\s*링크[\s\S]{0,400}/) || [''])[0].match(/D\d{6,}/);
+  return { links, toolId: ids ? ids[0] : undefined };
+};
 
 export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutMs = 20000 } = {}) => {
   const target = normalizeTripcomUrl(productUrl);
@@ -118,32 +147,54 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
   await createBtn.scrollIntoViewIfNeeded().catch(() => {});
   await createBtn.click({ timeout: 5000 });
 
-  // 만들어지면 주소에 toolId 가 붙고 "링크 복사" 버튼이 생긴다
-  await page.waitForURL(/toolId=D\d+/, { timeout: timeoutMs }).catch(() => {});
-  const copyBtn = page.getByRole('button', { name: '링크 복사' });
-  const appeared = await copyBtn.waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  // 만들어지면 같은 화면 아래에 "새로운 제휴링크" 칸이 생긴다.
+  // 거기서 "단축된 링크로 만들기"를 체크한 뒤 복사 버튼을 눌러, 복사되는 짧은 링크를 쓴다.
+  // 복사로 못 얻으면 칸에 적힌 링크·서버 응답 속 링크를 쓴다 (짧은 링크 우선).
+  await captureCopies(page);
+  const section = page.locator('div, section').filter({ hasText: /새로운\s*제휴\s*링크/ }).last();
+  let affiliateUrl;
+  let toolId;
+  let triedCopy = false;
+  let shortChecked = false;
+  const sectionShown = await section.waitFor({ state: 'visible', timeout: timeoutMs }).then(() => true).catch(() => false);
+  if (sectionShown) {
+    // 단축 링크 체크 (체크박스 또는 "단축" 글자)
+    const cb = section.getByRole('checkbox').first();
+    if ((await cb.count()) > 0) {
+      await cb.check({ force: true, timeout: 3000 }).then(() => (shortChecked = true)).catch(() => {});
+    }
+    if (!shortChecked) {
+      await section.getByText(/단축/).first().click({ timeout: 3000 }).then(() => (shortChecked = true)).catch(() => {});
+    }
+    await page.waitForTimeout(2000); // 짧은 링크로 바뀔 때까지
+
+    await page.evaluate(() => (window.__copied = []));
+    triedCopy = true;
+    const copyCtl = section.getByRole('button', { name: /복사/ }).or(section.getByText(/복사/)).last();
+    await copyCtl.click({ timeout: 3000 }).catch(() => (triedCopy = false));
+    await page.waitForTimeout(1000);
+  }
+  const copied = await page.evaluate(() => window.__copied || []);
+  const found = await findLinksOnPage(page);
+  const fromTraffic = traffic.flatMap((t) => extractLinks(t.body));
+  const candidates = [...copied, ...found.links, ...fromTraffic].map((x) => x.trim()).filter(isAffiliateLink);
+  affiliateUrl = candidates.find(isShortLink) || candidates[0];
+  toolId = found.toolId || toolIdFrom(page.url());
   page.off('response', onResponse);
   page.context().off('page', onNewPage);
-  if (!appeared) {
+  if (!affiliateUrl) {
     const screen = await describeScreen(page);
     const tabs = newTabs.map((p) => p.url());
     for (const p of newTabs) await p.close().catch(() => {});
+    const sectionText = await section.innerText().catch(() => '(새로운 제휴링크 칸 없음)');
     throw new Error(
-      `"제휴 링크 생성" 뒤에 "링크 복사" 버튼이 나오지 않았습니다.\n` +
+      `"제휴 링크 생성" 뒤에 제휴 링크를 찾지 못했습니다.\n` +
+        `새로운 제휴링크 칸 글자:\n${sectionText.slice(0, 600)}\n` +
+        `새 칸 나타남: ${sectionShown ? '예' : '아니오'} / 단축 체크: ${shortChecked ? '함' : '못 함'} / 복사 시도: ${triedCopy ? '함' : '못 함'} / 복사된 글자: ${JSON.stringify(await page.evaluate(() => window.__copied || []))}\n` +
         `화면 상태:\n${JSON.stringify(screen, null, 2)}\n` +
         `새로 열린 탭: ${JSON.stringify(tabs)}\n` +
         `버튼 누른 뒤 서버 통신 ${traffic.length}건:\n${JSON.stringify(traffic, null, 2)}`,
     );
   }
-  const toolId = new URL(page.url()).searchParams.get('toolId') || undefined;
-
-  await captureCopies(page);
-  await copyBtn.click();
-  await page.waitForTimeout(800);
-  const copied = await page.evaluate(() => window.__copied || []);
-  const affiliateUrl = copied.map((s) => s.trim()).find(isAffiliateLink);
-  if (!affiliateUrl) {
-    throw new Error(`링크는 만들어졌지만(${toolId}) 복사된 글자에서 제휴 링크를 찾지 못했습니다: ${JSON.stringify(copied).slice(0, 300)}`);
-  }
-  return { productUrl: target, affiliateUrl, toolId };
+  return { productUrl: target, affiliateUrl, toolId, isShort: isShortLink(affiliateUrl), shortChecked };
 };
