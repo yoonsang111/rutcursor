@@ -1,0 +1,119 @@
+{
+  "date": "2026-12-12",
+  "source": "mac-picks",
+  "request": "barcelona-casa-batllo",
+  "items": [
+    {
+      "name": "바르셀로나 카사 바트요 입장권",
+      "destination": "바르셀로나, 스페인",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/12/04/aqJT/8jwTf3p2O4.jpeg?width=480&quality=70",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_129228/20260730082157_3nN5y/png",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/10/30/5137307817455.png?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images/0352112000fzdmlr4D3D3_C_568_320.jpg_.webp?proc=crop/m_c,w_1284,h_963,x_0,y_-42,g_center,FB64&_fr=wc",
+        "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/576642c0-9848-4ed0-a276-ea4bc4a540f3"
+      ],
+      "links": {
+        "myrealtrip": [
+          {
+            "url": "https://experiences.myrealtrip.com/products/5868125",
+            "productUrl": "https://experiences.myrealtrip.com/products/5868125",
+            "price": 50757,
+            "priceDisplay": "50,757원~",
+            "externalId": "5868125",
+            "matchedName": "카사 바트요: 조기 입장권"
+          },
+          {
+            "url": "https://experiences.myrealtrip.com/products/5868087",
+            "productUrl": "https://experiences.myrealtrip.com/products/5868087",
+            "price": 24825,
+            "priceDisplay": "24,825원~",
+            "externalId": "5868087",
+            "matchedName": "까사 바트요: 일반 입장권 (블루)"
+          }
+        ],
+        "klook": {
+          "url": "https://www.klook.com/ko/activity/6402-casa-batllo-skip-the-line-ticket-audio-guide-barcelona/?aid=65706",
+          "productUrl": "https://www.klook.com/ko/activity/6402-casa-batllo-skip-the-line-ticket-audio-guide-barcelona/",
+          "price": 35800,
+          "priceDisplay": "35,800원~",
+          "siteProductId": "6402",
+          "matchedName": "바르셀로나 카사 바트요 입장권"
+        },
+        "kkday": [
+          {
+            "url": "https://www.kkday.com/ko/product/129228?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/129228?currency=KRW",
+            "price": 50175,
+            "priceDisplay": "50,175원~",
+            "siteProductId": "129228",
+            "matchedName": "카사 바트요: 프리미엄 입장권(골드) | 바르셀로나"
+          },
+          {
+            "url": "https://www.kkday.com/ko/product/129593-casa-batllo-ar-tour-spain?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/129593-casa-batllo-ar-tour-spain?currency=KRW",
+            "price": 35839,
+            "priceDisplay": "35,839원~",
+            "siteProductId": "129593",
+            "matchedName": "카사 바트요 티켓 | 스페인"
+          }
+        ],
+        "tripcom": [
+          {
+            "url": "https://kr.trip.com/things-to-do/detail/49167235/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22071842",
+            "productUrl": "https://kr.trip.com/things-to-do/detail/49167235/?curr=KRW&locale=ko-KR",
+            "price": 43008,
+            "priceDisplay": "43,008원~",
+            "siteProductId": "49167235",
+            "matchedName": "카사 바트요: 업그레이드 입장권(실버)"
+          },
+          {
+            "url": "https://kr.trip.com/things-to-do/detail/101383709/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22071849",
+            "productUrl": "https://kr.trip.com/things-to-do/detail/101383709/?curr=KRW&locale=ko-KR",
+            "price": 50176,
+            "priceDisplay": "50,176원~",
+            "siteProductId": "101383709",
+            "matchedName": "카사 바트요: 프리미엄 입장권 (골드)"
+          }
+        ],
+        "nol": [
+          {
+            "url": "https://tour.yanolja.com/tna/products/9131088a-f6ac-421b-a418-f20f316897db",
+            "productUrl": "https://tour.yanolja.com/tna/products/9131088a-f6ac-421b-a418-f20f316897db",
+            "siteProductId": "9131088a-f6ac-421b-a418-f20f316897db",
+            "matchedName": "바르셀로나 카사 바트요 입장권티켓∙입장권 · 바르셀로나"
+          },
+          {
+            "url": "https://tour.yanolja.com/tna/products/76d92375-054a-45c0-a243-eafc366d57c4",
+            "productUrl": "https://tour.yanolja.com/tna/products/76d92375-054a-45c0-a243-eafc366d57c4",
+            "siteProductId": "76d92375-054a-45c0-a243-eafc366d57c4",
+            "matchedName": "바르셀로나 카사 바트요 입장권티켓∙입장권 · 바르셀로나"
+          }
+        ]
+      },
+      "description": "바르셀로나 그라시아 거리에 있는 가우디의 대표 건축물, 카사 바트요의 내부를 둘러볼 수 있는 입장권이에요. 곡선으로 이어지는 벽과 자연에서 영감을 받은 공간을 직접 걸으면서 감상할 수 있어요. 오디오 가이드를 들으며 정해진 동선을 따라 혼자서 자유롭게 둘러보는 방식이에요.\n\n■ 이런 걸 즐길 수 있어요\n· 화려한 외관과 곡선이 흐르는 실내를 가까이에서 보며 가우디만의 독창적인 감각을 느껴요\n· 한국어를 포함한 여러 언어로 나오는 오디오 가이드로 건물과 바트요 가족의 이야기를 들어요\n· 빛과 소리가 사방을 감싸는 360도 몰입형 전시 공간 가우디 큐브를 체험해요\n· 상품에 따라 증강현실 태블릿으로 공간 곳곳에 숨은 디테일을 화면에서 함께 볼 수 있어요\n· 티켓 등급에 따라 용의 비늘을 닮은 굴뚝이 있는 루프탑 테라스에도 올라갈 수 있어요\n\n■ 상품 고르기 팁\n· 블루, 실버, 골드, 플래티넘처럼 등급이 나뉘고, 루프탑이나 가우디 돔, 특별 공간 입장 여부는 판매처마다 다르게 구성돼 있어요. 포함 내역을 꼭 비교해 보세요\n· 붐비는 시간을 피하고 싶다면 이른 아침 입장 상품을, 차분한 분위기를 원한다면 저녁 입장 상품을 찾아보세요. 시간대 구성도 판매처마다 달라요\n· 취소와 환불 조건은 판매처와 옵션마다 달라요. 취소가 안 되는 상품도 있으니 결제 전에 확인하세요\n· 어린이 무료 입장 기준 나이도 판매처마다 다르게 안내돼 있으니 미리 확인하는 걸 권해요\n\n■ 다녀오기 전에\n· 예약한 날짜와 시간대에만 입장할 수 있으니 시간보다 조금 여유 있게 도착하세요\n· 주소는 Passeig de Gràcia 43이고, 지하철 Passeig de Gràcia역에서 가까워요\n· 스마트폰 바우처를 보여 주고 입장해요. 등급별로 입장 줄이 따로 있을 수 있으니 바우처 안내를 확인하세요\n· 상품에 따라 방문 전에 오디오 가이드 앱을 설치하라고 안내하기도 하니 바우처 내용을 미리 읽어 보세요",
+      "tags": [
+        "카사 바트요",
+        "까사 바트요",
+        "까사 바뜨요",
+        "Casa Batlló",
+        "가우디",
+        "가우디 건축",
+        "가우디 큐브",
+        "드래곤 루프탑",
+        "바르셀로나 여행",
+        "바르셀로나 가볼만한곳",
+        "스페인 여행",
+        "그라시아 거리",
+        "모더니즘 건축",
+        "오디오 가이드",
+        "입장권",
+        "건축 여행",
+        "가족 여행",
+        "커플 여행",
+        "유네스코 세계유산"
+      ]
+    }
+  ]
+}
