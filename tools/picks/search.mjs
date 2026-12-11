@@ -51,6 +51,8 @@ export const SITES = {
     // 다른 이름의 검색어 칸을 시도하고, 안 되면 사람처럼 검색창에 입력 → 엔터 → "해외투어티켓" 탭.
     // 상품 주소: https://tour.yanolja.com/tna/products/<uuid>
     searchUrls: (q) => [
+      // 대표가 확인해 준 투어·티켓 검색 주소 (2026-12-11)
+      `https://tour.yanolja.com/tna/products?keyword=${enc(q)}`,
       `https://nol.yanolja.com/discovery/list/search/PRODUCT_CATEGORY_GLOBAL_TNA?query=${enc(q)}`,
       `https://nol.yanolja.com/discovery/list/search/PRODUCT_CATEGORY_GLOBAL_TNA?searchKeyword=${enc(q)}`,
       {
