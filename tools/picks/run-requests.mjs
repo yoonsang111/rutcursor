@@ -24,6 +24,7 @@ const linkList = (links = {}) => Object.values(links).flatMap((v) => (Array.isAr
 
 const made = [];
 const skipped = [];
+let pending = false;
 for (const file of fs.readdirSync('requests').filter((f) => f.endsWith('.json')).sort()) {
   const name = file.replace(/\.json$/, '');
   const target = path.join(PICKS_DIR, `${name}.json`);
@@ -35,8 +36,18 @@ for (const file of fs.readdirSync('requests').filter((f) => f.endsWith('.json'))
     stdio: 'inherit',
     env: { ...process.env, PICK_CONVERT: '1', PICK_DESCRIBE: '1', PICK_OUT: out },
   });
+  if (r.status === 75) {
+    // 설명을 못 씀(대부분 Claude 사용량 부족): 이 요청과 남은 요청은 다음 실행(5시간 30분 뒤)에 이어서
+    pending = true;
+    console.log(`⏸️ ${name}: 대기 — 남은 요청도 다음 실행에서 이어서 합니다`);
+    break;
+  }
+  if (r.status === 76) {
+    skip(name, req, '상세 페이지를 2곳 미만 읽어 설명을 쓸 수 없음');
+    continue;
+  }
   if (r.status !== 0 || !fs.existsSync(out)) {
-    console.log(`❌ ${name}: 발굴 실패 (결과 파일 없음)`);
+    console.log(`❌ ${name}: 발굴 실패 (결과 파일 없음) — 다음 실행에서 다시`);
     continue;
   }
   const item = JSON.parse(fs.readFileSync(out, 'utf8'));
@@ -58,4 +69,9 @@ for (const file of fs.readdirSync('requests').filter((f) => f.endsWith('.json'))
 }
 fs.writeFileSync('out/made.txt', made.join('\n'));
 fs.writeFileSync('out/skipped.txt', skipped.join('\n'));
+// 사용량 부족으로 멈췄다는 표시: 다음 실행(02:30)은 새 요청 대신 남은 요청부터 한다
+const MARKER = path.join(PICKS_DIR, 'paused.txt');
+if (pending) fs.writeFileSync(MARKER, `${today} ${new Date().toISOString()} 사용량 부족 등으로 멈춤\n`);
+else fs.rmSync(MARKER, { force: true });
+if (pending) console.log('\n⏸️ Claude 사용량 부족 등으로 멈췄습니다. 남은 요청은 다음 실행(21:00 다음은 02:30)에서 이어서 합니다.');
 console.log(`\n새 결과 ${made.length}건${made.length ? `: ${made.join(', ')}` : ''} / 건너뜀 ${skipped.length}건${skipped.length ? `: ${skipped.join(', ')}` : ''}`);

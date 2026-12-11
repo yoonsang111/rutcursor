@@ -6,6 +6,9 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 // 러너(launchd)는 터미널과 PATH 가 달라 claude 를 못 찾을 수 있어 흔한 설치 위치를 같이 본다
+// Claude 사용량·요청 한도에 걸렸을 때의 메시지
+export const isUsageLimit = (text) => /usage limit|rate limit|limit reached|limit will reset|resets? (at|in)|too many requests|\b429\b|overloaded|사용량/i.test(String(text));
+
 export const findClaude = () => {
   if (process.env.CLAUDE_BIN) return process.env.CLAUDE_BIN;
   const home = os.homedir();
@@ -54,9 +57,18 @@ export const writeDescription = ({ name, destination, keyword, details }) => {
     maxBuffer: 10 * 1024 * 1024,
   });
   if (r.error) throw new Error(`claude 실행 실패 (${bin}): ${r.error.message}`);
-  if (r.status !== 0) throw new Error(`claude 가 오류로 끝남 (${r.status}): ${(r.stderr || r.stdout || '').slice(0, 300)}`);
+  if (r.status !== 0) {
+    const msg = (r.stderr || r.stdout || '').slice(0, 300);
+    const err = new Error(`claude 가 오류로 끝남 (${r.status}): ${msg}`);
+    if (isUsageLimit(msg)) err.code = 'USAGE_LIMIT';
+    throw err;
+  }
   const m = String(r.stdout).match(/\{[\s\S]*\}/);
-  if (!m) throw new Error(`claude 응답에서 JSON 을 못 찾음: ${String(r.stdout).slice(0, 300)}`);
+  if (!m) {
+    const err = new Error(`claude 응답에서 JSON 을 못 찾음: ${String(r.stdout).slice(0, 300)}`);
+    if (isUsageLimit(r.stdout)) err.code = 'USAGE_LIMIT';
+    throw err;
+  }
   const out = JSON.parse(m[0]);
   const description = String(out.description || '').trim();
   const tags = [...new Set((Array.isArray(out.tags) ? out.tags : []).map((t) => String(t).replace(/^#/, '').trim()).filter((t) => t && t.length <= 20))].slice(0, 20);
