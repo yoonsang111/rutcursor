@@ -6,11 +6,15 @@ import { openPage, openTabWithoutAutomation } from './browser.mjs';
 import { SITES, searchSite, readOpenedSearch, pickBest } from './search.mjs';
 import { convertWaugLink } from './waug.mjs';
 import { convertTripcomLink } from './tripcom.mjs';
+import { readDetail } from './detail.mjs';
+import { writeDescription } from './describe.mjs';
 import { PARTNER_INTEGRATIONS } from '../../packages/server/src/integrations/index.js';
 
 const cfg = JSON.parse(fs.readFileSync(process.argv[2] || 'trial.json', 'utf8'));
 // 실제 발굴(run-requests)은 변환을 항상 켠다
 if (process.env.PICK_CONVERT === '1') cfg.convert = true;
+// 상세 페이지를 읽어 설명·태그를 새로 쓴다 (맥북의 Claude Code 사용)
+if (process.env.PICK_DESCRIBE === '1') cfg.describe = true;
 const OUT_FILE = process.env.PICK_OUT || 'out/pick.json';
 const won = (n) => (Number.isFinite(n) ? `${n.toLocaleString('ko-KR')}원` : '가격 못 읽음');
 fs.mkdirSync('out', { recursive: true });
@@ -87,6 +91,7 @@ const searchPreopened = async (siteKey, page) => {
 const session = await openPage();
 const { page } = session;
 const results = {};
+const details = [];
 try {
   for (const siteKey of cfg.sites) {
     const site = SITES[siteKey];
@@ -149,6 +154,21 @@ try {
       ...(r2 ? { runnerUp: { name: r2.name, price: r2.price, url: r2.url, tie } } : {}),
     };
   }
+  if (cfg.describe) {
+    console.log('\n━━ 상세 페이지 읽기 ━━');
+    for (const [siteKey, r] of Object.entries(results)) {
+      try {
+        const d = await withFreshTab(page, (tab) => readDetail(tab, r.url));
+        if (d.blocked) console.log(`  ${SITES[siteKey].name}: 🤖 로봇 확인 화면이라 못 읽음`);
+        else {
+          details.push({ site: SITES[siteKey].name, matchedName: r.name, title: d.title, text: d.text });
+          console.log(`  ${SITES[siteKey].name}: ${d.text.length}자`);
+        }
+      } catch (err) {
+        console.log(`  ${SITES[siteKey].name}: 못 읽음 (${err.message.split('\n')[0]})`);
+      }
+    }
+  }
 } finally {
   await session.close();
 }
@@ -179,6 +199,20 @@ const item = {
     }).filter(([, v]) => v),
   ),
 };
+if (cfg.describe) {
+  if (details.length >= 2) {
+    try {
+      const written = writeDescription({ name: cfg.name, destination: cfg.destination, keyword: cfg.keyword, details });
+      item.description = written.description;
+      item.tags = written.tags;
+      console.log(`\n━━ 설명 (상세 페이지 ${details.length}곳 바탕) ━━\n${written.description}\n\n태그(${written.tags.length}): ${written.tags.join(', ')}`);
+    } catch (err) {
+      console.log(`\n⚠️ 설명 쓰기 실패, 요청 파일의 설명을 씁니다: ${err.message}`);
+    }
+  } else {
+    console.log(`\n⚠️ 상세 페이지를 ${details.length}곳만 읽어 설명을 새로 쓰지 않고 요청 파일의 설명을 씁니다`);
+  }
+}
 fs.writeFileSync(OUT_FILE, JSON.stringify(item, null, 2));
 
 console.log('\n━━ 요약 ━━');

@@ -22,7 +22,7 @@ for (const file of fs.readdirSync('requests').filter((f) => f.endsWith('.json'))
   const out = `out/${name}.json`;
   const r = spawnSync(process.execPath, ['trial-pick.mjs', path.join('requests', file)], {
     stdio: 'inherit',
-    env: { ...process.env, PICK_CONVERT: '1', PICK_OUT: out },
+    env: { ...process.env, PICK_CONVERT: '1', PICK_DESCRIBE: '1', PICK_OUT: out },
   });
   if (r.status !== 0 || !fs.existsSync(out)) {
     console.log(`❌ ${name}: 발굴 실패 (결과 파일 없음)`);

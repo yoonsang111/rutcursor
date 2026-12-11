@@ -12,11 +12,13 @@ on:
       - 'tools/picks/trial.json'
       - 'tools/picks/search.mjs'
       - 'tools/picks/trial-pick.mjs'
+      - 'tools/picks/detail.mjs'
+      - 'tools/picks/describe.mjs'
 
 jobs:
   trial:
     runs-on: [self-hosted, korea-mac]
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: tools/picks

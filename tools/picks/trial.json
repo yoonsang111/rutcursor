@@ -4,10 +4,36 @@
   "name": "다낭 바나힐 입장권 (왕복 케이블카·골든브릿지)",
   "destination": "다낭, 베트남",
   "category": "투어/액티비티",
-  "must": ["바나힐"],
-  "prefer": ["입장권", "티켓", "케이블카", "탑승권"],
-  "avoid": ["투어", "전세", "차량", "야간", "픽업", "가이드", "셔틀", "패스", "불포함", "당일치기"],
+  "must": [
+    "바나힐"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "케이블카",
+    "탑승권"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "야간",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기"
+  ],
   "pin": {},
-  "sites": ["myrealtrip", "klook", "kkday", "waug", "tripcom", "nol"],
-  "convert": false
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": false,
+  "describe": true
 }
