@@ -6,7 +6,8 @@ name: Pick Products
 # 결과 파일을 main 에 바로 올리고 Register Daily Picks 를 실행해 운영에 임시저장(비공개) 상품으로 등록한다.
 # 검수·공개는 대표가 관리자에서 한다. (main 에 바로 올리지 못하면 합치기 요청(PR)을 연다)
 # 실행할 때마다 와그 제휴 링크·트립닷컴 Ad ID 가 생긴다.
-# 매일 새벽(한국 03:17)에는 맥북의 Claude Code 가 기존 상품과 겹치지 않는 요청을 먼저 만든다 (plan-daily.mjs).
+# 하루 두 번(한국 21:00, 02:30) 맥북의 Claude Code 가 기존 상품과 겹치지 않는 요청 15개를 먼저 만든다 (plan-daily.mjs).
+# 21:00 실행이 Claude 사용량 부족으로 멈추면 02:30 실행은 새 요청 대신 남은 요청을 마저 한다.
 
 on:
   workflow_dispatch:
@@ -24,7 +25,8 @@ on:
         required: false
         default: ''
   schedule:
-    - cron: '17 18 * * *' # 한국 03:17
+    - cron: '0 12 * * *' # 한국 21:00 — 새 요청 15개
+    - cron: '30 17 * * *' # 한국 02:30 — 21:00 이 사용량 부족으로 멈췄으면 남은 것부터, 아니면 새 요청 15개
   push:
     branches: [main] # 실제 발굴은 main 에 합쳐진 요청만
     paths:
@@ -71,6 +73,7 @@ jobs:
         working-directory: tools/picks
         env:
           DAILY_COUNT: ${{ inputs.daily_count || '15' }}
+          PLAN_MODE: ${{ github.event.schedule == '30 17 * * *' && 'if-not-paused' || 'always' }}
         run: node plan-daily.mjs
 
       - name: 발굴
@@ -84,13 +87,16 @@ jobs:
         run: |
           made="$(cat tools/picks/out/made.txt 2>/dev/null || true)"
           skipped="$(cat tools/picks/out/skipped.txt 2>/dev/null || true)"
-          if [ -z "$made$skipped" ]; then echo "새 결과 없음"; exit 0; fi
+          # 멈춤 표시(paused.txt)가 바뀌었을 수도 있어 결과가 없어도 아래에서 main 과 비교한다
           tmp="$(mktemp -d)"; mkdir -p "$tmp/picks" "$tmp/skipped" "$tmp/req"
           for n in $made; do cp "docs/picks/$n.json" "$tmp/picks/"; cp "tools/picks/requests/$n.json" "$tmp/req/"; done
           for n in $skipped; do cp "docs/picks/skipped/$n.json" "$tmp/skipped/"; cp "tools/picks/requests/$n.json" "$tmp/req/"; done
+          [ -f docs/picks/paused.txt ] && cp docs/picks/paused.txt "$tmp/"
+          # 사용량 부족으로 멈춘 경우 남은 요청(자동으로 만든 것)도 main 에 남겨야 다음 실행이 이어서 한다
+          for f in tools/picks/requests/*.json; do n=$(basename "$f" .json); [ -f "docs/picks/$n.json" ] || [ -f "docs/picks/skipped/$n.json" ] || cp "$f" "$tmp/req/"; done
           git config user.name "tourstream-picks"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          msg="발굴 결과: 등록 $(echo $made | wc -w | tr -d ' ')건, 건너뜀 $(echo $skipped | wc -w | tr -d ' ')건"
+          msg="발굴 결과: 등록 $(echo $made | wc -w | tr -d ' ')건, 건너뜀 $(echo $skipped | wc -w | tr -d ' ')건$([ -f "$tmp/paused.txt" ] && echo ', 사용량 부족으로 멈춤')"
           pushed=""
           for attempt in 1 2 3; do
             git fetch --no-tags origin main
@@ -99,13 +105,14 @@ jobs:
             cp "$tmp"/picks/*.json docs/picks/ 2>/dev/null || true
             cp "$tmp"/skipped/*.json docs/picks/skipped/ 2>/dev/null || true
             cp "$tmp"/req/*.json tools/picks/requests/ 2>/dev/null || true
-            git add docs/picks tools/picks/requests
-            git diff --cached --quiet && { echo "main 에 이미 같은 결과가 있습니다"; exit 0; }
+            if [ -f "$tmp/paused.txt" ]; then cp "$tmp/paused.txt" docs/picks/; else rm -f docs/picks/paused.txt; fi
+            git add -A docs/picks tools/picks/requests
+            git diff --cached --quiet && { echo "새로 올릴 결과 없음"; exit 0; }
             git commit -q -m "$msg"
             if git push origin HEAD:main; then pushed=1; break; fi
             sleep 5
           done
-          if [ -n "$pushed" ] && [ -z "$made" ]; then echo "✅ 건너뛴 기록만 main 에 올렸습니다 (등록할 새 상품 없음)"; exit 0; fi
+          if [ -n "$pushed" ] && [ -z "$made" ]; then echo "✅ 기록만 main 에 올렸습니다 (등록할 새 상품 없음)"; exit 0; fi
           if [ -n "$pushed" ]; then
             # GITHUB_TOKEN 으로 올린 커밋은 다른 워크플로우를 깨우지 않아 등록을 직접 실행한다
             code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
