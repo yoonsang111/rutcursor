@@ -102,9 +102,11 @@ const buildProductFromPick = (item, date) => {
   // links 는 두 가지 형태를 받는다.
   //   "klook": "https://..."                                   ← 주소만 (지금까지 쓰던 형태)
   //   "myrealtrip": { url, price, externalId, priceDisplay }    ← 가격·연동번호까지
+  //   "klook": [ {...}, {...} ]                                 ← 같은 판매처 후보 여러 개 (검수 때 골라 지운다)
   // 연동번호(externalId)가 있어야 가격 자동 갱신 배치가 그 링크를 집어간다.
   // 없으면 등록은 되지만 가격이 영영 그대로라, 발굴한 값을 버리지 않고 같이 넘긴다.
   const partnerLinks = Object.entries(item.links || {})
+    .flatMap(([key, value]) => (Array.isArray(value) ? value.map((v) => [key, v]) : [[key, value]]))
     .map(([key, value]) => {
       const info = typeof value === 'string' ? { url: value } : value || {};
       if (!isHttpUrl(info.url)) return null;

@@ -105,23 +105,31 @@ try {
       }
     }
     const best = ranked[0];
-    if (!best.price) console.log(`    (가격 못 읽음 — 카드 글자: ${best.cardText})`);
-    const entry = { url: best.url, price: best.price, externalId: best.externalId, name: best.name, image: best.image };
-    if (cfg.convert) {
-      try {
-        const c = await convert(page, siteKey, best.url);
-        entry.affiliateUrl = c.url;
-        console.log(`  🔗 제휴 링크: ${c.url}${c.note ? ` (${c.note})` : ''}`);
-      } catch (err) {
-        entry.convertError = err.message.split('\n')[0];
-        console.log(`  ❌ 변환 실패: ${entry.convertError}`);
+    // 1등과 점수가 같은 2등이 있으면 둘 다 등록한다. 사람이 검수하면서 하나를 지운다.
+    const tie = !pinId && ranked[1] && ranked[1].score === best.score;
+    const picks = tie ? [best, ranked[1]] : [best];
+    const entries = [];
+    for (const [i, it] of picks.entries()) {
+      if (!it.price) console.log(`    (가격 못 읽음 — 카드 글자: ${it.cardText})`);
+      const entry = { url: it.url, price: it.price, externalId: it.externalId, name: it.name, image: it.image };
+      if (cfg.convert) {
+        try {
+          const c = await convert(page, siteKey, it.url);
+          entry.affiliateUrl = c.url;
+          console.log(`  🔗 ${i ? '2등 ' : ''}제휴 링크: ${c.url}${c.note ? ` (${c.note})` : ''}`);
+        } catch (err) {
+          entry.convertError = err.message.split('\n')[0];
+          console.log(`  ❌ ${i ? '2등 ' : ''}변환 실패: ${entry.convertError}`);
+        }
       }
+      entries.push(entry);
     }
-    if (ranked[1]) {
-      const r2 = ranked[1];
-      entry.runnerUp = { name: r2.name, price: r2.price, url: r2.url, tie: !pinId && r2.score === best.score };
-    }
-    results[siteKey] = entry;
+    const r2 = ranked[1];
+    results[siteKey] = {
+      ...entries[0],
+      candidates: entries,
+      ...(r2 ? { runnerUp: { name: r2.name, price: r2.price, url: r2.url, tie } } : {}),
+    };
   }
 } finally {
   await session.close();
@@ -134,16 +142,17 @@ const item = {
   category: cfg.category,
   images: Object.values(results).map((r) => r.image).filter(Boolean).slice(0, 5),
   links: Object.fromEntries(
-    Object.entries(results).map(([k, r]) => [
-      k,
-      {
-        url: r.affiliateUrl || r.url,
-        productUrl: r.url,
-        ...(r.price ? { price: r.price, priceDisplay: `${r.price.toLocaleString('ko-KR')}원~` } : {}),
-        externalId: r.externalId,
-        matchedName: r.name,
-      },
-    ]),
+    Object.entries(results).map(([k, r]) => {
+      const links = r.candidates.map((c) => ({
+        url: c.affiliateUrl || c.url,
+        productUrl: c.url,
+        ...(c.price ? { price: c.price, priceDisplay: `${c.price.toLocaleString('ko-KR')}원~` } : {}),
+        externalId: c.externalId,
+        matchedName: c.name,
+      }));
+      // 후보가 둘이면 배열로 넘긴다 (등록 스크립트가 같은 판매처 링크 2개로 등록)
+      return [k, links.length > 1 ? links : links[0]];
+    }),
   ),
 };
 fs.writeFileSync('out/pick.json', JSON.stringify(item, null, 2));
@@ -152,7 +161,7 @@ console.log('\n━━ 요약 ━━');
 for (const k of cfg.sites) {
   const r = results[k];
   console.log(`  ${SITES[k].name.padEnd(6)} ${r ? `✅ ${won(r.price)} · ${r.name}` : '— 못 찾음'}`);
-  if (r?.runnerUp) console.log(`  ${''.padEnd(6)}    2등: ${won(r.runnerUp.price)} · ${r.runnerUp.name}${r.runnerUp.tie ? '  ⚠️ 1등과 점수 같음 — 확인 필요' : ''}`);
+  if (r?.runnerUp) console.log(`  ${''.padEnd(6)}    2등: ${won(r.runnerUp.price)} · ${r.runnerUp.name}${r.runnerUp.tie ? '  ⚠️ 1등과 점수 같음 → 둘 다 등록, 검수 때 하나 삭제' : ''}`);
 }
 const prices = Object.values(results).map((r) => r.price).filter(Boolean);
 if (prices.length) console.log(`  최저가: ${won(Math.min(...prices))} / 사진 ${item.images.length}장`);
