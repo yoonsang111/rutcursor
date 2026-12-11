@@ -4,16 +4,9 @@ name: Pick Trial
 # 같은 상품을 고르고, convert 가 true 면 제휴 링크까지 만든다. 등록은 하지 않는다.
 # 결과: 로그 + Artifacts(pick-trial: pick.json)
 
+# 시험용: Actions 화면에서 Run workflow 로만 실행 (main 에 합칠 때 저절로 돌지 않게)
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/pick-trial.yml'
-      - 'tools/picks/trial.json'
-      - 'tools/picks/search.mjs'
-      - 'tools/picks/trial-pick.mjs'
-      - 'tools/picks/detail.mjs'
-      - 'tools/picks/describe.mjs'
 
 jobs:
   trial:

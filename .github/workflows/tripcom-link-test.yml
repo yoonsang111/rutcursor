@@ -3,6 +3,7 @@ name: Trip.com Link Test
 # 맥북 러너에서, 로그인해 둔 전용 크롬으로 트립닷컴 상품 주소 1개를 제휴 링크로 바꿔 보는 시험.
 # 실행할 때마다 트립닷컴 제휴 플랫폼에 Ad ID(D...)가 하나 생긴다.
 
+# 시험용: Actions 화면에서 Run workflow 로만 실행 (main 에 합칠 때 저절로 돌지 않게)
 on:
   workflow_dispatch:
     inputs:
@@ -14,11 +15,6 @@ on:
         description: 'Trip_Sub1 (비우면 tourstream)'
         required: false
         default: ''
-  # 실행할 때마다 Ad ID 가 생기므로, 코드만 고쳐서는 자동으로 돌지 않는다.
-  # 이 워크플로우 파일을 바꿔 올릴 때만 자동 실행 (그 밖엔 Actions 화면에서 Re-run)
-  push:
-    paths:
-      - '.github/workflows/tripcom-link-test.yml'
 
 jobs:
   convert:

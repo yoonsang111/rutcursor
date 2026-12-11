@@ -3,12 +3,9 @@ name: Trip.com Inspect
 # 정찰: 맥북 러너의 전용 크롬(트립닷컴 로그인된 상태)으로 "제휴 링크" 화면에 들어가
 # 입력칸·버튼을 적어 온다. 링크 변환 코드를 화면에 맞춰 만들기 위한 일회성 시험.
 
+# 시험용: Actions 화면에서 Run workflow 로만 실행 (main 에 합칠 때 저절로 돌지 않게)
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/tripcom-inspect.yml'
-      - 'tools/picks/inspect-tripcom.mjs'
 
 jobs:
   inspect:

@@ -1,0 +1,50 @@
+# 상품 발굴·등록 사용법
+
+맥북(러너 `korea-mac`)이 판매처 6곳에서 같은 상품을 찾아 제휴 링크와 설명을 만들고,
+운영에 **임시저장(비공개)** 으로 등록한다. 대표는 관리자에서 검수하고 공개만 하면 된다.
+
+## 상품 추가하기
+
+1. `tools/picks/requests/<영문-이름>.json` 파일을 main 에 만든다 (GitHub 화면: Add file → Create new file).
+2. 자동으로 **Pick Products** 가 돈다 (10분 안팎): 검색 → 같은 상품 고르기 → 제휴 링크 변환 → 상세 페이지 읽고 설명·태그 쓰기 → `docs/picks/<이름>.json` 을 main 에 올림 → **Register Daily Picks** 로 임시저장 등록.
+3. 관리자에서 검수 후 공개.
+
+요청 파일 예 (칸 설명은 `requests/README.md`):
+
+```json
+{
+  "keyword": "가든스바이더베이",
+  "name": "싱가포르 가든스 바이 더 베이 입장권 (플라워 돔·클라우드 포레스트)",
+  "destination": "싱가포르, 싱가포르",
+  "category": "티켓/입장권",
+  "must": ["가든스"],
+  "prefer": ["입장권", "티켓", "플라워", "클라우드"],
+  "avoid": ["투어", "픽업", "가이드", "패스", "불포함", "당일치기"],
+  "pin": {},
+  "sites": ["myrealtrip", "klook", "kkday", "waug", "tripcom", "nol"],
+  "convert": true
+}
+```
+
+- 같은 이름의 결과(`docs/picks/<이름>.json`)가 이미 있으면 다시 발굴하지 않는다. 다시 하려면 그 결과 파일을 지운 뒤 Pick Products 를 Run workflow.
+- 같은 이름의 상품이 운영에 이미 있으면 등록을 건너뛴다.
+
+## 검수 체크리스트
+
+- 같은 판매처 링크가 2개면(점수 동점) 링크 아래 **판매처 상품명** 을 보고 하나 삭제.
+- 마이리얼트립 링크가 제휴 링크(`myrealt.rip/...`)로 바뀌었는지.
+- 설명 속 숫자(높이·거리·나이·키 기준)와 사진 사용 여부.
+
+## 막혔을 때
+
+| 증상 | 할 일 |
+|---|---|
+| 와그/트립닷컴 변환 실패, "로그인 필요" | 맥북 전용 크롬(`open-login-browser.sh`)에서 해당 제휴 사이트 다시 로그인 |
+| "설명 쓰기 실패 … Not logged in" | 맥북에서 `claude setup-token` 으로 새 토큰을 만들어 `~/actions-runner/.env` 의 `CLAUDE_CODE_OAUTH_TOKEN` 교체 후 러너 재시작 |
+| 아무 작업도 시작 안 됨 | 맥북이 켜져 있는지, 러너 서비스(`~/actions-runner/svc.sh status`)와 전용 크롬이 켜져 있는지 |
+| 엉뚱한 상품을 고름 | 요청 파일의 `avoid` 에 감점 단어 추가, 또는 `pin` 에 `{ "사이트": "상품번호" }` 고정 |
+
+## 시험용 워크플로우 (Actions → Run workflow 로만)
+
+Pick Trial(등록 없이 검색·고르기·설명만, `trial.json`), Waug Link Test, Trip.com Link Test, Trip.com Inspect, Runner Smoke Test.
+와그·트립닷컴 링크 시험은 실행할 때마다 제휴 링크/Ad ID 가 하나씩 생긴다.

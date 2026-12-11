@@ -3,10 +3,8 @@ name: Runner Smoke Test
 # 맥북 러너(korea-mac)가 일을 받는지, 한국 IP로 나가는지 확인하는 시험.
 # 이 파일을 바꿔 push 하거나 Actions 화면에서 직접 실행하면 돈다.
 
+# 시험용: Actions 화면에서 Run workflow 로만 실행 (main 에 합칠 때 저절로 돌지 않게)
 on:
-  push:
-    paths:
-      - '.github/workflows/runner-smoke.yml'
   workflow_dispatch:
 
 jobs:
