@@ -210,7 +210,18 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
   // 복사 버튼이 실제로 복사한 주소를 1순위로 쓴다 (단축 링크는 도메인이 다를 수 있어 모양으로 거르지 않는다)
   const copiedUrl = [...copied].reverse().map((x) => x.trim()).find((x) => /^https?:\/\/\S+$/.test(x));
   const candidates = [...found.links, ...fromTraffic].map((x) => x.trim()).filter(isAffiliateLink);
-  affiliateUrl = copiedUrl || candidates.find(isShortLink) || candidates[0];
+  // 우리 꼬리표(trip_sub1)가 제대로 붙은 링크를 우선한다. 복사 버튼은 trip_sub1 이 빈 주소를 줄 때가 있다(2026-12-11).
+  const wantSub1 = sub1 || DEFAULT_SUB1;
+  const hasOurSub1 = (x) => /[?&]trip_sub1=([^&]*)/i.exec(x)?.[1] === encodeURIComponent(wantSub1);
+  affiliateUrl = candidates.find(hasOurSub1) || copiedUrl || candidates.find(isShortLink) || candidates[0];
+  // 그래도 긴 주소에 trip_sub1 이 비어 있으면 직접 채운다 (트립닷컴이 붙여 주는 값과 같은 칸)
+  if (affiliateUrl && affiliateUrl.includes('?') && !hasOurSub1(affiliateUrl)) {
+    try {
+      const u = new URL(affiliateUrl);
+      u.searchParams.set('trip_sub1', wantSub1);
+      affiliateUrl = u.toString();
+    } catch {}
+  }
   toolId = found.toolId || toolIdFrom(page.url());
   page.off('response', onResponse);
   page.context().off('page', onNewPage);

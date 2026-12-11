@@ -12,17 +12,28 @@ const cfg = JSON.parse(fs.readFileSync(process.argv[2] || 'trial.json', 'utf8'))
 const won = (n) => (Number.isFinite(n) ? `${n.toLocaleString('ko-KR')}원` : '가격 못 읽음');
 fs.mkdirSync('out', { recursive: true });
 
+const withFreshTab = async (page, fn) => {
+  const tab = await page.context().newPage();
+  try {
+    return await fn(tab);
+  } finally {
+    await tab.close().catch(() => {});
+  }
+};
+
 const convert = async (page, siteKey, url) => {
   switch (siteKey) {
     case 'klook':
     case 'kkday':
       return { url: await PARTNER_INTEGRATIONS[siteKey].createTrackedLink(url) };
+    // 제휴 사이트 변환은 검색에 쓰던 탭이 아니라 새 탭에서 한다 (단독 시험과 같은 조건 — 2026-12-11 트립닷컴이 검색 탭에서만 실패)
     case 'waug':
-      return { url: (await convertWaugLink(page, url)).affiliateUrl };
-    case 'tripcom': {
-      const r = await convertTripcomLink(page, url);
-      return { url: r.affiliateUrl, note: `Ad ID ${r.toolId}` };
-    }
+      return withFreshTab(page, async (tab) => ({ url: (await convertWaugLink(tab, url)).affiliateUrl }));
+    case 'tripcom':
+      return withFreshTab(page, async (tab) => {
+        const r = await convertTripcomLink(tab, url);
+        return { url: r.affiliateUrl, note: `Ad ID ${r.toolId}` };
+      });
     case 'myrealtrip':
       return { url, note: '제휴 링크는 등록 단계에서 운영 서버 API(mylink)로 만든다' };
     case 'nol':
