@@ -269,8 +269,17 @@ export const scoreItem = (item, { must = [], prefer = [], avoid = [] }) => {
   return score;
 };
 
+// 등록하려는 상품명(rules.name)과 겹치는 낱말 수. 예) '다낭 바나힐 입장권 (왕복 케이블카·골든브릿지)'
+export const nameOverlap = (item, name) => {
+  const n = squash(item.name);
+  const words = [...new Set(String(name || '').split(/[^0-9A-Za-z가-힣]+/).filter((w) => w.length >= 2))];
+  return words.filter((w) => n.includes(squash(w))).length;
+};
+
+// 순서: 점수 → (동점이면) 등록할 상품명과 겹치는 낱말이 많은 것 → (그래도 같으면) 사이트 검색 결과 순서.
+// 가격은 순서에 쓰지 않는다: 싼 것을 먼저 고르면 패스·옵션 같은 딸린 상품이 뽑히기 쉽다.
 export const pickBest = (items, rules) =>
   items
-    .map((it) => ({ ...it, score: scoreItem(it, rules) }))
+    .map((it, order) => ({ ...it, order, score: scoreItem(it, rules), overlap: nameOverlap(it, rules.name) }))
     .filter((it) => it.score > 0) // 감점이 더 큰 것(다른 종류 상품)은 고르지 않는다
-    .sort((a, b) => b.score - a.score || (a.price || Infinity) - (b.price || Infinity));
+    .sort((a, b) => b.score - a.score || b.overlap - a.overlap || a.order - b.order);

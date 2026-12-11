@@ -85,7 +85,7 @@ try {
     const ranked = pickBest(found.items, cfg);
     console.log(`  검색 결과 ${found.items.length}개, 조건 맞는 것 ${ranked.length}개`);
     ranked.slice(0, 3).forEach((it, i) =>
-      console.log(`  ${i === 0 ? '▶' : ' '} [${it.score}] ${it.name} | ${won(it.price)} | ${it.url}`),
+      console.log(`  ${i === 0 ? '▶' : ' '} [${it.score}점·이름 ${it.overlap}·${it.order + 1}번째] ${it.name} | ${won(it.price)} | ${it.url}`),
     );
     if (ranked.length === 0) {
       found.items.slice(0, 5).forEach((it) => console.log(`    (조건 밖) ${it.name} | ${won(it.price)}`));
@@ -103,6 +103,10 @@ try {
         entry.convertError = err.message.split('\n')[0];
         console.log(`  ❌ 변환 실패: ${entry.convertError}`);
       }
+    }
+    if (ranked[1]) {
+      const r2 = ranked[1];
+      entry.runnerUp = { name: r2.name, price: r2.price, url: r2.url, tie: r2.score === best.score };
     }
     results[siteKey] = entry;
   }
@@ -135,6 +139,7 @@ console.log('\n━━ 요약 ━━');
 for (const k of cfg.sites) {
   const r = results[k];
   console.log(`  ${SITES[k].name.padEnd(6)} ${r ? `✅ ${won(r.price)} · ${r.name}` : '— 못 찾음'}`);
+  if (r?.runnerUp) console.log(`  ${''.padEnd(6)}    2등: ${won(r.runnerUp.price)} · ${r.runnerUp.name}${r.runnerUp.tie ? '  ⚠️ 1등과 점수 같음 — 확인 필요' : ''}`);
 }
 const prices = Object.values(results).map((r) => r.price).filter(Boolean);
 if (prices.length) console.log(`  최저가: ${won(Math.min(...prices))} / 사진 ${item.images.length}장`);
