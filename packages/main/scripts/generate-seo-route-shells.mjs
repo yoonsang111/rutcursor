@@ -447,6 +447,11 @@ const metaText = (v) => escapeHtml(String(v ?? "").replace(/\s+/g, " ").trim());
 
 function buildRouteHtml(baseHtml, meta) {
   let html = baseHtml;
+  // index.html 의 FAQ·빵부스러기(홈 › 전체 상품)는 홈 전용이다. 그대로 복사하면 상품·지역 페이지 수천 개에
+  // 같은 FAQ 와 틀린 경로가 붙어 구조화 데이터 전체를 믿지 않게 된다.
+  if (meta.path !== "/") {
+    html = html.replace(/\s*<script type="application\/ld\+json" data-home-only="true">[\s\S]*?<\/script>/g, "");
+  }
   const title = metaText(meta.title);
   const description = metaText(meta.description);
   html = html.replace('<div id="root"></div>', `<div id="root">${buildStaticBody(meta)}</div>`);
@@ -463,6 +468,12 @@ function buildRouteHtml(baseHtml, meta) {
   );
   html = upsertTag(html, /<meta[^>]*property=["']og:url["'][^>]*>/i, `<meta property="og:url" content="${canonicalUrl}" />`);
   html = upsertTag(html, /<meta[^>]*property=["']og:type["'][^>]*>/i, `<meta property="og:type" content="${meta.ogType || "website"}" />`);
+  // JS 를 돌리지 않는 미리보기(카카오톡·네이버·페이스북)도 썸네일을 받도록 대표 이미지를 셸에 넣는다
+  const rawImage = meta.product ? (Array.isArray(meta.product.images) && meta.product.images[0]) || meta.product.image : null;
+  const ogImage = typeof rawImage === "string" && /^https?:\/\//.test(rawImage) ? rawImage : `${SITE_URL}/logo512.png`;
+  html = upsertTag(html, /<meta[^>]*property=["']og:image["'][^>]*>/i, `<meta property="og:image" content="${escapeHtml(ogImage)}" />`);
+  html = upsertTag(html, /<meta[^>]*name=["']twitter:image["'][^>]*>/i, `<meta name="twitter:image" content="${escapeHtml(ogImage)}" />`);
+  html = upsertTag(html, /<meta[^>]*name=["']twitter:url["'][^>]*>/i, `<meta name="twitter:url" content="${canonicalUrl}" />`);
   html = upsertTag(html, /<meta[^>]*name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${title}" />`);
   html = upsertTag(
     html,

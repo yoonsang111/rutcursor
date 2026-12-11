@@ -75,6 +75,9 @@ type CachedV2Data = {
   categories: Category[];
   countries: Country[];
   regionImageByKey: Record<string, string>;
+  // 상품 목록 요청이 실패했나. 실패를 "상품 0개"로 다루면 모든 화면이 noindex·404 를 내보내서
+  // (검색엔진 렌더러가 API 를 못 받은 순간 그 페이지가 색인에서 빠진다) 따로 알린다.
+  failed: boolean;
 };
 
 const COUNTRY_IMAGE_MAP: Record<string, string> = {
@@ -593,13 +596,19 @@ async function runV2ProductsFetch(): Promise<CachedV2Data> {
     productCount: adminProductCountByCountryId.get(country.id) || 0,
   }));
 
-  return { items, allItems, categories: finalCategories, countries: countriesWithCounts, regionImageByKey };
+  const failed = productsResult.status !== "fulfilled" || !Array.isArray(productsResult.value);
+  return { items, allItems, categories: finalCategories, countries: countriesWithCounts, regionImageByKey, failed };
 }
 
 function fetchFreshV2Products(): Promise<CachedV2Data> {
   if (!inflightPromise) {
     inflightPromise = runV2ProductsFetch().then(
       (result) => {
+        // 실패한 결과(빈 목록)는 저장하지 않는다. 저장하면 다음 화면들도 "상품 없음"으로 판단한다
+        if (result.failed) {
+          inflightPromise = null;
+          return result;
+        }
         cachedData = result;
         cachedAt = Date.now();
         inflightPromise = null;
@@ -658,7 +667,11 @@ export function useV2Products() {
 
   const refreshIfStale = useCallback(() => {
     if (Date.now() - cachedAt > STALE_MS) {
-      fetchFreshV2Products().then(applyResult);
+      fetchFreshV2Products()
+        .then((result) => {
+          if (!result.failed) applyResult(result);
+        })
+        .catch(() => {});
     }
   }, [applyResult]);
 
@@ -669,7 +682,13 @@ export function useV2Products() {
     const onReturn = () => {
       if (document.visibilityState !== "visible" || Date.now() - last < 2000) return;
       last = Date.now();
-      fetchFreshV2Products().then(applyResult).catch(() => {});
+      fetchFreshV2Products()
+        .then((result) => {
+          if (result.failed) return;
+          applyResult(result);
+          setLoading(false);
+        })
+        .catch(() => {});
     };
     document.addEventListener("visibilitychange", onReturn);
     for (const name of ["focus", "pageshow", "online"]) window.addEventListener(name, onReturn);
@@ -696,9 +715,21 @@ export function useV2Products() {
         return;
       }
 
-      const loaded = await fetchFreshV2Products();
-      if (active) applyResult(loaded);
-      setLoading(false);
+      // 상품 목록을 못 받았으면 "불러오는 중"으로 두고 몇 번 다시 시도한다.
+      // 실패를 "상품 0개"로 끝내면 화면들이 noindex·404 를 내보내 검색 색인에서 빠진다.
+      const RETRY_DELAYS_MS = [2000, 5000, 10000];
+      for (let attempt = 0; ; attempt += 1) {
+        const loaded = await fetchFreshV2Products().catch(() => null);
+        if (!active) return;
+        if (loaded && !loaded.failed) {
+          applyResult(loaded);
+          setLoading(false);
+          return;
+        }
+        if (attempt >= RETRY_DELAYS_MS.length) return;
+        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+        if (!active) return;
+      }
     };
 
     load();

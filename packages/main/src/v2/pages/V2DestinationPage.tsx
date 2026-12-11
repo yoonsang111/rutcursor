@@ -60,7 +60,8 @@ export default function V2DestinationPage() {
     canonicalPath,
     ogType: "website",
     ogImage: heroImage,
-    robots: products.length < MIN_PRODUCTS_TO_INDEX ? "noindex, follow" : "index, follow",
+    // 불러오는 동안은 상품이 0개로 보이므로 판단하지 않는다 (그사이 렌더러가 찍으면 noindex 로 빠짐)
+    robots: !loading && products.length < MIN_PRODUCTS_TO_INDEX ? "noindex, follow" : "index, follow",
     jsonLd: [
       {
         "@context": "https://schema.org",

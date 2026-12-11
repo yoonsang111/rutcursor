@@ -4,7 +4,7 @@ import { ProductBrowser } from "../components/ProductBrowser";
 import { useV2Products } from "../hooks/useV2Products";
 import { useV2Seo } from "../hooks/useV2Seo";
 import V2NotFoundPage from "./V2NotFoundPage";
-import { findCountryBySlug, findRegionNameBySlug, getCategorySlug, getCountrySlug, getRegionSlug } from "../utils/urlSlugs";
+import { findCountryBySlug, findRegionNameBySlug, getCategorySlug, getRegionSlug } from "../utils/urlSlugs";
 
 export default function V2RegionPage() {
   const { name: regionSlug } = useParams<{ name: string }>();
@@ -22,7 +22,9 @@ export default function V2RegionPage() {
   const regionProducts = items.filter((p) => p.region === safeRegionName);
   const regionCategories = categories.filter((category) => regionProducts.some((product) => product.categoryId === category.id));
   const regionHeroImage = getRegionImage(resolvedCountry?.id, safeRegionName) || regionProducts[0]?.image;
-  const canonicalPath = `/region/${getRegionSlug(safeRegionName)}${resolvedCountry ? `?country=${encodeURIComponent(getCountrySlug(resolvedCountry))}` : ""}`;
+  // 정규 주소는 사이트맵·정적 셸과 같은 /region/<slug> 하나. ?country= 를 붙이면 지역 페이지마다
+  // "진짜 주소는 사이트맵에 없는 다른 URL" 이라고 알리게 된다 (Search Console 대체 페이지·다른 표준 선택).
+  const canonicalPath = `/region/${getRegionSlug(safeRegionName)}`;
 
   const regionMinPrice = regionProducts.length > 0 ? Math.min(...regionProducts.map((p) => p.price || Infinity)) : Infinity;
   const regionPriceLabel = Number.isFinite(regionMinPrice) ? `${regionMinPrice.toLocaleString("ko-KR")}원` : null;

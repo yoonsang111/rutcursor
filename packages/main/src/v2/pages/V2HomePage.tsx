@@ -80,10 +80,6 @@ export default function V2HomePage() {
         ...region,
         // 지역 전용 사진이 있으면 그걸, 없으면 그 지역 첫 상품 사진을 쓴다
         image: getRegionImage(region.countryId, region.name) || region.image,
-        countrySlug: (() => {
-          const country = countries.find((c) => c.id === region.countryId);
-          return country ? getCountrySlug(country) : undefined;
-        })(),
       }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, countries]);
@@ -221,7 +217,7 @@ export default function V2HomePage() {
                 {topRegions.map((region) => (
                   <Link
                     key={region.name}
-                    to={`/region/${getRegionSlug(region.name)}${region.countrySlug ? `?country=${encodeURIComponent(region.countrySlug)}` : ""}`}
+                    to={`/region/${getRegionSlug(region.name)}`}
                     className="relative block overflow-hidden rounded-[10px] md:rounded-xl aspect-[16/10] bg-slate-100 group"
                   >
                     {region.image && (

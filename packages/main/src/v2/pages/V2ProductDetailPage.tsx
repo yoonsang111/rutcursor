@@ -356,7 +356,7 @@ export default function V2ProductDetailPage() {
         {product.region && (
           <>
             <span>/</span>
-            <Link to={`/region/${getRegionSlug(product.region)}${country ? `?country=${encodeURIComponent(getCountrySlug(country))}` : ""}`} className="hover:text-brand cursor-pointer transition-colors">
+            <Link to={`/region/${getRegionSlug(product.region)}`} className="hover:text-brand cursor-pointer transition-colors">
               {product.region}
             </Link>
           </>
