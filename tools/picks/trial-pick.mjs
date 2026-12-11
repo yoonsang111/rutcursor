@@ -91,6 +91,19 @@ try {
       found.items.slice(0, 5).forEach((it) => console.log(`    (조건 밖) ${it.name} | ${won(it.price)}`));
       continue;
     }
+    // 사람이 확인해 고정한 상품(trial.json 의 pin: {사이트: 상품번호})이 검색 결과에 있으면 그것을 쓴다.
+    const pinId = cfg.pin?.[siteKey];
+    if (pinId) {
+      const pinned = found.items.find((it) => String(it.externalId) === String(pinId));
+      if (pinned) {
+        const i = ranked.findIndex((it) => it.externalId === pinned.externalId);
+        const p = i >= 0 ? ranked.splice(i, 1)[0] : { ...pinned, score: 0 };
+        ranked.unshift(p);
+        console.log(`  📌 고정한 상품 사용: ${p.name} | ${won(p.price)}`);
+      } else {
+        console.log(`  📌 고정한 상품(${pinId})이 이번 검색 결과에 없어 규칙대로 골랐습니다 — 확인 필요`);
+      }
+    }
     const best = ranked[0];
     if (!best.price) console.log(`    (가격 못 읽음 — 카드 글자: ${best.cardText})`);
     const entry = { url: best.url, price: best.price, externalId: best.externalId, name: best.name, image: best.image };
@@ -106,7 +119,7 @@ try {
     }
     if (ranked[1]) {
       const r2 = ranked[1];
-      entry.runnerUp = { name: r2.name, price: r2.price, url: r2.url, tie: r2.score === best.score };
+      entry.runnerUp = { name: r2.name, price: r2.price, url: r2.url, tie: !pinId && r2.score === best.score };
     }
     results[siteKey] = entry;
   }
