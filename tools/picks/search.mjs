@@ -19,7 +19,9 @@ export const SITES = {
   },
   klook: {
     name: 'KLOOK',
-    // 첫 실행에서 6초 안에 아무것도 안 그려졌다(빈 화면). 오래 기다리고, 다른 검색 주소도 시도한다.
+    // 자동 조작으로 열면 DataDome 캡차가 뜬다(사람이 열면 안 뜸, 2026-12-11).
+    // 그래서 자동 조작 없이 탭을 연 뒤 읽기만 한다 (trial-pick 의 openWithoutAutomation).
+    openWithoutAutomation: true,
     searchUrls: (q) => [`https://www.klook.com/ko/search/result/?query=${enc(q)}`, `https://www.klook.com/ko/search/?query=${enc(q)}`],
     productRe: /klook\.com\/(?:[a-z-]+\/)?activity\/(\d+)(-[^/?#]*)?/,
     normalize: (u, id, m) => `https://www.klook.com/ko/activity/${id}${m[2] || ''}/`,
@@ -162,6 +164,39 @@ export const searchSite = async (page, siteKey, keyword, { log = console.log, is
       log(`  [${site.name}] 열기 실패 ${url}: ${err.message.split('\n')[0]}`);
       continue;
     }
+    await readyPage(page, site, prepare, log);
+    const items = await readItems(page, site, siteKey);
+    for (const it of items) if (!all.some((x) => x.externalId === it.externalId)) all.push(it);
+    const relevant = items.filter(isRelevant).length;
+    if (items.length >= 3 && relevant > 0) return { searchUrl: page.url(), items: all };
+    log(`  [${site.name}] 상품 카드 ${items.length}개, 찾던 상품 ${relevant}개 (${url} → ${page.url()})`);
+    if (await reportBlocked(page, site, log)) break; // 같은 사이트의 다른 주소도 똑같이 막힌다
+    log(`    화면: ${JSON.stringify(await describeEmpty(page))}`);
+  }
+  return { searchUrl: null, items: all };
+};
+
+// 이미 검색 결과가 열려 있는 탭에서 읽기만 한다 (자동 조작 없이 연 탭용)
+export const readOpenedSearch = async (page, siteKey, { log = console.log } = {}) => {
+  const site = SITES[siteKey];
+  await readyPage(page, site, null, log, 30000); // 봇 확인 화면이 스스로 넘어갈 시간을 넉넉히
+  const items = await readItems(page, site, siteKey);
+  if (items.length === 0) {
+    log(`  [${site.name}] 상품 카드 0개 (${page.url()})`);
+    if (!(await reportBlocked(page, site, log))) log(`    화면: ${JSON.stringify(await describeEmpty(page))}`);
+  }
+  return { searchUrl: page.url(), items };
+};
+
+const reportBlocked = async (page, site, log) => {
+  const blocked = await page
+    .evaluate(() => /captcha-delivery\.com|datadome|cf-challenge|captcha/i.test(document.documentElement.outerHTML.slice(0, 5000)))
+    .catch(() => false);
+  if (blocked) log(`    🤖 ${site.name} 가 로봇 확인(캡차)을 띄웠습니다.`);
+  return blocked;
+};
+
+const readyPage = async (page, site, prepare, log, maxWaitMs = 15000) => {
     if (prepare) {
       try {
         await prepare(page);
@@ -176,13 +211,16 @@ export const searchSite = async (page, siteKey, keyword, { log = console.log, is
         ({ src, flags }) => [...document.querySelectorAll('a[href]')].filter((a) => new RegExp(src, flags).test(a.href)).length,
         { src: site.productRe.source, flags: site.productRe.flags },
       );
-    for (let waited = 0; waited < 15000 && (await countLinks().catch(() => 0)) === 0; waited += 1000) {
+    for (let waited = 0; waited < maxWaitMs && (await countLinks().catch(() => 0)) === 0; waited += 1000) {
       await page.waitForTimeout(1000);
     }
     for (let i = 0; i < 4; i++) {
       await page.mouse.wheel(0, 1500).catch(() => {});
       await page.waitForTimeout(1200);
     }
+};
+
+const readItems = async (page, site, siteKey) => {
 
     const raw = await collectCards(page, site.productRe.source, site.productRe.flags);
     const items = [];
@@ -203,20 +241,7 @@ export const searchSite = async (page, siteKey, keyword, { log = console.log, is
         cardText: c.text, // 가격을 못 읽었을 때 형식을 보려고 남긴다
       });
     }
-    for (const it of items) if (!all.some((x) => x.externalId === it.externalId)) all.push(it);
-    const relevant = items.filter(isRelevant).length;
-    if (items.length >= 3 && relevant > 0) return { searchUrl: page.url(), items: all };
-    log(`  [${site.name}] 상품 카드 ${items.length}개, 찾던 상품 ${relevant}개 (${url} → ${page.url()})`);
-    const blocked = await page
-      .evaluate(() => /captcha-delivery\.com|datadome|cf-challenge|captcha/i.test(document.documentElement.outerHTML.slice(0, 5000)))
-      .catch(() => false);
-    if (blocked) {
-      log(`    🤖 ${site.name} 가 로봇 확인(캡차)을 띄웠습니다. 맥북 전용 크롬에서 ${site.name} 검색을 한 번 직접 하고 확인을 풀어 주세요.`);
-      break; // 같은 사이트의 다른 주소도 똑같이 막힌다
-    }
-    log(`    화면: ${JSON.stringify(await describeEmpty(page))}`);
-  }
-  return { searchUrl: null, items: all };
+    return items;
 };
 
 // ── 같은 상품 고르기 ─────────────────────────────────────────────────────────────

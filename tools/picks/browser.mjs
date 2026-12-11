@@ -6,6 +6,8 @@
 // 예비: 전용 크롬이 꺼져 있으면 같은 프로필로 크롬을 직접 띄운다(창 없이).
 import os from 'node:os';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 
 export const PROFILE_DIR = process.env.PICKS_PROFILE_DIR || path.join(os.homedir(), 'tourstream-chrome-profile');
@@ -57,4 +59,25 @@ export const openPage = async () => {
     }
     throw err;
   }
+};
+
+// 자동 조작 없이 전용 크롬에 새 탭으로 주소를 연다 (맥 open 명령 = 사람이 연 것과 같은 방식).
+// 봇 차단(DataDome 등)이 페이지를 열 때 자동 조작 흔적을 보고 막는 사이트용.
+// 반드시 자동화 연결(openPage)이 없을 때 부른다.
+export const openTabWithoutAutomation = async (url) => {
+  await promisify(execFile)('open', ['-na', 'Google Chrome', '--args', `--user-data-dir=${PROFILE_DIR}`, url]);
+};
+
+// 이미 열려 있는 탭 중 주소가 맞는 것을 자동화로 붙잡는다 (읽기·닫기용)
+export const attachToTab = async (urlPart) => {
+  const browser = await chromium.connectOverCDP(CDP_URL, { timeout: 5000 });
+  const context = browser.contexts()[0];
+  const page = context.pages().find((p) => p.url().includes(urlPart));
+  return {
+    page,
+    close: async () => {
+      if (page) await page.close().catch(() => {});
+      await browser.close().catch(() => {});
+    },
+  };
 };

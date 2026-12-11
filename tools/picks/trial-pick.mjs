@@ -2,8 +2,8 @@
 // 결과는 로그와 out/pick.json (추천 로그의 item 형식) 으로 남긴다. 등록은 하지 않는다.
 // 사용법: node trial-pick.mjs [설정파일=trial.json]
 import fs from 'node:fs';
-import { openPage } from './browser.mjs';
-import { SITES, searchSite, pickBest } from './search.mjs';
+import { openPage, openTabWithoutAutomation, attachToTab } from './browser.mjs';
+import { SITES, searchSite, readOpenedSearch, pickBest } from './search.mjs';
 import { convertWaugLink } from './waug.mjs';
 import { convertTripcomLink } from './tripcom.mjs';
 import { PARTNER_INTEGRATIONS } from '../../packages/server/src/integrations/index.js';
@@ -35,6 +35,37 @@ const convert = async (page, siteKey, url) => {
 console.log(`검색어: ${cfg.keyword} / 고르기 규칙: 꼭 ${JSON.stringify(cfg.must)} · 가점 ${JSON.stringify(cfg.prefer)} · 감점 ${JSON.stringify(cfg.avoid)}`);
 console.log(`제휴 링크 변환: ${cfg.convert ? '함' : '안 함 (검색·고르기만)'}`);
 
+const isRelevant = (it) => cfg.must.every((w) => it.name.replace(/\s+/g, '').includes(w.replace(/\s+/g, '')));
+
+// 봇 차단이 센 사이트(클룩)는 자동화 연결을 맺기 전에, 사람이 연 것처럼 탭을 먼저 연다.
+// 그 탭은 나중에 읽기만 하고 닫는다.
+const preopened = new Set();
+for (const siteKey of cfg.sites) {
+  const site = SITES[siteKey];
+  if (!site.openWithoutAutomation) continue;
+  const first = site.searchUrls(cfg.keyword)[0];
+  const url = typeof first === 'string' ? first : first.url;
+  try {
+    await openTabWithoutAutomation(url);
+    preopened.add(siteKey);
+    console.log(`(${site.name}: 자동 조작 없이 검색 탭을 열었습니다 → ${url})`);
+  } catch (err) {
+    console.log(`(${site.name}: 탭 열기 실패 — ${err.message.split('\n')[0]})`);
+  }
+}
+if (preopened.size) await new Promise((r) => setTimeout(r, 12000)); // 사람처럼 천천히, 화면이 다 뜰 때까지
+
+const searchPreopened = async (siteKey) => {
+  const first = SITES[siteKey].searchUrls(cfg.keyword)[0];
+  const tab = await attachToTab(new URL(typeof first === 'string' ? first : first.url).hostname.replace(/^www\./, ''));
+  try {
+    if (!tab.page) throw new Error('미리 연 탭을 찾지 못했습니다');
+    return await readOpenedSearch(tab.page, siteKey);
+  } finally {
+    await tab.close();
+  }
+};
+
 const session = await openPage();
 const { page } = session;
 const results = {};
@@ -44,9 +75,9 @@ try {
     console.log(`\n━━ ${site.name} ━━`);
     let found;
     try {
-      found = await searchSite(page, siteKey, cfg.keyword, {
-        isRelevant: (it) => cfg.must.every((w) => it.name.replace(/\s+/g, '').includes(w.replace(/\s+/g, ''))),
-      });
+      found = preopened.has(siteKey)
+        ? await searchPreopened(siteKey)
+        : await searchSite(page, siteKey, cfg.keyword, { isRelevant });
     } catch (err) {
       console.log(`  ❌ 검색 실패: ${err.message.split('\n')[0]}`);
       continue;
