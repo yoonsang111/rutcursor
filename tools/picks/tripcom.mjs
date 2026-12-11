@@ -110,7 +110,8 @@ const findLinksOnPage = async (page) => {
   return { links, toolId: ids ? ids[0] : undefined };
 };
 
-export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutMs = 20000 } = {}) => {
+// shorten: "단축된 링크로 만들기" 체크 여부. 대표 결정(2026-12-11)으로 기본은 하지 않는다(긴 링크로도 추적 동일).
+export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutMs = 20000, shorten = false } = {}) => {
   const target = normalizeTripcomUrl(productUrl);
   await page.goto(TRIPCOM_CREATE, { waitUntil: 'domcontentloaded' });
 
@@ -166,16 +167,16 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
   if (sectionShown) {
     // 단축 링크 체크: 이름에 "단축"이 붙은 체크박스 → "단축" 글자(라벨) 순으로, 화면 전체에서 찾는다
     const named = page.getByRole('checkbox', { name: /단축/ }).first();
-    if ((await named.count()) > 0) {
+    if (shorten && (await named.count()) > 0) {
       await named.check({ force: true, timeout: 3000 }).then(() => (shortChecked = true)).catch(() => {});
     }
-    if (!shortChecked) {
+    if (shorten && !shortChecked) {
       const label = page.getByText(/단축/).last();
       if ((await label.count()) > 0) {
         await label.click({ timeout: 3000 }).then(() => (shortChecked = true)).catch(() => {});
       }
     }
-    if (!shortChecked) {
+    if (shorten && !shortChecked) {
       shortHint = await page.evaluate(() =>
         [...document.querySelectorAll('label, span, div')]
           .map((e) => e.innerText?.trim())
@@ -183,7 +184,19 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
           .slice(0, 5),
       );
     }
-    await page.waitForTimeout(2000); // 짧은 링크로 바뀔 때까지
+    // 짧은 링크로 바뀔 때까지 기다린다: 칸의 글자가 바뀌거나 최대 10초
+    if (shortChecked) {
+      const beforeText = await section.innerText().catch(() => '');
+      const until = Date.now() + 10000;
+      while (Date.now() < until) {
+        await page.waitForTimeout(500);
+        const now = await section.innerText().catch(() => '');
+        if (now !== beforeText) {
+          await page.waitForTimeout(500);
+          break;
+        }
+      }
+    }
 
     await page.evaluate(() => (window.__copied = []));
     triedCopy = true;
@@ -194,8 +207,10 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
   const copied = await page.evaluate(() => window.__copied || []);
   const found = await findLinksOnPage(page);
   const fromTraffic = traffic.flatMap((t) => extractLinks(t.body));
-  const candidates = [...copied, ...found.links, ...fromTraffic].map((x) => x.trim()).filter(isAffiliateLink);
-  affiliateUrl = candidates.find(isShortLink) || candidates[0];
+  // 복사 버튼이 실제로 복사한 주소를 1순위로 쓴다 (단축 링크는 도메인이 다를 수 있어 모양으로 거르지 않는다)
+  const copiedUrl = [...copied].reverse().map((x) => x.trim()).find((x) => /^https?:\/\/\S+$/.test(x));
+  const candidates = [...found.links, ...fromTraffic].map((x) => x.trim()).filter(isAffiliateLink);
+  affiliateUrl = copiedUrl || candidates.find(isShortLink) || candidates[0];
   toolId = found.toolId || toolIdFrom(page.url());
   page.off('response', onResponse);
   page.context().off('page', onNewPage);
@@ -213,5 +228,5 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
         `버튼 누른 뒤 서버 통신 ${traffic.length}건:\n${JSON.stringify(traffic, null, 2)}`,
     );
   }
-  return { productUrl: target, affiliateUrl, toolId, isShort: isShortLink(affiliateUrl), shortChecked, shortHint };
+  return { productUrl: target, affiliateUrl, toolId, isShort: isShortLink(affiliateUrl), shortChecked, shortHint, copied, pageLinks: candidates };
 };
