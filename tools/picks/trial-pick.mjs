@@ -61,6 +61,7 @@ try {
       continue;
     }
     const best = ranked[0];
+    if (!best.price) console.log(`    (가격 못 읽음 — 카드 글자: ${best.cardText})`);
     const entry = { url: best.url, price: best.price, externalId: best.externalId, name: best.name, image: best.image };
     if (cfg.convert) {
       try {

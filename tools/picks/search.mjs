@@ -116,7 +116,7 @@ const collectCards = (page, reSource, reFlags) =>
           '';
         const img = card.querySelector('img');
         const image = img ? img.currentSrc || img.src || img.getAttribute('data-src') || '' : '';
-        if (!out.has(href)) out.set(href, { href, name, price, image, text: text.slice(0, 200) });
+        if (!out.has(href)) out.set(href, { href, name, price, image, text: text.replace(/\s+/g, ' ').slice(0, 300) });
       }
       return [...out.values()];
     },
@@ -200,6 +200,7 @@ export const searchSite = async (page, siteKey, keyword, { log = console.log, is
         price: Number.isFinite(c.price) && c.price >= 1000 ? c.price : undefined, // 1000원 미만은 할인액 등 잡음
         image: /^https?:/.test(c.image) ? c.image : undefined,
         url: site.normalize(c.href, id, m),
+        cardText: c.text, // 가격을 못 읽었을 때 형식을 보려고 남긴다
       });
     }
     for (const it of items) if (!all.some((x) => x.externalId === it.externalId)) all.push(it);
