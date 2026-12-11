@@ -11,14 +11,16 @@ export const SITES = {
   myrealtrip: {
     name: '마이리얼트립',
     // 투어·티켓 검색. 제휴 링크는 등록 단계에서 운영 서버 API(mylink)로 만든다.
-    searchUrls: (q) => [`https://experiences.myrealtrip.com/search?keyword=${enc(q)}`, `https://www.myrealtrip.com/search?q=${enc(q)}`],
+    // experiences.../search 는 404 (2026-12-11 맥북 확인)
+    searchUrls: (q) => [`https://www.myrealtrip.com/search?q=${enc(q)}`],
     productRe: /(?:experiences\.myrealtrip\.com\/products\/(\d+))|(?:myrealtrip\.com\/offers\/(\d+))/,
     normalize: (u, id) =>
       u.includes('/offers/') ? `https://www.myrealtrip.com/offers/${id}` : `https://experiences.myrealtrip.com/products/${id}`,
   },
   klook: {
     name: 'KLOOK',
-    searchUrls: (q) => [`https://www.klook.com/ko/search/result/?query=${enc(q)}`],
+    // 첫 실행에서 6초 안에 아무것도 안 그려졌다(빈 화면). 오래 기다리고, 다른 검색 주소도 시도한다.
+    searchUrls: (q) => [`https://www.klook.com/ko/search/result/?query=${enc(q)}`, `https://www.klook.com/ko/search/?query=${enc(q)}`],
     productRe: /klook\.com\/(?:[a-z-]+\/)?activity\/(\d+)(-[^/?#]*)?/,
     normalize: (u, id, m) => `https://www.klook.com/ko/activity/${id}${m[2] || ''}/`,
   },
@@ -45,9 +47,14 @@ export const SITES = {
   },
   nol: {
     name: 'NOL',
-    // 상품 주소 모양이 확인되지 않아 넓게 잡는다 (첫 실행 로그로 좁힌다)
-    searchUrls: (q) => [`https://nol.yanolja.com/search?keyword=${enc(q)}`, `https://nol.yanolja.com/search/result?keyword=${enc(q)}`],
-    productRe: /(?:nol\.yanolja\.com|travel\.interpark\.com)\/(?:[a-z-]+\/)*(?:leisure|tna|products?|tour|ticket)\/(?:[a-z-]+\/)*([0-9a-f-]{5,})/i,
+    // 검색하면 숙소 탭이 기본이라 "해외투어티켓" 탭으로 옮긴다 (2026-12-11 맥북 확인)
+    searchUrls: (q) => [`https://nol.yanolja.com/search/result?keyword=${enc(q)}`],
+    prepare: async (page) => {
+      await page.getByText('해외투어티켓', { exact: true }).first().click({ timeout: 8000 });
+      await page.waitForTimeout(3000);
+    },
+    // 상품 주소 모양이 아직 확인되지 않아 넓게 잡는다: 숙소(/stay/)가 아닌 nol 주소 중 번호가 있는 것
+    productRe: /nol\.yanolja\.com\/(?!stay\/)(?:[a-zA-Z-]+\/)+((?:[A-Z]+-)?\d{4,}|[0-9a-f]{8}-[0-9a-f-]{20,})/,
     normalize: (u) => u.split('#')[0],
   },
 };
@@ -114,10 +121,27 @@ export const searchSite = async (page, siteKey, keyword, { log = console.log } =
       log(`  [${site.name}] 열기 실패 ${url}: ${err.message.split('\n')[0]}`);
       continue;
     }
-    // 목록이 늦게 그려지는 사이트가 많다: 조금 기다리고 한 번 내려 본다
-    await page.waitForTimeout(4000);
-    await page.mouse.wheel(0, 2500).catch(() => {});
-    await page.waitForTimeout(2000);
+    if (site.prepare) {
+      try {
+        await site.prepare(page);
+      } catch (err) {
+        log(`  [${site.name}] 준비 단계 실패: ${err.message.split('\n')[0]}`);
+      }
+    }
+    // 목록이 늦게 그려지는 사이트가 많다: 상품 링크가 나타날 때까지 최대 15초 기다리고,
+    // 스크롤하면서 늦게 붙는 카드까지 모은다.
+    const countLinks = () =>
+      page.evaluate(
+        ({ src, flags }) => [...document.querySelectorAll('a[href]')].filter((a) => new RegExp(src, flags).test(a.href)).length,
+        { src: site.productRe.source, flags: site.productRe.flags },
+      );
+    for (let waited = 0; waited < 15000 && (await countLinks().catch(() => 0)) === 0; waited += 1000) {
+      await page.waitForTimeout(1000);
+    }
+    for (let i = 0; i < 4; i++) {
+      await page.mouse.wheel(0, 1500).catch(() => {});
+      await page.waitForTimeout(1200);
+    }
 
     const raw = await collectCards(page, site.productRe.source, site.productRe.flags);
     const items = [];
@@ -164,5 +188,5 @@ export const scoreItem = (item, { must = [], prefer = [], avoid = [] }) => {
 export const pickBest = (items, rules) =>
   items
     .map((it) => ({ ...it, score: scoreItem(it, rules) }))
-    .filter((it) => it.score > -Infinity)
+    .filter((it) => it.score > 0) // 감점이 더 큰 것(다른 종류 상품)은 고르지 않는다
     .sort((a, b) => b.score - a.score || (a.price || Infinity) - (b.price || Infinity));
