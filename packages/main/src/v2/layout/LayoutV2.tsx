@@ -41,7 +41,7 @@ const LayoutV2: React.FC<LayoutV2Props> = ({ children }) => {
       style={{ fontFamily: "'Pretendard Variable', Pretendard, sans-serif" }}
     >
       <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.03)]">
-        <div className="max-w-[1200px] mx-auto px-6 h-20 flex items-center justify-between gap-8">
+        <div className="max-w-[1200px] mx-auto px-5 md:px-6 h-14 md:h-20 flex items-center justify-between gap-8">
           <Link to="/" className="flex items-center relative z-10" aria-label="TourStream 홈">
             {/* 로고는 화면 최상단이라 지연 로딩하면 잠깐 비어 보인다. eager + 높은 우선순위로 받는다. */}
             <img

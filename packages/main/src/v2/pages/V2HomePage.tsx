@@ -51,13 +51,15 @@ export default function V2HomePage() {
   const popularProducts = popularPool
     .slice()
     .sort((a, b) => b.popularityScore - a.popularityScore || b.views - a.views)
-    .slice(0, 8);
+    // PC는 한 줄 5개라 10개(2줄), 모바일 2칸에서도 빈칸이 안 남는다
+    .slice(0, 10);
 
   const recommendedProducts = items
     .filter((p) => p.isRecommended)
     .slice()
     .sort((a, b) => b.popularityScore - a.popularityScore || b.views - a.views)
-    .slice(0, 4);
+    // PC 한 줄 5개를 채우려고 5개까지 받고, PC가 아니면 아래 칸에서 5번째를 숨겨 4개만 보여 준다
+    .slice(0, 5);
 
   /*
     인기 여행지역. 원래 이 자리는 "가격 차이 TOP" 이었는데,
@@ -189,36 +191,36 @@ export default function V2HomePage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px]">
-            {[0, 1, 2, 3].map((i) => (
-              <ProductCardSkeleton key={i} />
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px] lg:gap-x-4 lg:gap-y-8">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <ProductCardSkeleton key={i} dense />
             ))}
           </div>
         ) : popularProducts.length === 0 ? (
           <div className="py-8 text-sm text-slate-400">보여 드릴 인기 상품이 없습니다.</div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px]">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px] lg:gap-x-4 lg:gap-y-8">
             {popularProducts.map((product) => (
-              <ProductCard key={product.id} product={product} countryName={countryNameById.get(product.countryId)} />
+              <ProductCard key={product.id} product={product} countryName={countryNameById.get(product.countryId)} dense />
             ))}
           </div>
         )}
       </section>
 
-      {/* 인기 여행지역 + 카테고리 — 넓은 화면에서는 좌우로 나란히 둔다 */}
+      {/* 인기 여행지역 + 카테고리 — 넓은 화면에서는 위 상품 5칸 격자에 맞춰 3칸 + 2칸으로 나란히 둔다 (타일 폭 = 상품 카드 폭) */}
       {(topRegions.length > 0 || homeCategories.length > 0) && (
         <>
           <div className="h-2.5 bg-slate-100 mt-8" />
-          <section className="px-5 md:px-6 pt-5 lg:grid lg:grid-cols-2 lg:gap-x-11 lg:items-start">
+          <section className="px-5 md:px-6 pt-5 lg:grid lg:grid-cols-5 lg:gap-x-4 lg:items-start">
             {topRegions.length > 0 && (
-            <div>
+            <div className="lg:col-span-3">
               <h2 className="text-[19px] md:text-[22px] font-bold tracking-[-0.035em] text-slate-900 mb-3.5">인기 여행지역</h2>
-              <div className="grid grid-cols-2 gap-x-2.5 gap-y-3 lg:gap-x-[18px] lg:gap-y-4">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-2.5 gap-y-3 lg:gap-x-4 lg:gap-y-4">
                 {topRegions.map((region) => (
                   <Link
                     key={region.name}
                     to={`/region/${getRegionSlug(region.name)}`}
-                    className="relative block overflow-hidden rounded-[10px] md:rounded-xl aspect-[16/10] bg-slate-100 group"
+                    className="relative block overflow-hidden rounded-[10px] md:rounded-xl aspect-[16/10] lg:aspect-[14/13] bg-slate-100 group"
                   >
                     {region.image && (
                       <img
@@ -243,11 +245,11 @@ export default function V2HomePage() {
             )}
 
             {homeCategories.length > 0 && (
-            <div className="mt-7 lg:mt-0">
+            <div className="mt-7 lg:mt-0 lg:col-span-2">
               {/* 좁은 화면에서는 두 묶음 사이를 회색 띠로 끊는다 */}
               <div className="h-2.5 bg-slate-100 -mx-5 md:-mx-6 mb-5 lg:hidden" />
               <h2 className="text-[19px] md:text-[22px] font-bold tracking-[-0.035em] text-slate-900 mb-3.5">카테고리</h2>
-              <div className="grid grid-cols-4 lg:grid-cols-2 gap-x-2.5 gap-y-4 lg:gap-x-[18px]">
+              <div className="grid grid-cols-4 lg:grid-cols-2 gap-x-2.5 gap-y-4 lg:gap-x-4">
                 {homeCategories.map((category) => (
                   <CategoryTile
                     key={category.id}
@@ -280,8 +282,8 @@ export default function V2HomePage() {
             </div>
             <div className="flex gap-2.5 md:gap-4 overflow-x-auto hide-scrollbar px-5 md:px-6 pb-1">
               {recentProducts.map((product) => (
-                <div key={product.id} className="w-[124px] md:w-[260px] flex-none">
-                  <ProductCard product={product} countryName={countryNameById.get(product.countryId)} />
+                <div key={product.id} className="w-[124px] md:w-[260px] lg:w-[218px] flex-none">
+                  <ProductCard product={product} countryName={countryNameById.get(product.countryId)} dense />
                 </div>
               ))}
             </div>
@@ -295,9 +297,9 @@ export default function V2HomePage() {
           <div className="h-2.5 bg-slate-100 mt-7" />
           <section className="px-5 md:px-6 pt-5">
             <h2 className="text-[19px] md:text-[22px] font-bold tracking-[-0.035em] text-slate-900 mb-3.5">추천 상품</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px]">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px] lg:gap-x-4 lg:gap-y-8 max-lg:[&>*:nth-child(n+5)]:hidden">
               {recommendedProducts.map((product) => (
-                <ProductCard key={product.id} product={product} countryName={countryNameById.get(product.countryId)} />
+                <ProductCard key={product.id} product={product} countryName={countryNameById.get(product.countryId)} dense />
               ))}
             </div>
           </section>
