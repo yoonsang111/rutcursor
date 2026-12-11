@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 // 러너(launchd)는 터미널과 PATH 가 달라 claude 를 못 찾을 수 있어 흔한 설치 위치를 같이 본다
-const findClaude = () => {
+export const findClaude = () => {
   if (process.env.CLAUDE_BIN) return process.env.CLAUDE_BIN;
   const home = os.homedir();
   const candidates = [
