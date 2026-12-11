@@ -1,0 +1,39 @@
+name: Pick Trial
+
+# 상품 1건 발굴 시험 (맥북 러너). tools/picks/trial.json 의 검색어로 판매처 6곳을 검색해
+# 같은 상품을 고르고, convert 가 true 면 제휴 링크까지 만든다. 등록은 하지 않는다.
+# 결과: 로그 + Artifacts(pick-trial: pick.json)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/pick-trial.yml'
+      - 'tools/picks/trial.json'
+      - 'tools/picks/search.mjs'
+      - 'tools/picks/trial-pick.mjs'
+
+jobs:
+  trial:
+    runs-on: [self-hosted, korea-mac]
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/picks
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 도구 설치
+        run: npm ci --no-audit --no-fund
+
+      - name: 상품 발굴 시험
+        run: node trial-pick.mjs trial.json
+
+      - name: 결과 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pick-trial
+          path: tools/picks/out/
+          if-no-files-found: ignore
+          retention-days: 7
