@@ -44,7 +44,9 @@ try {
     console.log(`\n━━ ${site.name} ━━`);
     let found;
     try {
-      found = await searchSite(page, siteKey, cfg.keyword);
+      found = await searchSite(page, siteKey, cfg.keyword, {
+        isRelevant: (it) => cfg.must.every((w) => it.name.replace(/\s+/g, '').includes(w.replace(/\s+/g, ''))),
+      });
     } catch (err) {
       console.log(`  ❌ 검색 실패: ${err.message.split('\n')[0]}`);
       continue;

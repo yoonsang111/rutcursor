@@ -47,11 +47,24 @@ export const SITES = {
   },
   nol: {
     name: 'NOL',
-    // 투어·티켓 검색 목록으로 바로 간다. (탭을 누르면 검색어가 빠진 추천 목록이 나왔다, 2026-12-11)
+    // 투어·티켓 목록 주소에 keyword 를 넣어도 무시되고 추천 목록(삿포로 스시 등)이 나왔다 (2026-12-11).
+    // 다른 이름의 검색어 칸을 시도하고, 안 되면 사람처럼 검색창에 입력 → 엔터 → "해외투어티켓" 탭.
     // 상품 주소: https://tour.yanolja.com/tna/products/<uuid>
     searchUrls: (q) => [
-      `https://nol.yanolja.com/discovery/list/search/PRODUCT_CATEGORY_GLOBAL_TNA?keyword=${enc(q)}&q=result`,
-      `https://nol.yanolja.com/discovery/list/search/PRODUCT_CATEGORY_GLOBAL_TNA?keyword=${enc(q)}`,
+      `https://nol.yanolja.com/discovery/list/search/PRODUCT_CATEGORY_GLOBAL_TNA?query=${enc(q)}`,
+      `https://nol.yanolja.com/discovery/list/search/PRODUCT_CATEGORY_GLOBAL_TNA?searchKeyword=${enc(q)}`,
+      {
+        url: `https://nol.yanolja.com/discovery/s/search?keyword=${enc(q)}`,
+        prepare: async (page) => {
+          const box = page.locator('input[type="search"], input[type="text"]').first();
+          await box.click({ timeout: 5000 });
+          await box.fill(q);
+          await box.press('Enter');
+          await page.waitForTimeout(4000);
+          await page.getByText('해외투어티켓', { exact: true }).first().click({ timeout: 8000 });
+          await page.waitForTimeout(3000);
+        },
+      },
     ],
     productRe: /tour\.yanolja\.com\/tna\/products\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/,
     normalize: (u, id) => `https://tour.yanolja.com/tna/products/${id}`,
@@ -68,14 +81,21 @@ const collectCards = (page, reSource, reFlags) =>
       for (const a of document.querySelectorAll('a[href]')) {
         const href = a.href;
         if (!re.test(href)) continue;
-        // 가격이 보이는 가장 작은 조상까지 올라간다 (너무 크면 멈춤)
+        // 카드 = 이 상품 링크만 품은 가장 큰 덩어리. 다른 상품 링크가 섞이기 직전까지 올라간다.
+        const idOf = (h) => {
+          const m = h.match(re);
+          return m ? m[1] || m[2] || h : null;
+        };
+        const myId = idOf(href);
         let card = a;
-        for (let i = 0; i < 8 && card.parentElement; i++) {
-          if (priceRe.test(card.innerText || '') && (card.innerText || '').length < 600) break;
-          card = card.parentElement;
+        for (let i = 0; i < 12 && card.parentElement && card.parentElement !== document.body; i++) {
+          const p = card.parentElement;
+          const ids = new Set([...p.querySelectorAll('a[href]')].map((x) => idOf(x.href)).filter(Boolean));
+          if (ids.size > 1 || (ids.size === 1 && !ids.has(myId))) break;
+          card = p;
         }
         const text = (card.innerText || a.innerText || '').trim();
-        if (text.length > 800) continue; // 카드를 못 찾고 목록 전체까지 올라간 경우
+        if (text.length > 1500) continue; // 카드를 못 찾고 목록 전체까지 올라간 경우
         const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
         // 가격: 줄을 합쳐(“최저 / 68,163 / 원”처럼 쪼개진 것 대비) 원화 금액을 모두 모은 뒤 가장 낮은 값(할인가).
         // “2,490원 절약”, “할인”, “적립” 같은 금액은 뺀다.
@@ -127,19 +147,22 @@ const describeEmpty = (page) =>
     };
   });
 
-export const searchSite = async (page, siteKey, keyword, { log = console.log } = {}) => {
+// isRelevant: 찾던 상품인지 (예: 이름에 '바나힐'). 관련 상품이 하나도 없으면 다음 검색 방법을 시도한다.
+export const searchSite = async (page, siteKey, keyword, { log = console.log, isRelevant = () => true } = {}) => {
   const site = SITES[siteKey];
   const all = [];
-  for (const url of site.searchUrls(keyword)) {
+  for (const entry of site.searchUrls(keyword)) {
+    const url = typeof entry === 'string' ? entry : entry.url;
+    const prepare = typeof entry === 'string' ? site.prepare : entry.prepare || site.prepare;
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     } catch (err) {
       log(`  [${site.name}] 열기 실패 ${url}: ${err.message.split('\n')[0]}`);
       continue;
     }
-    if (site.prepare) {
+    if (prepare) {
       try {
-        await site.prepare(page);
+        await prepare(page);
       } catch (err) {
         log(`  [${site.name}] 준비 단계 실패: ${err.message.split('\n')[0]}`);
       }
@@ -178,8 +201,16 @@ export const searchSite = async (page, siteKey, keyword, { log = console.log } =
       });
     }
     for (const it of items) if (!all.some((x) => x.externalId === it.externalId)) all.push(it);
-    if (items.length >= 3) return { searchUrl: page.url(), items: all };
-    log(`  [${site.name}] 상품 카드 ${items.length}개 (${url})`);
+    const relevant = items.filter(isRelevant).length;
+    if (items.length >= 3 && relevant > 0) return { searchUrl: page.url(), items: all };
+    log(`  [${site.name}] 상품 카드 ${items.length}개, 찾던 상품 ${relevant}개 (${url} → ${page.url()})`);
+    const blocked = await page
+      .evaluate(() => /captcha-delivery\.com|datadome|cf-challenge|captcha/i.test(document.documentElement.outerHTML.slice(0, 5000)))
+      .catch(() => false);
+    if (blocked) {
+      log(`    🤖 ${site.name} 가 로봇 확인(캡차)을 띄웠습니다. 맥북 전용 크롬에서 ${site.name} 검색을 한 번 직접 하고 확인을 풀어 주세요.`);
+      break; // 같은 사이트의 다른 주소도 똑같이 막힌다
+    }
     log(`    화면: ${JSON.stringify(await describeEmpty(page))}`);
   }
   return { searchUrl: null, items: all };
