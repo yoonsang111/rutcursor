@@ -5,6 +5,9 @@
 
 ## 상품 추가하기
 
+- **Claude 에게 말하기**: Claude 가 요청 내용을 만들어 Pick Products 를 실행 화면 입력(request_name, request_json)으로 바로 실행한다. 요청 파일은 결과와 함께 main 에 저장된다.
+- **직접 올리기**:
+
 1. `tools/picks/requests/<영문-이름>.json` 파일을 main 에 만든다 (GitHub 화면: Add file → Create new file).
 2. 자동으로 **Pick Products** 가 돈다 (10분 안팎): 검색 → 같은 상품 고르기 → 제휴 링크 변환 → 상세 페이지 읽고 설명·태그 쓰기 → `docs/picks/<이름>.json` 을 main 에 올림 → **Register Daily Picks** 로 임시저장 등록.
 3. 관리자에서 검수 후 공개.

@@ -9,6 +9,15 @@ name: Pick Products
 
 on:
   workflow_dispatch:
+    inputs:
+      request_name:
+        description: '요청 이름 (영문, 예: singapore-gardens). 비우면 requests 폴더의 파일만 발굴'
+        required: false
+        default: ''
+      request_json:
+        description: '요청 내용 (requests/README.md 형식의 JSON). 결과와 함께 requests/<이름>.json 으로 main 에 저장'
+        required: false
+        default: ''
   push:
     branches: [main] # 실제 발굴은 main 에 합쳐진 요청만
     paths:
@@ -40,6 +49,16 @@ jobs:
         working-directory: tools/picks
         run: npm ci --no-audit --no-fund
 
+      - name: 실행 화면에서 받은 요청을 파일로
+        if: inputs.request_name != ''
+        working-directory: tools/picks
+        env:
+          REQ_NAME: ${{ inputs.request_name }}
+          REQ_JSON: ${{ inputs.request_json }}
+        run: |
+          echo "$REQ_NAME" | grep -Eq '^[a-z0-9][a-z0-9-]{1,60}$' || { echo "요청 이름은 영문 소문자·숫자·- 만"; exit 1; }
+          node -e 'const r=JSON.parse(process.env.REQ_JSON); if(!r.keyword||!r.name||!Array.isArray(r.sites)) throw new Error("keyword·name·sites 가 필요합니다"); require("fs").writeFileSync(`requests/${process.env.REQ_NAME}.json`, JSON.stringify(r,null,2)+"\n")'
+
       - name: 발굴
         working-directory: tools/picks
         run: node run-requests.mjs
@@ -52,7 +71,7 @@ jobs:
           made="$(cat tools/picks/out/made.txt 2>/dev/null || true)"
           if [ -z "$made" ]; then echo "새 결과 없음"; exit 0; fi
           tmp="$(mktemp -d)"
-          for n in $made; do cp "docs/picks/$n.json" "$tmp/"; done
+          for n in $made; do cp "docs/picks/$n.json" "$tmp/"; cp "tools/picks/requests/$n.json" "$tmp/req-$n.json"; done
           git config user.name "tourstream-picks"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           msg="발굴 결과: $(echo $made | tr '\n' ' ')"
@@ -60,8 +79,9 @@ jobs:
           for attempt in 1 2 3; do
             git fetch --no-tags origin main
             git checkout -B picks-result FETCH_HEAD
-            mkdir -p docs/picks && cp "$tmp"/*.json docs/picks/
-            git add docs/picks
+            mkdir -p docs/picks tools/picks/requests
+            for n in $made; do cp "$tmp/$n.json" docs/picks/; cp "$tmp/req-$n.json" "tools/picks/requests/$n.json"; done
+            git add docs/picks tools/picks/requests
             git diff --cached --quiet && { echo "main 에 이미 같은 결과가 있습니다"; exit 0; }
             git commit -q -m "$msg"
             if git push origin HEAD:main; then pushed=1; break; fi
