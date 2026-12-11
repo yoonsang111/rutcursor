@@ -119,7 +119,7 @@ try {
           console.log(`  🔗 ${i ? '2등 ' : ''}제휴 링크: ${c.url}${c.note ? ` (${c.note})` : ''}`);
         } catch (err) {
           entry.convertError = err.message.split('\n')[0];
-          console.log(`  ❌ ${i ? '2등 ' : ''}변환 실패: ${entry.convertError}`);
+          console.log(`  ❌ ${i ? '2등 ' : ''}변환 실패: ${err.message}`); // 자세한 원인(화면·서버 응답)까지 다 남긴다
         }
       }
       entries.push(entry);
