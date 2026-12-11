@@ -1,0 +1,89 @@
+name: Pick Products
+
+# 맥북 러너에서 실제 상품 발굴.
+# tools/picks/requests/<이름>.json 을 올리면, 아직 결과가 없는 요청을 발굴하고
+# (판매처 6곳 검색 → 같은 상품 고르기 → 제휴 링크 변환) 결과를 docs/picks/<이름>.json 으로 만든다.
+# 결과 파일은 main 기준의 새 브랜치(picks/...)에 올리고 main 으로 합치기 요청(PR)을 연다.
+# 대표가 PR 을 합치면 Register Daily Picks 가 운영에 임시저장(비공개) 상품으로 등록한다.
+# 실행할 때마다 와그 제휴 링크·트립닷컴 Ad ID 가 생긴다.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main] # 실제 발굴은 main 에 합쳐진 요청만
+    paths:
+      - 'tools/picks/requests/**'
+      - '.github/workflows/pick-products.yml'
+
+concurrency:
+  group: pick-products
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pick:
+    runs-on: [self-hosted, korea-mac]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 이미 main 에 있는 결과 가져오기 (같은 요청을 두 번 발굴하지 않게)
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          git checkout FETCH_HEAD -- docs/picks 2>/dev/null || true
+
+      - name: 도구 설치
+        working-directory: tools/picks
+        run: npm ci --no-audit --no-fund
+
+      - name: 발굴
+        working-directory: tools/picks
+        run: node run-requests.mjs
+
+      - name: 결과를 main 합치기 요청으로 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          made="$(cat tools/picks/out/made.txt 2>/dev/null || true)"
+          if [ -z "$made" ]; then echo "새 결과 없음"; exit 0; fi
+          branch="picks/$(date +%Y%m%d-%H%M%S)"
+          mkdir -p /tmp/picks-$$ && for n in $made; do cp "docs/picks/$n.json" /tmp/picks-$$/; done
+          git checkout -B "$branch" FETCH_HEAD
+          mkdir -p docs/picks && cp /tmp/picks-$$/*.json docs/picks/
+          git add docs/picks
+          git -c user.name="tourstream-picks" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "발굴 결과: $(echo $made | tr '\n' ' ')"
+          git push origin "$branch"
+          MADE="$made" BRANCH="$branch" node --input-type=module <<'JS'
+          const names = process.env.MADE.split(/\s+/).filter(Boolean);
+          const body = [
+            '맥북 발굴 결과입니다. 합치면 운영에 **임시저장(비공개)** 상품으로 등록됩니다.',
+            '관리자에서 판매처별 링크·상품명을 검수하고(같은 판매처 후보가 둘이면 하나 삭제) 공개하세요.',
+            '',
+            ...names.map((n) => `- docs/picks/${n}.json`),
+          ].join('\n');
+          const res = await fetch(`https://api.github.com/repos/${process.env.REPO}/pulls`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json' },
+            body: JSON.stringify({ title: `발굴 결과: ${names.join(', ')}`, head: process.env.BRANCH, base: 'main', body }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 201) console.log(`✅ 합치기 요청: ${data.html_url}`);
+          else {
+            console.log(`⚠️ 합치기 요청을 자동으로 만들지 못했습니다 (${res.status} ${data.message || ''}). 아래 주소에서 직접 만들어 주세요:`);
+            console.log(`https://github.com/${process.env.REPO}/compare/main...${process.env.BRANCH}?expand=1`);
+          }
+          JS
+
+      - name: 로그용 결과 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pick-products
+          path: tools/picks/out/
+          if-no-files-found: ignore
+          retention-days: 7

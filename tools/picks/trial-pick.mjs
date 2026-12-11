@@ -9,6 +9,9 @@ import { convertTripcomLink } from './tripcom.mjs';
 import { PARTNER_INTEGRATIONS } from '../../packages/server/src/integrations/index.js';
 
 const cfg = JSON.parse(fs.readFileSync(process.argv[2] || 'trial.json', 'utf8'));
+// 실제 발굴(run-requests)은 변환을 항상 켠다
+if (process.env.PICK_CONVERT === '1') cfg.convert = true;
+const OUT_FILE = process.env.PICK_OUT || 'out/pick.json';
 const won = (n) => (Number.isFinite(n) ? `${n.toLocaleString('ko-KR')}원` : '가격 못 읽음');
 fs.mkdirSync('out', { recursive: true });
 
@@ -158,19 +161,23 @@ const item = {
   images: Object.values(results).map((r) => r.image).filter(Boolean).slice(0, 5),
   links: Object.fromEntries(
     Object.entries(results).map(([k, r]) => {
-      const links = r.candidates.map((c) => ({
+      // 변환이 필요한 곳(와그·트립닷컴)에서 변환이 실패한 링크는 제휴 링크가 아니므로 등록하지 않는다
+      const usable = r.candidates.filter((c) => !c.convertError);
+      if (usable.length === 0) return [k, null];
+      const links = usable.map((c) => ({
         url: c.affiliateUrl || c.url,
         productUrl: c.url,
         ...(c.price ? { price: c.price, priceDisplay: `${c.price.toLocaleString('ko-KR')}원~` } : {}),
-        externalId: c.externalId,
+        // 연동번호(externalId)는 가격 자동 갱신 API가 있는 마이리얼트립만 넘긴다. 나머지는 상품 번호만 기록.
+        ...(k === 'myrealtrip' ? { externalId: c.externalId } : { siteProductId: c.externalId }),
         matchedName: c.name,
       }));
       // 후보가 둘이면 배열로 넘긴다 (등록 스크립트가 같은 판매처 링크 2개로 등록)
       return [k, links.length > 1 ? links : links[0]];
-    }),
+    }).filter(([, v]) => v),
   ),
 };
-fs.writeFileSync('out/pick.json', JSON.stringify(item, null, 2));
+fs.writeFileSync(OUT_FILE, JSON.stringify(item, null, 2));
 
 console.log('\n━━ 요약 ━━');
 for (const k of cfg.sites) {
