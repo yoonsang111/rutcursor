@@ -80,7 +80,7 @@ const collectCards = (page, reSource, reFlags) =>
   page.evaluate(
     ({ reSource, reFlags }) => {
       const re = new RegExp(reSource, reFlags);
-      const priceRe = /(?:₩|KRW)\s?([\d,]{3,})|([\d,]{3,})\s?원/;
+      const priceRe = /(?:₩|KRW|원)\s?[\d,]{3,}|[\d,]{3,}\s?원/;
       const out = new Map();
       for (const a of document.querySelectorAll('a[href]')) {
         const href = a.href;
@@ -104,16 +104,24 @@ const collectCards = (page, reSource, reFlags) =>
         // 가격: 줄을 합쳐(“최저 / 68,163 / 원”처럼 쪼개진 것 대비) 원화 금액을 모두 모은 뒤 가장 낮은 값(할인가).
         // “2,490원 절약”, “할인”, “적립” 같은 금액은 뺀다.
         const joined = lines.join(' ');
-        const amountRe = /(?:₩|KRW)\s?([\d,]{3,})|([\d,]{3,})\s?원(?!\s?(?:절약|할인|적립|쿠폰|off))/g;
+        // KKday 는 “원 4,527 부터”처럼 '원'이 숫자 앞에 온다.
+        const amountRe = /(?:₩|KRW|원)\s?([\d,]{3,})(?!\s?원)|([\d,]{3,})\s?원(?!\s?(?:절약|할인|적립|쿠폰|off))/g;
         const amounts = [...joined.matchAll(amountRe)]
+          .filter((m) => !(m[1] && /^\s?(?:절약|할인|적립|쿠폰|off)/.test(joined.slice(m.index + m[0].length))))
           .map((m) => Number((m[1] || m[2]).replace(/,/g, '')))
           .filter((n) => Number.isFinite(n) && n >= 1000);
         const price = amounts.length ? Math.min(...amounts) : undefined;
         // 이름: 가격·평점·짧은 꼬리표를 뺀 줄 중 가장 긴 것
+        // 평점·예약 수 줄(“★ 4.6 (36.9K) • 2M+ 명의 선택”)은 이름이 아니다.
+        const isMeta = (l) => /^[★☆]|명의 선택|^\d(?:\.\d)?\s*\(/.test(l);
+        const heading = [...card.querySelectorAll('h1,h2,h3,h4,h5,[class*="title" i]')]
+          .map((h) => (h.innerText || '').trim().split('\n')[0].trim())
+          .find((t) => t.length >= 6 && !priceRe.test(t) && !isMeta(t));
         const name =
           (a.getAttribute('title') || '').trim() ||
+          heading ||
           lines
-            .filter((l) => !priceRe.test(l) && l.length >= 6 && !/^[\d.,()★☆\s+%]+$/.test(l))
+            .filter((l) => !priceRe.test(l) && l.length >= 6 && !/^[\d.,()★☆\s+%]+$/.test(l) && !isMeta(l))
             .sort((x, y) => y.length - x.length)[0] ||
           '';
         const img = card.querySelector('img');
