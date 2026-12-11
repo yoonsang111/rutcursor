@@ -3,6 +3,7 @@ name: Waug Link Test
 # 맥북 러너에서, 로그인해 둔 전용 크롬으로 와그 상품 주소 1개를 제휴 링크로 바꿔 보는 시험.
 # 맥북에서 tools/picks/open-login-browser.sh 로 연 전용 크롬(로그인된 상태)을 켜 둔 채 실행한다.
 
+# 시험용: Actions 화면에서 Run workflow 로만 실행 (main 에 합칠 때 저절로 돌지 않게)
 on:
   workflow_dispatch:
     inputs:
@@ -10,12 +11,6 @@ on:
         description: '와그 상품 주소'
         required: true
         default: 'https://www.waug.com/ko/activities/109041'
-  push:
-    paths:
-      - '.github/workflows/waug-link-test.yml'
-      - 'tools/picks/waug.mjs'
-      - 'tools/picks/test-waug.mjs'
-      - 'tools/picks/browser.mjs'
 
 jobs:
   convert:
