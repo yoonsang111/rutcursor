@@ -6,7 +6,7 @@
   "category": "투어/액티비티",
   "must": ["바나힐"],
   "prefer": ["입장권", "티켓", "케이블카", "탑승권"],
-  "avoid": ["투어", "전세", "차량", "야간", "픽업", "가이드", "셔틀"],
+  "avoid": ["투어", "전세", "차량", "야간", "픽업", "가이드", "셔틀", "패스"],
   "sites": ["myrealtrip", "klook", "kkday", "waug", "tripcom", "nol"],
   "convert": false
 }
