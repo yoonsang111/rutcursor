@@ -47,15 +47,14 @@ export const SITES = {
   },
   nol: {
     name: 'NOL',
-    // 검색하면 숙소 탭이 기본이라 "해외투어티켓" 탭으로 옮긴다 (2026-12-11 맥북 확인)
-    searchUrls: (q) => [`https://nol.yanolja.com/search/result?keyword=${enc(q)}`],
-    prepare: async (page) => {
-      await page.getByText('해외투어티켓', { exact: true }).first().click({ timeout: 8000 });
-      await page.waitForTimeout(3000);
-    },
-    // 상품 주소 모양이 아직 확인되지 않아 넓게 잡는다: 숙소(/stay/)가 아닌 nol 주소 중 번호가 있는 것
-    productRe: /nol\.yanolja\.com\/(?!stay\/)(?:[a-zA-Z-]+\/)+((?:[A-Z]+-)?\d{4,}|[0-9a-f]{8}-[0-9a-f-]{20,})/,
-    normalize: (u) => u.split('#')[0],
+    // 투어·티켓 검색 목록으로 바로 간다. (탭을 누르면 검색어가 빠진 추천 목록이 나왔다, 2026-12-11)
+    // 상품 주소: https://tour.yanolja.com/tna/products/<uuid>
+    searchUrls: (q) => [
+      `https://nol.yanolja.com/discovery/list/search/PRODUCT_CATEGORY_GLOBAL_TNA?keyword=${enc(q)}&q=result`,
+      `https://nol.yanolja.com/discovery/list/search/PRODUCT_CATEGORY_GLOBAL_TNA?keyword=${enc(q)}`,
+    ],
+    productRe: /tour\.yanolja\.com\/tna\/products\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/,
+    normalize: (u, id) => `https://tour.yanolja.com/tna/products/${id}`,
   },
 };
 
@@ -102,18 +101,35 @@ const collectCards = (page, reSource, reFlags) =>
     { reSource, reFlags },
   );
 
-// 결과가 없을 때 원인을 보려고 남기는 정보
+// 결과가 없거나 적을 때 원인을 보려고 남기는 정보
 const describeEmpty = (page) =>
-  page.evaluate(() => ({
-    title: document.title,
-    url: location.href,
-    anchors: document.querySelectorAll('a[href]').length,
-    sampleHrefs: [...new Set([...document.querySelectorAll('a[href]')].map((a) => a.href).filter((h) => /\d{4,}|[0-9a-f]{8}-/.test(h)))].slice(0, 12),
-    bodyStart: document.body.innerText.slice(0, 300).replace(/\s+/g, ' '),
-  }));
+  page.evaluate(() => {
+    const html = document.documentElement.outerHTML;
+    // 상품 번호처럼 보이는 속성 (카드가 <a> 가 아니라 클릭으로 이동하는 경우 대비)
+    const prodAttrs = new Set();
+    for (const el of document.querySelectorAll('*')) {
+      for (const at of el.attributes) {
+        if (/prod|item|gid|activity/i.test(at.name) && /\d{3,}/.test(at.value)) prodAttrs.add(`${at.name}=${at.value.slice(0, 40)}`);
+        if (prodAttrs.size >= 8) break;
+      }
+      if (prodAttrs.size >= 8) break;
+    }
+    return {
+      title: document.title,
+      url: location.href,
+      anchors: document.querySelectorAll('a[href]').length,
+      iframes: [...document.querySelectorAll('iframe')].map((f) => f.src.slice(0, 80)).slice(0, 3),
+      sampleHrefs: [...new Set([...document.querySelectorAll('a[href]')].map((a) => a.href).filter((h) => /\d{4,}|[0-9a-f]{8}-/.test(h)))].slice(0, 8),
+      prodAttrs: [...prodAttrs],
+      bodyStart: document.body ? document.body.innerText.slice(0, 300).replace(/\s+/g, ' ') : '',
+      htmlLength: html.length,
+      htmlStart: html.replace(/\s+/g, ' ').slice(0, 400),
+    };
+  });
 
 export const searchSite = async (page, siteKey, keyword, { log = console.log } = {}) => {
   const site = SITES[siteKey];
+  const all = [];
   for (const url of site.searchUrls(keyword)) {
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -161,11 +177,12 @@ export const searchSite = async (page, siteKey, keyword, { log = console.log } =
         url: site.normalize(c.href, id, m),
       });
     }
-    if (items.length > 0) return { searchUrl: page.url(), items };
-    log(`  [${site.name}] 상품 카드 0개 (${url})`);
+    for (const it of items) if (!all.some((x) => x.externalId === it.externalId)) all.push(it);
+    if (items.length >= 3) return { searchUrl: page.url(), items: all };
+    log(`  [${site.name}] 상품 카드 ${items.length}개 (${url})`);
     log(`    화면: ${JSON.stringify(await describeEmpty(page))}`);
   }
-  return { searchUrl: null, items: [] };
+  return { searchUrl: null, items: all };
 };
 
 // ── 같은 상품 고르기 ─────────────────────────────────────────────────────────────
