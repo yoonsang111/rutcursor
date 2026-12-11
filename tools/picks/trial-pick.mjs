@@ -2,7 +2,7 @@
 // 결과는 로그와 out/pick.json (추천 로그의 item 형식) 으로 남긴다. 등록은 하지 않는다.
 // 사용법: node trial-pick.mjs [설정파일=trial.json]
 import fs from 'node:fs';
-import { openPage, openTabWithoutAutomation, attachToTab } from './browser.mjs';
+import { openPage, openTabWithoutAutomation } from './browser.mjs';
 import { SITES, searchSite, readOpenedSearch, pickBest } from './search.mjs';
 import { convertWaugLink } from './waug.mjs';
 import { convertTripcomLink } from './tripcom.mjs';
@@ -66,14 +66,18 @@ for (const siteKey of cfg.sites) {
 }
 if (preopened.size) await new Promise((r) => setTimeout(r, 12000)); // 사람처럼 천천히, 화면이 다 뜰 때까지
 
-const searchPreopened = async (siteKey) => {
+// 미리 연 탭은 이미 맺은 자동화 연결(session)에서 찾는다. 두 번째 연결을 새로 맺으면 크롬이 늦게 답해
+// 시간 초과가 났다 (2026-12-11 #16 클룩).
+const searchPreopened = async (siteKey, page) => {
   const first = SITES[siteKey].searchUrls(cfg.keyword)[0];
-  const tab = await attachToTab(new URL(typeof first === 'string' ? first : first.url).hostname.replace(/^www\./, ''));
+  const host = new URL(typeof first === 'string' ? first : first.url).hostname.replace(/^www\./, '');
+  const tabs = page.context().pages().filter((p) => p !== page && p.url().includes(host));
+  const tab = tabs.at(-1); // 가장 최근에 연 탭
+  if (!tab) throw new Error(`미리 연 ${host} 탭을 찾지 못했습니다`);
   try {
-    if (!tab.page) throw new Error('미리 연 탭을 찾지 못했습니다');
-    return await readOpenedSearch(tab.page, siteKey);
+    return await readOpenedSearch(tab, siteKey);
   } finally {
-    await tab.close();
+    for (const t of tabs) await t.close().catch(() => {}); // 예전 실행에서 남은 탭까지 정리
   }
 };
 
@@ -87,7 +91,7 @@ try {
     let found;
     try {
       found = preopened.has(siteKey)
-        ? await searchPreopened(siteKey)
+        ? await searchPreopened(siteKey, page)
         : await searchSite(page, siteKey, cfg.keyword, { isRelevant });
     } catch (err) {
       console.log(`  ❌ 검색 실패: ${err.message.split('\n')[0]}`);
