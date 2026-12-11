@@ -35,7 +35,7 @@ jobs:
 
       - name: 트립닷컴 링크 변환
         env:
-          TRIP_URL: ${{ inputs.url || 'https://kr.trip.com/travel-guide/attraction/rome/colosseum-100366' }}
+          TRIP_URL: ${{ inputs.url || 'https://kr.trip.com/things-to-do/detail/100018304/?curr=KRW&locale=ko-KR' }}
           TRIP_SUB1: ${{ inputs.sub1 || '' }}
         run: node test-tripcom.mjs "$TRIP_URL" "$TRIP_SUB1"
 
