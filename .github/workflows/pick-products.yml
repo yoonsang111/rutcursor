@@ -3,8 +3,8 @@ name: Pick Products
 # 맥북 러너에서 실제 상품 발굴.
 # tools/picks/requests/<이름>.json 을 올리면, 아직 결과가 없는 요청을 발굴하고
 # (판매처 6곳 검색 → 같은 상품 고르기 → 제휴 링크 변환) 결과를 docs/picks/<이름>.json 으로 만든다.
-# 결과 파일은 main 기준의 새 브랜치(picks/...)에 올리고 main 으로 합치기 요청(PR)을 연다.
-# 대표가 PR 을 합치면 Register Daily Picks 가 운영에 임시저장(비공개) 상품으로 등록한다.
+# 결과 파일을 main 에 바로 올리고 Register Daily Picks 를 실행해 운영에 임시저장(비공개) 상품으로 등록한다.
+# 검수·공개는 대표가 관리자에서 한다. (main 에 바로 올리지 못하면 합치기 요청(PR)을 연다)
 # 실행할 때마다 와그 제휴 링크·트립닷컴 Ad ID 가 생긴다.
 
 on:
@@ -22,6 +22,7 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  actions: write # Register Daily Picks 실행
 
 jobs:
   pick:
@@ -43,26 +44,47 @@ jobs:
         working-directory: tools/picks
         run: node run-requests.mjs
 
-      - name: 결과를 main 합치기 요청으로 올리기
+      - name: 결과를 main 에 올리고 등록 실행
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           made="$(cat tools/picks/out/made.txt 2>/dev/null || true)"
           if [ -z "$made" ]; then echo "새 결과 없음"; exit 0; fi
+          tmp="$(mktemp -d)"
+          for n in $made; do cp "docs/picks/$n.json" "$tmp/"; done
+          git config user.name "tourstream-picks"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          msg="발굴 결과: $(echo $made | tr '\n' ' ')"
+          pushed=""
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin main
+            git checkout -B picks-result FETCH_HEAD
+            mkdir -p docs/picks && cp "$tmp"/*.json docs/picks/
+            git add docs/picks
+            git diff --cached --quiet && { echo "main 에 이미 같은 결과가 있습니다"; exit 0; }
+            git commit -q -m "$msg"
+            if git push origin HEAD:main; then pushed=1; break; fi
+            sleep 5
+          done
+          if [ -n "$pushed" ]; then
+            # GITHUB_TOKEN 으로 올린 커밋은 다른 워크플로우를 깨우지 않아 등록을 직접 실행한다
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/actions/workflows/register-daily-picks.yml/dispatches" \
+              -d '{"ref":"main"}')
+            if [ "$code" = "204" ]; then echo "✅ main 에 올리고 등록을 실행했습니다 (Actions → Register Daily Picks)"
+            else echo "⚠️ main 에는 올렸지만 등록 실행 실패 ($code). Actions → Register Daily Picks → Run workflow 를 눌러 주세요"; fi
+            exit 0
+          fi
+          # main 에 바로 못 올리면(보호 규칙 등) 합치기 요청을 연다
           branch="picks/$(date +%Y%m%d-%H%M%S)"
-          mkdir -p /tmp/picks-$$ && for n in $made; do cp "docs/picks/$n.json" /tmp/picks-$$/; done
-          git checkout -B "$branch" FETCH_HEAD
-          mkdir -p docs/picks && cp /tmp/picks-$$/*.json docs/picks/
-          git add docs/picks
-          git -c user.name="tourstream-picks" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "발굴 결과: $(echo $made | tr '\n' ' ')"
-          git push origin "$branch"
+          git push origin "HEAD:refs/heads/$branch"
           MADE="$made" BRANCH="$branch" node --input-type=module <<'JS'
           const names = process.env.MADE.split(/\s+/).filter(Boolean);
           const body = [
-            '맥북 발굴 결과입니다. 합치면 운영에 **임시저장(비공개)** 상품으로 등록됩니다.',
-            '관리자에서 판매처별 링크·상품명을 검수하고(같은 판매처 후보가 둘이면 하나 삭제) 공개하세요.',
+            '맥북 발굴 결과입니다. main 에 바로 올리지 못해 합치기 요청으로 올립니다.',
+            '합치면 운영에 **임시저장(비공개)** 상품으로 등록됩니다. 관리자에서 검수 후 공개하세요.',
             '',
             ...names.map((n) => `- docs/picks/${n}.json`),
           ].join('\n');
@@ -72,11 +94,8 @@ jobs:
             body: JSON.stringify({ title: `발굴 결과: ${names.join(', ')}`, head: process.env.BRANCH, base: 'main', body }),
           });
           const data = await res.json().catch(() => ({}));
-          if (res.status === 201) console.log(`✅ 합치기 요청: ${data.html_url}`);
-          else {
-            console.log(`⚠️ 합치기 요청을 자동으로 만들지 못했습니다 (${res.status} ${data.message || ''}). 아래 주소에서 직접 만들어 주세요:`);
-            console.log(`https://github.com/${process.env.REPO}/compare/main...${process.env.BRANCH}?expand=1`);
-          }
+          if (res.status === 201) console.log(`⚠️ main 에 바로 못 올려 합치기 요청을 열었습니다: ${data.html_url}`);
+          else console.log(`⚠️ 합치기 요청도 실패 (${res.status} ${data.message || ''}): https://github.com/${process.env.REPO}/compare/main...${process.env.BRANCH}?expand=1`);
           JS
 
       - name: 로그용 결과 올리기

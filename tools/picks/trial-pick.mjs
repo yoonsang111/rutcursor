@@ -158,6 +158,8 @@ const item = {
   name: cfg.name,
   destination: cfg.destination,
   category: cfg.category,
+  ...(cfg.description ? { description: cfg.description } : {}),
+  ...(Array.isArray(cfg.tags) ? { tags: cfg.tags } : {}),
   images: Object.values(results).map((r) => r.image).filter(Boolean).slice(0, 5),
   links: Object.fromEntries(
     Object.entries(results).map(([k, r]) => {
