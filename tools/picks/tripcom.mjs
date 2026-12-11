@@ -151,20 +151,37 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
   // 거기서 "단축된 링크로 만들기"를 체크한 뒤 복사 버튼을 눌러, 복사되는 짧은 링크를 쓴다.
   // 복사로 못 얻으면 칸에 적힌 링크·서버 응답 속 링크를 쓴다 (짧은 링크 우선).
   await captureCopies(page);
-  const section = page.locator('div, section').filter({ hasText: /새로운\s*제휴\s*링크/ }).last();
+  // "새로운 제휴링크" 제목과 복사 버튼을 함께 품은 칸 (제목만 있는 작은 칸을 잡지 않게)
+  const section = page
+    .locator('div, section')
+    .filter({ hasText: /새로운\s*제휴\s*링크/ })
+    .filter({ has: page.getByText(/복사/) })
+    .last();
   let affiliateUrl;
   let toolId;
   let triedCopy = false;
   let shortChecked = false;
+  let shortHint = [];
   const sectionShown = await section.waitFor({ state: 'visible', timeout: timeoutMs }).then(() => true).catch(() => false);
   if (sectionShown) {
-    // 단축 링크 체크 (체크박스 또는 "단축" 글자)
-    const cb = section.getByRole('checkbox').first();
-    if ((await cb.count()) > 0) {
-      await cb.check({ force: true, timeout: 3000 }).then(() => (shortChecked = true)).catch(() => {});
+    // 단축 링크 체크: 이름에 "단축"이 붙은 체크박스 → "단축" 글자(라벨) 순으로, 화면 전체에서 찾는다
+    const named = page.getByRole('checkbox', { name: /단축/ }).first();
+    if ((await named.count()) > 0) {
+      await named.check({ force: true, timeout: 3000 }).then(() => (shortChecked = true)).catch(() => {});
     }
     if (!shortChecked) {
-      await section.getByText(/단축/).first().click({ timeout: 3000 }).then(() => (shortChecked = true)).catch(() => {});
+      const label = page.getByText(/단축/).last();
+      if ((await label.count()) > 0) {
+        await label.click({ timeout: 3000 }).then(() => (shortChecked = true)).catch(() => {});
+      }
+    }
+    if (!shortChecked) {
+      shortHint = await page.evaluate(() =>
+        [...document.querySelectorAll('label, span, div')]
+          .map((e) => e.innerText?.trim())
+          .filter((t) => t && /단축|short/i.test(t) && t.length < 60)
+          .slice(0, 5),
+      );
     }
     await page.waitForTimeout(2000); // 짧은 링크로 바뀔 때까지
 
@@ -196,5 +213,5 @@ export const convertTripcomLink = async (page, productUrl, { sub1 = '', timeoutM
         `버튼 누른 뒤 서버 통신 ${traffic.length}건:\n${JSON.stringify(traffic, null, 2)}`,
     );
   }
-  return { productUrl: target, affiliateUrl, toolId, isShort: isShortLink(affiliateUrl), shortChecked };
+  return { productUrl: target, affiliateUrl, toolId, isShort: isShortLink(affiliateUrl), shortChecked, shortHint };
 };
