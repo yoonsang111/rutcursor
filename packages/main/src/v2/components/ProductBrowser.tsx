@@ -325,19 +325,19 @@ export function ProductBrowser({
               {suggestions.length > 0 && (
                 <div className="mt-8">
                   <h2 className="text-[15px] font-bold tracking-[-0.035em] text-slate-900 mb-3.5">혹시 이걸 찾으셨나요?</h2>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px]">
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px] lg:gap-x-4 lg:gap-y-8">
                     {suggestions.map((p) => (
-                      <ProductCard key={p.id} product={p} countryName={countryNameById.get(p.countryId)} />
+                      <ProductCard key={p.id} product={p} countryName={countryNameById.get(p.countryId)} dense />
                     ))}
                   </div>
                 </div>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px]">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px] lg:gap-x-4 lg:gap-y-8">
               {showSkeleton
-                ? Array.from({ length: 6 }, (_, i) => <ProductCardSkeleton key={i} />)
-                : visible.map((p) => <ProductCard key={p.id} product={p} countryName={countryNameById.get(p.countryId)} />)}
+                ? Array.from({ length: 8 }, (_, i) => <ProductCardSkeleton key={i} dense />)
+                : visible.map((p) => <ProductCard key={p.id} product={p} countryName={countryNameById.get(p.countryId)} dense />)}
             </div>
           )}
 

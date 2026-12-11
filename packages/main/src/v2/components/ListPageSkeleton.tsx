@@ -30,8 +30,8 @@ export function ListPageSkeleton() {
         </div>
       </div>
 
-      <div className="px-5 md:px-6 pt-5 grid grid-cols-2 md:grid-cols-3 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px]">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
+      <div className="px-5 md:px-6 pt-5 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[11px] gap-y-6 md:gap-x-5 md:gap-y-[34px] lg:gap-x-4 lg:gap-y-8">
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
           <div key={i}>
             <div className="w-full aspect-[16/11] rounded-lg bg-slate-100" />
             <div className="mt-2 h-[21px] w-[72px] rounded bg-slate-100" />

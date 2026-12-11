@@ -439,10 +439,10 @@ export default function V2ProductDetailPage() {
               <div className="h-2.5 bg-slate-100 my-6 lg:hidden" />
               <div className="lg:mt-10 lg:pt-8 lg:border-t lg:border-slate-100">
                 <h2 className="px-5 md:px-0 text-[19px] md:text-[22px] font-bold tracking-[-0.035em] text-slate-900 mb-3.5">함께 본 상품</h2>
-                <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-5 md:px-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible">
+                <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-5 md:px-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible">
                   {related.map((p) => (
                     <div key={p.id} className="w-[124px] flex-none lg:w-auto">
-                      <ProductCard product={p} countryName={countryById.get(p.countryId)?.name} />
+                      <ProductCard product={p} countryName={countryById.get(p.countryId)?.name} dense />
                     </div>
                   ))}
                 </div>
@@ -509,7 +509,7 @@ export default function V2ProductDetailPage() {
                     <span className="text-sm font-bold text-slate-500">{partner.name}</span>
                     <span className="text-xs text-slate-500 mt-0.5">일시 품절 또는 판매 중지{checkedLabel(partner.checkedAt, partner.stale) ? ` (${checkedLabel(partner.checkedAt, partner.stale)})` : ""}</span>
                   </div>
-                  <span aria-disabled="true" className="flex-shrink-0 whitespace-nowrap px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-bold bg-slate-200 text-slate-500 cursor-not-allowed">
+                  <span aria-disabled="true" className="flex-shrink-0 whitespace-nowrap inline-flex items-center h-11 px-4 rounded-xl text-sm font-bold bg-slate-200 text-slate-500 cursor-not-allowed">
                     예약 불가
                   </span>
                 </div>
@@ -580,7 +580,7 @@ export default function V2ProductDetailPage() {
                         placement: "product_detail",
                       })
                     }
-                    className={`flex-shrink-0 whitespace-nowrap flex items-center gap-1 px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-bold transition-all ${
+                    className={`flex-shrink-0 whitespace-nowrap flex items-center gap-1 h-11 px-4 rounded-xl text-sm font-bold transition-all ${
                       idx === 0 ? "bg-slate-900 text-white hover:bg-slate-800 shadow-md" : "bg-white border border-slate-200 text-slate-700 hover:border-slate-300"
                     }`}
                   >

@@ -8,13 +8,15 @@ import { useFavorites } from "../hooks/useFavorites";
 interface ProductCardProps {
   product: Product;
   countryName?: string;
+  /** PC 한 줄 5개(홈)처럼 카드가 좁을 때: 넓은 화면에서 글자를 한 단계 줄인다 */
+  dense?: boolean;
 }
 
 /**
  * 목록용 상품 카드. 사진이 위, 글이 아래.
  * 값은 "취소선 그은 최고가 → 빨간 할인율 → 굵은 최저가" 순서로 읽히게 둔다.
  */
-export function ProductCard({ product, countryName }: ProductCardProps) {
+export function ProductCard({ product, countryName, dense = false }: ProductCardProps) {
   const spread = priceSpread(product);
   const hasRating = product.rating > 0 && product.reviews > 0;
   const place = [countryName, product.region].filter(Boolean).join(" · ");
@@ -45,7 +47,7 @@ export function ProductCard({ product, countryName }: ProductCardProps) {
           )}
         </div>
 
-        <div className="mt-1.5 h-[38px] text-[13.5px] md:text-[15px] md:h-[43px] font-medium leading-[1.42] tracking-[-0.03em] text-slate-900 line-clamp-2">
+        <div className={`mt-1.5 h-[38px] text-[13.5px] md:text-[15px] md:h-[43px] ${dense ? "lg:text-[14px] lg:h-[40px]" : ""} font-medium leading-[1.42] tracking-[-0.03em] text-slate-900 line-clamp-2`}>
           {product.name}
         </div>
 
@@ -69,8 +71,10 @@ export function ProductCard({ product, countryName }: ProductCardProps) {
               {spread.high !== undefined ? won(spread.high) : ""}
             </div>
             <div className="flex items-baseline gap-1.5">
-              {spread.off > 0 && <span className="text-[15px] md:text-[17px] font-bold text-[#FF3B46]">{spread.off}%</span>}
-              <span className="text-[16.5px] md:text-[19px] font-bold tracking-[-0.035em] text-slate-900">{won(spread.low)}</span>
+              {spread.off > 0 && (
+                <span className={`text-[15px] md:text-[17px] ${dense ? "lg:text-[15px]" : ""} font-bold text-[#FF3B46]`}>{spread.off}%</span>
+              )}
+              <span className={`text-[16.5px] md:text-[19px] ${dense ? "lg:text-[17px]" : ""} font-bold tracking-[-0.035em] text-slate-900`}>{won(spread.low)}</span>
             </div>
           </>
         )}
@@ -82,21 +86,24 @@ export function ProductCard({ product, countryName }: ProductCardProps) {
         aria-pressed={favorite}
         aria-label={favorite ? `${product.name} 찜 빼기` : `${product.name} 찜하기`}
         title={favorite ? "찜 빼기" : "찜하기"}
-        className="absolute right-1.5 top-1.5 w-9 h-9 flex items-center justify-center rounded-full bg-black/25 backdrop-blur-[2px] text-white hover:bg-black/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors"
+        className="group/heart absolute right-0.5 top-0.5 w-11 h-11 flex items-center justify-center rounded-full text-white focus-visible:outline-none"
       >
-        <Heart className={`w-[18px] h-[18px] ${favorite ? "fill-[#FF3B46] text-[#FF3B46]" : "fill-transparent"}`} />
+        {/* 보이는 동그라미는 36px 그대로, 누르는 자리만 44px로 넓힌다 */}
+        <span className="w-9 h-9 flex items-center justify-center rounded-full bg-black/25 backdrop-blur-[2px] group-hover/heart:bg-black/40 group-focus-visible/heart:ring-2 group-focus-visible/heart:ring-white transition-colors">
+          <Heart className={`w-[18px] h-[18px] ${favorite ? "fill-[#FF3B46] text-[#FF3B46]" : "fill-transparent"}`} />
+        </span>
       </button>
     </div>
   );
 }
 
 /** 데이터가 오기 전 자리를 잡아 두는 회색 카드 (도착 시 화면 밀림 방지) */
-export function ProductCardSkeleton() {
+export function ProductCardSkeleton({ dense = false }: { dense?: boolean } = {}) {
   return (
     <div>
       <div className="w-full aspect-[16/11] rounded-lg bg-slate-100" />
       <div className="mt-2 h-[21px] w-[72px] rounded bg-slate-100" />
-      <div className="mt-1.5 h-[38px] md:h-[43px] rounded bg-slate-100" />
+      <div className={`mt-1.5 h-[38px] md:h-[43px] ${dense ? "lg:h-[40px]" : ""} rounded bg-slate-100`} />
       <div className="mt-1.5 h-[17px] w-2/5 rounded bg-slate-100" />
       <div className="mt-1.5 h-[17px] w-1/3 rounded bg-slate-100" />
       <div className="h-[25px] w-1/2 rounded bg-slate-100" />
