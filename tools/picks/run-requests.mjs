@@ -4,20 +4,31 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { loadExisting, pageKey } from './existing.mjs';
 
 const PICKS_DIR = path.resolve('../../docs/picks');
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date()); // YYYY-MM-DD
 fs.mkdirSync(PICKS_DIR, { recursive: true });
 fs.mkdirSync('out', { recursive: true });
 
+const SKIP_DIR = path.join(PICKS_DIR, 'skipped');
+fs.mkdirSync(SKIP_DIR, { recursive: true });
+// 다른 이름으로 같은 상품을 또 등록하지 않게: 이미 쓰인 판매처 상품 주소
+const existing = await loadExisting();
+const skip = (name, req, reason) => {
+  fs.writeFileSync(path.join(SKIP_DIR, `${name}.json`), JSON.stringify({ date: today, request: name, name: req.name, keyword: req.keyword, reason }, null, 2) + '\n');
+  skipped.push(name);
+  console.log(`⏭️ ${name}: ${reason} (다시 시도하지 않음 — docs/picks/skipped/${name}.json 을 지우면 다시 함)`);
+};
+const linkList = (links = {}) => Object.values(links).flatMap((v) => (Array.isArray(v) ? v : [v])).filter(Boolean);
+
 const made = [];
+const skipped = [];
 for (const file of fs.readdirSync('requests').filter((f) => f.endsWith('.json')).sort()) {
   const name = file.replace(/\.json$/, '');
   const target = path.join(PICKS_DIR, `${name}.json`);
-  if (fs.existsSync(target)) {
-    console.log(`(건너뜀) ${name}: 이미 결과가 있습니다 → docs/picks/${name}.json`);
-    continue;
-  }
+  if (fs.existsSync(target) || fs.existsSync(path.join(SKIP_DIR, `${name}.json`))) continue; // 이미 처리함
+  const req = JSON.parse(fs.readFileSync(path.join('requests', file), 'utf8'));
   console.log(`\n████ ${name} ████`);
   const out = `out/${name}.json`;
   const r = spawnSync(process.execPath, ['trial-pick.mjs', path.join('requests', file)], {
@@ -30,12 +41,21 @@ for (const file of fs.readdirSync('requests').filter((f) => f.endsWith('.json'))
   }
   const item = JSON.parse(fs.readFileSync(out, 'utf8'));
   if (Object.keys(item.links || {}).length < 2) {
-    console.log(`❌ ${name}: 찾은 판매처가 ${Object.keys(item.links || {}).length}곳뿐이라 올리지 않습니다`);
+    skip(name, req, `찾은 판매처가 ${Object.keys(item.links || {}).length}곳뿐`);
     continue;
   }
+  // 판매처 상품이 이미 등록된 상품과 2곳 이상 같으면 이름이 달라도 같은 상품
+  const mine = linkList(item.links).map((l) => pageKey(l.productUrl || l.url));
+  const same = [...new Set(mine.filter((k) => existing.pages.has(k)))];
+  if (same.length >= 2) {
+    skip(name, req, `이미 등록된 상품과 판매처 상품이 ${same.length}곳 같음 (${same.slice(0, 3).join(', ')})`);
+    continue;
+  }
+  mine.forEach((k) => existing.pages.add(k));
   fs.writeFileSync(target, JSON.stringify({ date: today, source: 'mac-picks', request: name, items: [item] }, null, 2) + '\n');
   made.push(name);
   console.log(`✅ ${name}: docs/picks/${name}.json`);
 }
 fs.writeFileSync('out/made.txt', made.join('\n'));
-console.log(`\n새 결과 ${made.length}건${made.length ? `: ${made.join(', ')}` : ''}`);
+fs.writeFileSync('out/skipped.txt', skipped.join('\n'));
+console.log(`\n새 결과 ${made.length}건${made.length ? `: ${made.join(', ')}` : ''} / 건너뜀 ${skipped.length}건${skipped.length ? `: ${skipped.join(', ')}` : ''}`);
