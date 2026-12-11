@@ -91,12 +91,13 @@ jobs:
           tmp="$(mktemp -d)"; mkdir -p "$tmp/picks" "$tmp/skipped" "$tmp/req"
           for n in $made; do cp "docs/picks/$n.json" "$tmp/picks/"; cp "tools/picks/requests/$n.json" "$tmp/req/"; done
           for n in $skipped; do cp "docs/picks/skipped/$n.json" "$tmp/skipped/"; cp "tools/picks/requests/$n.json" "$tmp/req/"; done
-          [ -f docs/picks/paused.txt ] && cp docs/picks/paused.txt "$tmp/"
+          if [ -f docs/picks/paused.txt ]; then cp docs/picks/paused.txt "$tmp/"; fi
           # 사용량 부족으로 멈춘 경우 남은 요청(자동으로 만든 것)도 main 에 남겨야 다음 실행이 이어서 한다
-          for f in tools/picks/requests/*.json; do n=$(basename "$f" .json); [ -f "docs/picks/$n.json" ] || [ -f "docs/picks/skipped/$n.json" ] || cp "$f" "$tmp/req/"; done
+          for f in tools/picks/requests/*.json; do n=$(basename "$f" .json); if [ ! -f "docs/picks/$n.json" ] && [ ! -f "docs/picks/skipped/$n.json" ]; then cp "$f" "$tmp/req/"; fi; done
           git config user.name "tourstream-picks"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          msg="발굴 결과: 등록 $(echo $made | wc -w | tr -d ' ')건, 건너뜀 $(echo $skipped | wc -w | tr -d ' ')건$([ -f "$tmp/paused.txt" ] && echo ', 사용량 부족으로 멈춤')"
+          msg="발굴 결과: 등록 $(echo $made | wc -w | tr -d ' ')건, 건너뜀 $(echo $skipped | wc -w | tr -d ' ')건"
+          if [ -f "$tmp/paused.txt" ]; then msg="$msg, 사용량 부족으로 멈춤"; fi
           pushed=""
           for attempt in 1 2 3; do
             git fetch --no-tags origin main
