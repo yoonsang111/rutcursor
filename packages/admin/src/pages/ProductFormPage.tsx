@@ -7,7 +7,7 @@ import { Product, PartnerLink, PartnerAvailability, PublishStatus } from '@tours
 import { api } from '../utils/api';
 import { useUnsavedChangesGuard } from '../components/AdminLayout';
 
-const KNOWN_PARTNER_NAMES = ['마이리얼트립', 'KLOOK', 'KKday', '와그', 'GetYourGuide', '트립닷컴', '쿠팡'];
+const KNOWN_PARTNER_NAMES = ['마이리얼트립', 'KLOOK', 'KKday', '와그', 'NOL', 'GetYourGuide', '트립닷컴', '쿠팡'];
 
 // API 연동으로 검색 가능한 파트너 목록. 나중에 파트너가 늘어나면 여기에만 추가하면 됨.
 const PARTNER_API_OPTIONS = [{ key: 'myrealtrip', label: '마이리얼트립' }];
@@ -420,6 +420,8 @@ export default function ProductFormPage() {
   const updatePartnerLink = (index: number, field: 'partner' | 'url' | 'price' | 'priceCurrency' | 'priceConditions', value: string) => {
     const partnerLinks = formData.partnerLinks.map((link, i) => {
       if (i !== index) return link;
+      // 주소를 바꾸면 예전 판매처 상품명은 맞지 않으니 지운다고 서버에 알림 (빈 글자 = 삭제)
+      if (field === 'url' && link.sellerProductName) return { ...link, url: value, sellerProductName: '' };
       if (field === 'price') {
         const parsed = parseOptionalNumber(value);
         if (parsed === undefined || parsed <= 0) {
@@ -474,6 +476,7 @@ export default function ProductFormPage() {
             url: trackedUrl,
             source: 'api' as const,
             externalId: result.externalId,
+            sellerProductName: result.name,
             // 판매처 검색으로 찾은 가격 = 지금 확인한 가격 묶음 (원화, 판매처 표시 가격)
             ...(result.price !== undefined && result.price !== null && result.price > 0
               ? { price: result.price, priceCurrency: 'KRW', priceConditions: '판매처 표시 가격', priceCheckedAt: new Date().toISOString(), priceDisplay: result.priceDisplay }
@@ -1208,6 +1211,11 @@ export default function ProductFormPage() {
                       </div>
                     )}
                   </div>
+                )}
+                {link.sellerProductName && (
+                  <p className="text-xs text-gray-600 border-t border-gray-100 pt-2">
+                    <span className="text-gray-400">판매처 상품명 · </span>{link.sellerProductName}
+                  </p>
                 )}
               </div>
             ))}

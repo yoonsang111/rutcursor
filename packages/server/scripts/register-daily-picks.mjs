@@ -10,6 +10,7 @@
 //   ADMIN_API_KEY  (필수) 쓰기 API 인증 키
 //   API_BASE_URL   기본 https://api.tourstream.kr/api
 //   PICKS_FILE     기본 <repo>/docs/daily-tour-picks-log.json
+//   PICKS_DIR      기본 <repo>/docs/picks  (맥북 발굴 결과: 파일 하나 = { date, source, items: [...] })
 //   DRY_RUN        1이면 실제 등록 안 함
 
 import fs from 'fs';
@@ -21,6 +22,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const API_BASE_URL = (process.env.API_BASE_URL || 'https://api.tourstream.kr/api').replace(/\/$/, '');
 const ADMIN_API_KEY = process.env.ADMIN_API_KEY || '';
 const PICKS_FILE = process.env.PICKS_FILE || path.resolve(__dirname, '../../../docs/daily-tour-picks-log.json');
+const PICKS_DIR = process.env.PICKS_DIR || path.resolve(__dirname, '../../../docs/picks');
 const DRY_RUN = process.env.DRY_RUN === '1';
 
 const DEFAULT_CATEGORY = '티켓/입장권';
@@ -33,6 +35,7 @@ const PARTNER_NAME_BY_KEY = {
   kkday: 'KKday',
   tripcom: '트립닷컴',
   waug: '와그',
+  nol: 'NOL',
   getyourguide: 'GetYourGuide',
 };
 
@@ -40,8 +43,8 @@ if (!ADMIN_API_KEY) {
   console.error('[register-picks] ADMIN_API_KEY 환경변수가 필요합니다.');
   process.exit(1);
 }
-if (!fs.existsSync(PICKS_FILE)) {
-  console.error(`[register-picks] 픽 로그 파일이 없습니다: ${PICKS_FILE}`);
+if (!fs.existsSync(PICKS_FILE) && !fs.existsSync(PICKS_DIR)) {
+  console.error(`[register-picks] 픽 로그 파일도 발굴 폴더도 없습니다: ${PICKS_FILE}, ${PICKS_DIR}`);
   process.exit(1);
 }
 
@@ -62,6 +65,20 @@ const apiPost = async (p, body) => {
     throw new Error(`POST ${p} 실패 (${res.status}) ${text.slice(0, 200)}`);
   }
   return res.json();
+};
+
+// 마이리얼트립 제휴 링크는 운영 서버가 마이리얼트립 API(mylink)로 만든다. 실패하면 원래 주소로 등록하고 알린다.
+const myrealtripLink = async (url) => {
+  if (DRY_RUN || /myrealtrip\.com\/mylink|mrt\.im|myrealt\.rip/i.test(url)) return url;
+  try {
+    const res = await fetch(`${API_BASE_URL}/admin/partner-link`, { method: 'POST', headers: authHeaders, body: JSON.stringify({ partner: 'myrealtrip', url }) });
+    if (!res.ok) throw new Error(`${res.status} ${(await res.text().catch(() => '')).slice(0, 120)}`);
+    const data = await res.json();
+    return isHttpUrl(data?.url) ? data.url : url;
+  } catch (error) {
+    console.warn(`  ! 마이리얼트립 제휴 링크 변환 실패, 원래 주소로 등록: ${url} (${error.message})`);
+    return url;
+  }
 };
 
 const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
@@ -102,9 +119,11 @@ const buildProductFromPick = (item, date) => {
   // links 는 두 가지 형태를 받는다.
   //   "klook": "https://..."                                   ← 주소만 (지금까지 쓰던 형태)
   //   "myrealtrip": { url, price, externalId, priceDisplay }    ← 가격·연동번호까지
+  //   "klook": [ {...}, {...} ]                                 ← 같은 판매처 후보 여러 개 (검수 때 골라 지운다)
   // 연동번호(externalId)가 있어야 가격 자동 갱신 배치가 그 링크를 집어간다.
   // 없으면 등록은 되지만 가격이 영영 그대로라, 발굴한 값을 버리지 않고 같이 넘긴다.
   const partnerLinks = Object.entries(item.links || {})
+    .flatMap(([key, value]) => (Array.isArray(value) ? value.map((v) => [key, v]) : [[key, value]]))
     .map(([key, value]) => {
       const info = typeof value === 'string' ? { url: value } : value || {};
       if (!isHttpUrl(info.url)) return null;
@@ -116,6 +135,8 @@ const buildProductFromPick = (item, date) => {
         // 판매처 API 로 가져온 것만 'api' 로 둔다 (가격 갱신 대상이 된다)
         source: info.externalId ? 'api' : 'manual',
         ...(info.externalId ? { externalId: String(info.externalId) } : {}),
+        // 판매처 상품명: 같은 판매처 후보가 둘일 때 관리자 화면에서 사이트에 안 들어가고 고를 수 있게
+        ...(info.matchedName ? { sellerProductName: String(info.matchedName).slice(0, 300) } : {}),
         ...(hasPrice
           ? {
               price,
@@ -147,8 +168,17 @@ const buildProductFromPick = (item, date) => {
 };
 
 const main = async () => {
-  const log = JSON.parse(fs.readFileSync(PICKS_FILE, 'utf8'));
-  const days = Array.isArray(log) ? log : Array.isArray(log.entries) ? log.entries : [];
+  const days = [];
+  if (fs.existsSync(PICKS_FILE)) {
+    const log = JSON.parse(fs.readFileSync(PICKS_FILE, 'utf8'));
+    days.push(...(Array.isArray(log) ? log : Array.isArray(log.entries) ? log.entries : []));
+  }
+  if (fs.existsSync(PICKS_DIR)) {
+    for (const f of fs.readdirSync(PICKS_DIR).filter((f) => f.endsWith('.json')).sort()) {
+      const day = JSON.parse(fs.readFileSync(path.join(PICKS_DIR, f), 'utf8'));
+      days.push(day);
+    }
+  }
   const picks = days.flatMap((day) => (Array.isArray(day.items) ? day.items.map((item) => ({ item, date: day.date })) : []));
   console.log(`[register-picks] 픽 로그: ${days.length}일치, 항목 ${picks.length}개${DRY_RUN ? ' (DRY RUN)' : ''}`);
 
@@ -211,6 +241,9 @@ const main = async () => {
       continue;
     }
     existingNames.add(norm(product.name)); // 같은 실행 내 중복 방지
+    for (const link of product.partnerLinks) {
+      if (link.partner === PARTNER_NAME_BY_KEY.myrealtrip) link.url = await myrealtripLink(link.url);
+    }
     ensureCategory(product.category);
     ensureLocation(product.country, product.region);
     toCreate.push(product);

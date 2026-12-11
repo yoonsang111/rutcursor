@@ -25,6 +25,7 @@ export interface PartnerLink {
   priceConditions?: string; // 가격 적용 조건 (예: 성인 1인, 2인 이상)
   priceCheckedAt?: string; // 가격을 확인한 시각 (모르면 비워 둠 — 지금 시각으로 채우지 않음)
   priceDisplay?: string;
+  sellerProductName?: string; // 판매처에 올라온 상품 이름 (관리자 검수용, 손님 화면에는 안 나감)
   updatedAt?: string;
   availability?: PartnerAvailability;
 }

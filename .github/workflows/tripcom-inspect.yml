@@ -1,0 +1,36 @@
+name: Trip.com Inspect
+
+# 정찰: 맥북 러너의 전용 크롬(트립닷컴 로그인된 상태)으로 "제휴 링크" 화면에 들어가
+# 입력칸·버튼을 적어 온다. 링크 변환 코드를 화면에 맞춰 만들기 위한 일회성 시험.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/tripcom-inspect.yml'
+      - 'tools/picks/inspect-tripcom.mjs'
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, korea-mac]
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tools/picks
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 도구 설치
+        run: npm ci --no-audit --no-fund
+
+      - name: 트립닷컴 제휴 링크 화면 정찰
+        run: node inspect-tripcom.mjs
+
+      - name: 화면 캡처 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tripcom-inspect
+          path: tools/picks/out/
+          if-no-files-found: ignore
+          retention-days: 3

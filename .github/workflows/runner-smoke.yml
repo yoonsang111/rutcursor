@@ -1,0 +1,29 @@
+name: Runner Smoke Test
+
+# 맥북 러너(korea-mac)가 일을 받는지, 한국 IP로 나가는지 확인하는 시험.
+# 이 파일을 바꿔 push 하거나 Actions 화면에서 직접 실행하면 돈다.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/runner-smoke.yml'
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: [self-hosted, korea-mac]
+    timeout-minutes: 5
+    steps:
+      - name: 어느 컴퓨터에서 돌았나
+        run: |
+          echo "컴퓨터: $(scutil --get ComputerName 2>/dev/null || hostname)"
+          echo "칩: $(uname -m)"
+          echo "macOS: $(sw_vers -productVersion)"
+
+      - name: 밖에서 보이는 나라 (한국이면 KR)
+        run: |
+          echo "국가: $(curl -s --max-time 10 https://ipinfo.io/country || echo '확인 실패')"
+
+      - name: Node 설치 여부
+        run: |
+          if command -v node >/dev/null; then echo "Node: $(node -v)"; else echo "Node 없음 (워크플로우에서 설치 예정)"; fi

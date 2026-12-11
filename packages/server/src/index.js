@@ -837,6 +837,12 @@ const parseSentLink = (raw, nowMs) => {
     else if (typeof raw.priceDisplay !== 'string' || raw.priceDisplay.length > 100) throw productInputError(`가격 표시 문구가 올바르지 않아요: ${label}`);
     else out.priceDisplay = raw.priceDisplay.trim();
   }
+  if (hasKey(raw, 'sellerProductName')) {
+    // 판매처에 올라온 상품 이름 (관리자 검수용, 손님 화면에는 안 나감)
+    if (raw.sellerProductName === null || raw.sellerProductName === '') out.sellerProductName = null;
+    else if (typeof raw.sellerProductName !== 'string' || raw.sellerProductName.length > 300) throw productInputError(`판매처 상품명은 300자 이하 글자예요: ${label}`);
+    else out.sellerProductName = raw.sellerProductName.trim();
+  }
   if (hasKey(raw, 'availability')) out.availability = raw.availability === null ? null : normalizeAvailability(raw.availability, nowMs);
   if (hasKey(raw, 'updatedAt') && raw.updatedAt) {
     const ms = Date.parse(raw.updatedAt);
@@ -864,6 +870,7 @@ const mergeLink = (sent, cur) => {
   out.source = sent.source;
   if (hasKey(sent, 'externalId')) { if (sent.externalId) out.externalId = sent.externalId; else delete out.externalId; }
   if (hasKey(sent, 'availability')) { if (sent.availability) out.availability = sent.availability; else delete out.availability; }
+  if (hasKey(sent, 'sellerProductName')) { if (sent.sellerProductName) out.sellerProductName = sent.sellerProductName; else delete out.sellerProductName; }
   if (hasKey(sent, 'updatedAt')) out.updatedAt = sent.updatedAt;
   const older = (a, b) => a && b && Date.parse(a) < Date.parse(b);
   const sentPrice = PRICE_KEYS.filter((key) => hasKey(sent, key));

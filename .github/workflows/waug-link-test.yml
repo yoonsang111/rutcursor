@@ -1,0 +1,49 @@
+name: Waug Link Test
+
+# 맥북 러너에서, 로그인해 둔 전용 크롬으로 와그 상품 주소 1개를 제휴 링크로 바꿔 보는 시험.
+# 맥북에서 tools/picks/open-login-browser.sh 로 연 전용 크롬(로그인된 상태)을 켜 둔 채 실행한다.
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: '와그 상품 주소'
+        required: true
+        default: 'https://www.waug.com/ko/activities/109041'
+  push:
+    paths:
+      - '.github/workflows/waug-link-test.yml'
+      - 'tools/picks/waug.mjs'
+      - 'tools/picks/test-waug.mjs'
+      - 'tools/picks/browser.mjs'
+
+jobs:
+  convert:
+    runs-on: [self-hosted, korea-mac]
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tools/picks
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 크롬 설치 확인
+        run: |
+          if [ -d "/Applications/Google Chrome.app" ]; then echo "크롬 있음"; else echo "::error::맥북에 Google Chrome 이 없습니다"; exit 1; fi
+
+      - name: 도구 설치
+        run: npm ci --no-audit --no-fund
+
+      - name: 와그 링크 변환
+        env:
+          WAUG_URL: ${{ inputs.url || 'https://www.waug.com/ko/activities/109041' }}
+        run: node test-waug.mjs "$WAUG_URL"
+
+      - name: 화면 캡처 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: waug-screenshot
+          path: tools/picks/out/
+          if-no-files-found: ignore
+          retention-days: 3
