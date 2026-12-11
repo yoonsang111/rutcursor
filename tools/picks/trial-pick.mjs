@@ -92,6 +92,8 @@ const session = await openPage();
 const { page } = session;
 const results = {};
 const details = [];
+let written = null; // 새로 쓴 설명·태그
+let stopCode = 0; // 75 = 대기(다음 실행에 다시), 76 = 건너뜀
 try {
   for (const siteKey of cfg.sites) {
     const site = SITES[siteKey];
@@ -134,18 +136,7 @@ try {
     const entries = [];
     for (const [i, it] of picks.entries()) {
       if (!it.price) console.log(`    (가격 못 읽음 — 카드 글자: ${it.cardText})`);
-      const entry = { url: it.url, price: it.price, externalId: it.externalId, name: it.name, image: it.image };
-      if (cfg.convert) {
-        try {
-          const c = await convert(page, siteKey, it.url);
-          entry.affiliateUrl = c.url;
-          console.log(`  🔗 ${i ? '2등 ' : ''}제휴 링크: ${c.url}${c.note ? ` (${c.note})` : ''}`);
-        } catch (err) {
-          entry.convertError = err.message.split('\n')[0];
-          console.log(`  ❌ ${i ? '2등 ' : ''}변환 실패: ${err.message}`); // 자세한 원인(화면·서버 응답)까지 다 남긴다
-        }
-      }
-      entries.push(entry);
+      entries.push({ url: it.url, price: it.price, externalId: it.externalId, name: it.name, image: it.image });
     }
     const r2 = ranked[1];
     results[siteKey] = {
@@ -166,6 +157,39 @@ try {
         }
       } catch (err) {
         console.log(`  ${SITES[siteKey].name}: 못 읽음 (${err.message.split('\n')[0]})`);
+      }
+    }
+    // 설명을 제휴 링크보다 먼저 쓴다: 사용량 부족 등으로 멈춰도 와그 링크·트립닷컴 Ad ID 가 헛되이 생기지 않게
+    if (details.length >= 2) {
+      try {
+        written = writeDescription({ name: cfg.name, destination: cfg.destination, keyword: cfg.keyword, details });
+        console.log(`\n━━ 설명 (상세 페이지 ${details.length}곳 바탕) ━━\n${written.description}\n\n태그(${written.tags.length}): ${written.tags.join(', ')}`);
+      } catch (err) {
+        if (cfg.description) console.log(`\n⚠️ 설명 쓰기 실패, 요청 파일의 설명을 씁니다: ${err.message}`);
+        else {
+          stopCode = 75; // 대기: 다음 실행에서 다시
+          console.log(`\n⏸️ 설명 쓰기 실패${err.code === 'USAGE_LIMIT' ? ' (Claude 사용량 부족)' : ''} — 등록하지 않고 다음 실행 때 다시 합니다: ${err.message}`);
+        }
+      }
+    } else if (cfg.description) {
+      console.log(`\n⚠️ 상세 페이지를 ${details.length}곳만 읽어 요청 파일의 설명을 씁니다`);
+    } else {
+      stopCode = 76; // 건너뜀: 설명을 쓸 재료가 없음
+      console.log(`\n⏭️ 상세 페이지를 ${details.length}곳만 읽어 설명을 쓸 수 없습니다`);
+    }
+  }
+  if (cfg.convert && !stopCode) {
+    console.log('\n━━ 제휴 링크 만들기 ━━');
+    for (const [siteKey, r] of Object.entries(results)) {
+      for (const [i, entry] of r.candidates.entries()) {
+        try {
+          const c = await convert(page, siteKey, entry.url);
+          entry.affiliateUrl = c.url;
+          console.log(`  ${SITES[siteKey].name} ${i ? '2등 ' : ''}🔗 ${c.url}${c.note ? ` (${c.note})` : ''}`);
+        } catch (err) {
+          entry.convertError = err.message.split('\n')[0];
+          console.log(`  ${SITES[siteKey].name} ${i ? '2등 ' : ''}❌ 변환 실패: ${err.message}`); // 자세한 원인까지 남긴다
+        }
       }
     }
   }
@@ -199,21 +223,11 @@ const item = {
     }).filter(([, v]) => v),
   ),
 };
-if (cfg.describe) {
-  if (details.length >= 2) {
-    try {
-      const written = writeDescription({ name: cfg.name, destination: cfg.destination, keyword: cfg.keyword, details });
-      item.description = written.description;
-      item.tags = written.tags;
-      console.log(`\n━━ 설명 (상세 페이지 ${details.length}곳 바탕) ━━\n${written.description}\n\n태그(${written.tags.length}): ${written.tags.join(', ')}`);
-    } catch (err) {
-      console.log(`\n⚠️ 설명 쓰기 실패, 요청 파일의 설명을 씁니다: ${err.message}`);
-    }
-  } else {
-    console.log(`\n⚠️ 상세 페이지를 ${details.length}곳만 읽어 설명을 새로 쓰지 않고 요청 파일의 설명을 씁니다`);
-  }
+if (written) {
+  item.description = written.description;
+  item.tags = written.tags;
 }
-fs.writeFileSync(OUT_FILE, JSON.stringify(item, null, 2));
+if (!stopCode) fs.writeFileSync(OUT_FILE, JSON.stringify(item, null, 2)); // 멈춘 경우 결과 파일을 만들지 않는다
 
 console.log('\n━━ 요약 ━━');
 for (const k of cfg.sites) {
@@ -223,3 +237,4 @@ for (const k of cfg.sites) {
 }
 const prices = Object.values(results).map((r) => r.price).filter(Boolean);
 if (prices.length) console.log(`  최저가: ${won(Math.min(...prices))} / 사진 ${item.images.length}장`);
+if (stopCode) process.exit(stopCode);

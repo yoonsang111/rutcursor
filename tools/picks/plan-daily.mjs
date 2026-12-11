@@ -3,10 +3,19 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { findClaude } from './describe.mjs';
+import { findClaude, isUsageLimit } from './describe.mjs';
 import { loadExisting, nameOverlapWith } from './existing.mjs';
 
 const COUNT = Math.min(20, Math.max(1, Number(process.env.DAILY_COUNT) || 15));
+// PLAN_MODE=if-not-paused: 지난 실행이 Claude 사용량 부족으로 멈췄으면(docs/picks/paused.txt) 새로 만들지 않고 남은 요청부터
+if (process.env.PLAN_MODE === 'if-not-paused') {
+  const marker = '../../docs/picks/paused.txt';
+  if (fs.existsSync(marker)) {
+    console.log(`지난 실행이 사용량 부족으로 멈춰서 남은 요청부터 마저 합니다 (새 요청은 만들지 않음): ${fs.readFileSync(marker, 'utf8').trim()}`);
+    process.exit(0);
+  }
+  console.log('지난 실행이 끝까지 돌아서 새 요청을 만듭니다');
+}
 const existing = await loadExisting();
 console.log(`기존 상품명 ${existing.names.length}개, 판매처 상품 주소 ${existing.pages.size}개를 피해서 ${COUNT}개를 고릅니다`);
 
@@ -41,7 +50,12 @@ const r = spawnSync(bin, ['-p', INSTRUCTION, '--output-format', 'text', '--disal
   maxBuffer: 10 * 1024 * 1024,
 });
 if (r.error || r.status !== 0) {
-  console.error(`❌ 오늘의 상품 정하기 실패: ${r.error?.message || (r.stderr || r.stdout || '').slice(0, 300)}`);
+  const msg = r.error?.message || (r.stderr || r.stdout || '').slice(0, 300);
+  if (isUsageLimit(msg)) {
+    console.log(`⏸️ Claude 사용량 부족으로 이번엔 새 요청을 못 만들었습니다. 다음 실행에서 만듭니다: ${msg}`);
+    process.exit(0);
+  }
+  console.error(`❌ 오늘의 상품 정하기 실패: ${msg}`);
   process.exit(1);
 }
 const m = String(r.stdout).match(/\[[\s\S]*\]/);
