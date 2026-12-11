@@ -420,6 +420,8 @@ export default function ProductFormPage() {
   const updatePartnerLink = (index: number, field: 'partner' | 'url' | 'price' | 'priceCurrency' | 'priceConditions', value: string) => {
     const partnerLinks = formData.partnerLinks.map((link, i) => {
       if (i !== index) return link;
+      // 주소를 바꾸면 예전 판매처 상품명은 맞지 않으니 지운다고 서버에 알림 (빈 글자 = 삭제)
+      if (field === 'url' && link.sellerProductName) return { ...link, url: value, sellerProductName: '' };
       if (field === 'price') {
         const parsed = parseOptionalNumber(value);
         if (parsed === undefined || parsed <= 0) {
@@ -474,6 +476,7 @@ export default function ProductFormPage() {
             url: trackedUrl,
             source: 'api' as const,
             externalId: result.externalId,
+            sellerProductName: result.name,
             // 판매처 검색으로 찾은 가격 = 지금 확인한 가격 묶음 (원화, 판매처 표시 가격)
             ...(result.price !== undefined && result.price !== null && result.price > 0
               ? { price: result.price, priceCurrency: 'KRW', priceConditions: '판매처 표시 가격', priceCheckedAt: new Date().toISOString(), priceDisplay: result.priceDisplay }
@@ -1208,6 +1211,11 @@ export default function ProductFormPage() {
                       </div>
                     )}
                   </div>
+                )}
+                {link.sellerProductName && (
+                  <p className="text-xs text-gray-600 border-t border-gray-100 pt-2">
+                    <span className="text-gray-400">판매처 상품명 · </span>{link.sellerProductName}
+                  </p>
                 )}
               </div>
             ))}

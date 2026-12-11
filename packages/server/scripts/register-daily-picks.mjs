@@ -118,6 +118,8 @@ const buildProductFromPick = (item, date) => {
         // 판매처 API 로 가져온 것만 'api' 로 둔다 (가격 갱신 대상이 된다)
         source: info.externalId ? 'api' : 'manual',
         ...(info.externalId ? { externalId: String(info.externalId) } : {}),
+        // 판매처 상품명: 같은 판매처 후보가 둘일 때 관리자 화면에서 사이트에 안 들어가고 고를 수 있게
+        ...(info.matchedName ? { sellerProductName: String(info.matchedName).slice(0, 300) } : {}),
         ...(hasPrice
           ? {
               price,
