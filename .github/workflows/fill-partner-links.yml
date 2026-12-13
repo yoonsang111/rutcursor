@@ -1,0 +1,68 @@
+name: Fill Partner Links
+
+# 이미 등록된 상품에 빠진 판매처 링크를 채운다 (예: 와그 로그인이 풀려 빠진 와그 링크). 손으로만 실행.
+# 1) 맥북: 요청 파일의 고르기 규칙대로 지정 판매처만 다시 찾아 제휴 링크를 만든다 (fill-links.mjs)
+# 2) 운영: 그 판매처 링크가 아직 없는 상품에만 덧붙인다 (fill-partner-links.mjs). 다른 링크·가격·공개 상태는 그대로.
+
+on:
+  workflow_dispatch:
+    inputs:
+      names:
+        description: '요청 이름들 (띄어쓰기로 구분, 예: osaka-kaiyukan shibuya-sky)'
+        required: true
+      sites:
+        description: '채울 판매처 (waug, tripcom, klook, kkday, nol, myrealtrip)'
+        required: false
+        default: 'waug'
+      dry_run:
+        description: '운영에 반영하지 않고 계획만 출력'
+        type: boolean
+        default: false
+
+concurrency:
+  group: pick-products # 맥북 크롬을 발굴과 함께 쓰지 않게 차례로
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  make:
+    runs-on: [self-hosted, korea-mac]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: 도구 설치
+        working-directory: tools/picks
+        run: npm ci --no-audit --no-fund
+      - name: 빠진 링크 찾아 만들기
+        working-directory: tools/picks
+        env:
+          FILL_NAMES: ${{ inputs.names }}
+          FILL_SITES: ${{ inputs.sites }}
+        run: node fill-links.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fill-links
+          path: tools/picks/out/fill/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  apply:
+    needs: make
+    environment: production # 운영 비밀값은 main 전용 금고에서만
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true # 하나도 못 찾았으면 결과물이 없다
+        with:
+          name: fill-links
+          path: out/fill
+      - name: 운영 상품에 덧붙이기
+        env:
+          ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
+          API_BASE_URL: https://api.tourstream.kr/api
+          FILL_DIR: out/fill
+          DRY_RUN: ${{ inputs.dry_run == true && '1' || '' }}
+        run: node packages/server/scripts/fill-partner-links.mjs
