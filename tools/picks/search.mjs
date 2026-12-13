@@ -72,6 +72,14 @@ export const SITES = {
     ],
     productRe: /tour\.yanolja\.com\/tna\/products\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/,
     normalize: (u, id) => `https://tour.yanolja.com/tna/products/${id}`,
+    // 카드 이름 끝에 분류·도시가 붙는다 ("…입장권티켓∙입장권 · 오사카"). 분류의 '티켓'·'입장권'이
+    // 모든 상품에 가점을 줘서 버스 같은 다른 상품이 뽑혔다 (2026-12-11 가이유칸) → 떼어낸다.
+    cleanName: (n) =>
+      n
+        .replace(/(티켓∙입장권|교통편의\/이동|액티비티|투어|클래스|스파∙마사지|공연∙전시|숙박|기타)?\s*·\s*[^·]{1,20}$/, '')
+        .trim(),
+    // 떼어낸 분류는 따로 점수에 쓴다 (티켓∙입장권이면 가점, 교통이면 감점)
+    kindOf: (n) => (n.match(/(티켓∙입장권|교통편의\/이동|액티비티|투어|클래스|스파∙마사지|공연∙전시|숙박|기타)\s*·\s*[^·]{1,20}$/) || [])[1],
   },
 };
 
@@ -242,7 +250,8 @@ const readItems = async (page, site, siteKey) => {
       items.push({
         site: siteKey,
         externalId: String(id),
-        name: c.name,
+        name: site.cleanName ? site.cleanName(c.name) : c.name,
+        ...(site.kindOf && site.kindOf(c.name) ? { kind: site.kindOf(c.name) } : {}),
         price: Number.isFinite(c.price) && c.price >= 1000 ? c.price : undefined, // 1000원 미만은 할인액 등 잡음
         image: /^https?:/.test(c.image) ? c.image : undefined,
         url: site.normalize(c.href, id, m),
@@ -259,13 +268,21 @@ const readItems = async (page, site, siteKey) => {
 //   avoid : 있으면 감점 (다른 종류의 상품) 예) ['투어', '전세', '차량', '야간']
 const squash = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
 
-export const scoreItem = (item, { must = [], prefer = [], avoid = [] }) => {
+// 입장권·체험 요청에 끼어드는 교통·숙박·통신 상품. 요청에 없어도 언제나 감점한다
+// (요청의 must·prefer·keyword 에 들어 있는 말은 빼고). 예) 가이유칸 → "간사이 리무진 버스 … 덴포잔(가이유칸)"
+const ALWAYS_AVOID = ['버스', '리무진', '공항', '픽업', '샌딩', '렌터카', '렌트카', '택시', '교통편', '패스트트랙', '유심', 'esim', '와이파이', '호텔', '숙박', '리조트'];
+
+export const scoreItem = (item, { must = [], prefer = [], avoid = [], keyword = '' }) => {
   const n = squash(item.name);
   if (!must.every((w) => n.includes(squash(w)))) return -Infinity;
   let score = 0;
   prefer.forEach((w) => n.includes(squash(w)) && (score += 2));
-  avoid.forEach((w) => n.includes(squash(w)) && (score -= 3));
+  const wanted = squash([...must, ...prefer, keyword].join(' '));
+  const avoidAll = [...new Set([...avoid, ...ALWAYS_AVOID.filter((w) => !wanted.includes(squash(w)))])];
+  avoidAll.forEach((w) => n.includes(squash(w)) && (score -= 3));
   if (item.price) score += 0.5; // 가격을 읽은 카드가 정보가 확실하다
+  if (item.kind === '티켓∙입장권') score += 1; // NOL 분류
+  else if (item.kind && /교통|숙박/.test(item.kind)) score -= 3;
   return score;
 };
 
