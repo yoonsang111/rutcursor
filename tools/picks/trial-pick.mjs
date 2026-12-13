@@ -6,7 +6,7 @@ import { openPage, openTabWithoutAutomation } from './browser.mjs';
 import { SITES, searchSite, readOpenedSearch, pickBest } from './search.mjs';
 import { convertWaugLink } from './waug.mjs';
 import { convertTripcomLink } from './tripcom.mjs';
-import { readDetail } from './detail.mjs';
+import { readDetail, readPriceAt } from './detail.mjs';
 import { writeDescription } from './describe.mjs';
 import { PARTNER_INTEGRATIONS } from '../../packages/server/src/integrations/index.js';
 
@@ -145,6 +145,25 @@ try {
       ...(r2 ? { runnerUp: { name: r2.name, price: r2.price, url: r2.url, tie } } : {}),
     };
   }
+  // 검색 카드에 가격이 없던 후보(NOL 등)는 상세 페이지에서 가격을 읽는다.
+  // 1등은 설명용 상세 읽기 때 함께 읽으므로(설명을 쓸 때) 여기서는 그 밖의 후보만.
+  const needPrice = Object.entries(results).flatMap(([k, r]) =>
+    r.candidates.map((c, i) => ({ k, r, c, i })).filter(({ c, i }) => !c.price && !(cfg.describe && i === 0)),
+  );
+  if (needPrice.length) console.log('\n━━ 가격 보충 (상세 페이지) ━━');
+  for (const { k, r, c, i } of needPrice) {
+    try {
+      const p = await withFreshTab(page, (tab) => readPriceAt(tab, c.url));
+      if (p) {
+        c.price = p.price;
+        if (i === 0) r.price = p.price;
+        if (i === 1 && r.runnerUp) r.runnerUp.price = p.price;
+      }
+      console.log(`  ${SITES[k].name}${i ? ' 2등' : ''}: ${p ? `${won(p.price)} (${p.from})` : '못 읽음'}`);
+    } catch (err) {
+      console.log(`  ${SITES[k].name}${i ? ' 2등' : ''}: 못 읽음 (${err.message.split('\n')[0]})`);
+    }
+  }
   if (cfg.describe) {
     console.log('\n━━ 상세 페이지 읽기 ━━');
     for (const [siteKey, r] of Object.entries(results)) {
@@ -154,6 +173,10 @@ try {
         else {
           details.push({ site: SITES[siteKey].name, matchedName: r.name, title: d.title, text: d.text });
           console.log(`  ${SITES[siteKey].name}: ${d.text.length}자`);
+          if (!r.candidates[0].price && d.price) {
+            r.candidates[0].price = r.price = d.price;
+            console.log(`    💰 검색 카드에 없던 가격을 상세 페이지에서 읽음: ${won(d.price)} (${d.priceFrom})`);
+          }
         }
       } catch (err) {
         console.log(`  ${SITES[siteKey].name}: 못 읽음 (${err.message.split('\n')[0]})`);
