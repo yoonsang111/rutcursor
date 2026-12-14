@@ -4,7 +4,6 @@ import { ChevronRight } from "lucide-react";
 import { V2HomeHero, HomeTab } from "../components/V2HomeHero";
 import { ProductCard, ProductCardSkeleton } from "../components/ProductCard";
 import { CategoryTile } from "../components/CategoryTile";
-import { HomeBanner, HomeBannerSlide } from "../components/HomeBanner";
 import { useV2Coupons } from "../hooks/useV2Coupons";
 import { formatDiscount } from "../utils/coupons";
 import { Product } from "../data";
@@ -168,34 +167,6 @@ export default function V2HomePage() {
     return rows.filter((row) => row.products.length >= 3);
   }, [topRegions, homeCategories, items]);
 
-  // 맨 위 배너: 인기 지역 사진 + 할인코드 안내
-  const bannerSlides = useMemo(() => {
-    const regionSlides: HomeBannerSlide[] = topRegions
-      .filter((r) => isRealRegion(r.name) && r.image)
-      .slice(0, 3)
-      .map((region, i) => ({
-        key: `region-${region.name}`,
-        to: `/region/${getRegionSlug(region.name)}`,
-        eyebrow: i === 0 ? "지금 가장 많이 찾는 여행지" : "인기 여행지",
-        title: `${region.name} 입장권·패스\n최저가 한 번에 비교`,
-        subtitle: `${region.count}개 상품, 판매처별 가격을 나란히 보여 드려요`,
-        image: region.image,
-      }));
-    const slides = [...regionSlides];
-    if (coupons.length > 0) {
-      // 두 번째 자리에 넣어 사진 사이에 색 있는 장이 끼게 한다
-      slides.splice(Math.min(1, slides.length), 0, {
-        key: "coupons",
-        to: "/coupons",
-        eyebrow: "할인코드",
-        title: "판매처 할인코드\n한 곳에 모았어요",
-        subtitle: `지금 쓸 수 있는 코드 ${coupons.length}개`,
-        background: "linear-gradient(120deg, #1d4ed8 0%, #3470F5 55%, #60a5fa 100%)",
-      });
-    }
-    return slides;
-  }, [topRegions, coupons.length]);
-
   useV2Seo({
     // 정적 셸(generate-seo-route-shells.mjs)과 같은 값이어야 한다.
     // 다르면 JS를 실행하는 검색엔진이 마운트 후의 값을 보게 되어 셸의 SEO 문구가 무효가 된다.
@@ -227,8 +198,6 @@ export default function V2HomePage() {
       {/* 항공권 탭에서는 검색창 하나만 둔다 (아래 티켓 내용은 항공권과 상관이 없다) */}
       {tab === "tour" && (
         <>
-      <HomeBanner slides={bannerSlides} />
-
       {/* 나라 바로가기 — 누르면 그 나라 화면으로 간다 */}
       <div className="flex gap-4 md:gap-5 px-5 md:px-6 pt-5 pb-5 overflow-x-auto hide-scrollbar">
         <Link to="/products" className="flex-none w-[56px] md:w-[76px] text-center">
