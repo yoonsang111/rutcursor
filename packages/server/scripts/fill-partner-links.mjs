@@ -22,13 +22,30 @@ if (!ADMIN_API_KEY) {
 }
 const headers = { 'Content-Type': 'application/json', 'X-Admin-Key': ADMIN_API_KEY };
 
-const toLink = (key, info) => {
+// 마이리얼트립 제휴 링크는 운영 서버가 마이리얼트립 API(mylink)로 만든다 (register-daily-picks 와 같음). 실패하면 원래 주소로.
+const myrealtripLink = async (url) => {
+  if (DRY_RUN || /myrealtrip\.com\/mylink|mrt\.im|myrealt\.rip/i.test(url)) return url;
+  try {
+    const res = await fetch(`${API_BASE_URL}/admin/partner-link`, { method: 'POST', headers, body: JSON.stringify({ partner: 'myrealtrip', url }) });
+    if (!res.ok) throw new Error(`${res.status} ${(await res.text().catch(() => '')).slice(0, 120)}`);
+    const data = await res.json();
+    return isHttpUrl(data?.url) ? data.url : url;
+  } catch (error) {
+    console.warn(`  ! 마이리얼트립 제휴 링크 변환 실패, 원래 주소로 덧붙임: ${url} (${error.message})`);
+    return url;
+  }
+};
+
+const toLink = async (key, info) => {
   if (!info || !isHttpUrl(info.url)) return null;
   const price = Number(info.price);
+  const url = String(info.url).trim();
   return {
     partner: PARTNER_NAME_BY_KEY[key] || key,
-    url: String(info.url).trim(),
-    source: 'manual',
+    url: key === 'myrealtrip' ? await myrealtripLink(url) : url,
+    // 연동번호가 있는 것(마이리얼트립)은 'api' 로 둬야 가격 자동 갱신 배치가 집어간다
+    source: info.externalId ? 'api' : 'manual',
+    ...(info.externalId ? { externalId: String(info.externalId) } : {}),
     ...(info.matchedName ? { sellerProductName: String(info.matchedName).slice(0, 300) } : {}),
     ...(Number.isFinite(price) && price > 0
       ? { price, priceCurrency: 'KRW', priceConditions: '판매처 표시 가격', priceCheckedAt: new Date().toISOString(), ...(info.priceDisplay ? { priceDisplay: info.priceDisplay } : {}) }
@@ -61,7 +78,10 @@ for (const f of files) {
       console.log(`  - ${item.name}: ${partner} 링크가 이미 있음 (건너뜀)`);
       continue;
     }
-    add.push(...(Array.isArray(value) ? value : [value]).map((v) => toLink(key, v)).filter(Boolean));
+    for (const v of Array.isArray(value) ? value : [value]) {
+      const link = await toLink(key, v);
+      if (link) add.push(link);
+    }
   }
   if (!add.length) {
     if (!Object.keys(item.links || {}).length) console.log(`  - ${item.name}: 새로 찾은 링크 없음`);
