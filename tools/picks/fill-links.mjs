@@ -109,7 +109,7 @@ for (const t of targets) {
   }
 
   // 상품명·지역은 운영 상품 그대로 (고를 때 '등록할 상품명과 겹치는 낱말' 비교에 쓰임)
-  const cfg = { ...rules, name: t.name, destination: t.destination, category: t.category, pin: rules.pin || {}, sites, convert: true, describe: false };
+  const cfg = { ...rules, name: t.name, destination: t.destination, category: t.category, pin: rules.pin || {}, sites, convert: true, describe: false, verify: true, sellers: t.sellers || [] };
   const tmp = path.join('out', `fill-${id}.cfg.json`);
   fs.writeFileSync(tmp, JSON.stringify(cfg));
   const out = path.join('out', 'fill', `${id}.json`);
@@ -122,6 +122,7 @@ for (const t of targets) {
   } else {
     none.push(label);
     fs.rmSync(out, { force: true });
+    if (r.status === 75) stoppedForUsage = true; // 같은 상품 확인이 Claude 사용량 부족으로 실패
   }
 }
 console.log(`\n찾아서 만든 것 ${done.length}건:\n${done.map((d) => `  - ${d}`).join('\n')}\n못 찾음 ${none.length}건:\n${none.map((d) => `  - ${d}`).join('\n')}`);

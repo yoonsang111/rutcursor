@@ -1,0 +1,28 @@
+name: Remove Partner Links
+
+# 상품에서 잘못 붙은 판매처 링크를 뺀다 (docs/fill/remove-links.json 목록대로). 손으로만 실행.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '운영에 반영하지 않고 계획만 출력'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  remove:
+    environment: production # 운영 비밀값은 main 전용 금고에서만
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 링크 빼기
+        env:
+          ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
+          API_BASE_URL: https://api.tourstream.kr/api
+          REMOVE_FILE: docs/fill/remove-links.json
+          DRY_RUN: ${{ inputs.dry_run == true && '1' || '' }}
+        run: node packages/server/scripts/remove-partner-links.mjs

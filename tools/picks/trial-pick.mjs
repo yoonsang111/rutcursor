@@ -8,6 +8,7 @@ import { convertWaugLink } from './waug.mjs';
 import { convertTripcomLink } from './tripcom.mjs';
 import { readDetail, readPriceAt } from './detail.mjs';
 import { writeDescription } from './describe.mjs';
+import { verifyCandidates } from './verify.mjs';
 import { PARTNER_INTEGRATIONS } from '../../packages/server/src/integrations/index.js';
 
 const cfg = JSON.parse(fs.readFileSync(process.argv[2] || 'trial.json', 'utf8'));
@@ -162,6 +163,19 @@ try {
       console.log(`  ${SITES[k].name}${i ? ' 2등' : ''}: ${p ? `${won(p.price)} (${p.from})` : '못 읽음'}`);
     } catch (err) {
       console.log(`  ${SITES[k].name}${i ? ' 2등' : ''}: 못 읽음 (${err.message.split('\n')[0]})`);
+    }
+  }
+  // 빠진 링크 채우기(fill-links)에서는 제휴 링크를 만들기 전에 같은 상품인지 Claude Code 로 확인한다
+  if (cfg.verify && Object.keys(results).length) {
+    console.log('\n━━ 같은 상품 확인 ━━');
+    try {
+      const siteNames = Object.fromEntries(Object.keys(SITES).map((k) => [k, SITES[k].name]));
+      const v = verifyCandidates({ name: cfg.name, destination: cfg.destination, sellers: cfg.sellers || [], siteNames }, results);
+      v.lines.forEach((l) => console.log(l));
+      for (const r of Object.values(results)) delete r.runnerUp; // 판매처마다 1개만 남았다
+    } catch (err) {
+      stopCode = err.code === 'USAGE_LIMIT' ? 75 : 76;
+      console.log(`  ⏸️ ${err.message} — 확인 안 된 링크는 붙이지 않습니다`);
     }
   }
   if (cfg.describe) {
