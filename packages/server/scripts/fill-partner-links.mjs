@@ -1,6 +1,6 @@
 // 이미 등록된 상품에 빠진 판매처 링크만 덧붙이는 일회성 스크립트 (예: 와그 로그인이 풀려 빠진 와그 링크).
-// 입력: FILL_DIR 의 JSON 파일들 (맥북 trial-pick 결과 형식: { name, links: { waug: {...} | [...] } })
-// - 상품은 이름으로 찾는다 (임시저장 포함). 없으면 건너뜀.
+// 입력: FILL_DIR 의 JSON 파일들 (맥북 trial-pick 결과 형식: { productId?, name, links: { waug: {...} | [...] } })
+// - 상품은 상품 번호(productId)로, 없으면 이름으로 찾는다 (임시저장 포함). 없으면 건너뜀.
 // - 그 판매처 링크가 이미 하나라도 있으면 건너뜀 (사람이 넣거나 고른 것을 건드리지 않음).
 // - 기존 판매처는 정체(판매처·주소·외부번호)만 다시 보내 서버가 저장된 가격·상품명 등을 그대로 둔다.
 // 사용법: ADMIN_API_KEY=... FILL_DIR=out/fill node scripts/fill-partner-links.mjs   (DRY_RUN=1 이면 계획만)
@@ -46,7 +46,9 @@ let updated = 0;
 let failed = 0;
 for (const f of files) {
   const item = JSON.parse(fs.readFileSync(path.join(FILL_DIR, f), 'utf8'));
-  const product = products.find((p) => norm(p.name) === norm(item.name));
+  const product = item.productId
+    ? products.find((p) => String(p.id) === String(item.productId))
+    : products.find((p) => norm(p.name) === norm(item.name));
   if (!product) {
     console.log(`  - ${item.name}: 운영에 없음 (건너뜀)`);
     continue;
@@ -67,6 +69,7 @@ for (const f of files) {
   }
   const keep = current.map((l) => ({ partner: l.partner, url: l.url, source: l.source === 'api' ? 'api' : 'manual', ...(l.externalId ? { externalId: l.externalId } : {}) }));
   const body = { partnerLinks: [...keep, ...add], ...(product.rev != null ? { baseRev: product.rev } : {}) };
+  if (item.rules) console.log(`  (요청 파일 없이 새로 만든 규칙: 꼭 ${JSON.stringify(item.rules.must)} · 검색어 ${item.rules.keyword})`);
   const label = add.map((l) => `${l.partner} ${l.price ? `${l.price.toLocaleString('ko-KR')}원` : '가격 없음'}`).join(', ');
   if (DRY_RUN) {
     console.log(`  ✓ (계획) ${item.name} [id ${product.id}] + ${label}`);

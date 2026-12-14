@@ -1,21 +1,27 @@
 name: Fill Partner Links
 
 # 이미 등록된 상품에 빠진 판매처 링크를 채운다 (예: 와그 로그인이 풀려 빠진 와그 링크). 손으로만 실행.
-# 1) 맥북: 요청 파일의 고르기 규칙대로 지정 판매처만 다시 찾아 제휴 링크를 만든다 (fill-links.mjs)
-# 2) 운영: 그 판매처 링크가 아직 없는 상품에만 덧붙인다 (fill-partner-links.mjs). 다른 링크·가격·공개 상태는 그대로.
+# 1) 운영: 대상 상품을 고른다 — 요청 이름·상품 번호·all (fill-partner-targets.mjs). 임시저장 상품도 보려고 운영 키를 쓴다
+# 2) 맥북: 빠진 판매처만 다시 찾아 제휴 링크를 만든다 (fill-links.mjs)
+#    요청 파일이 있으면 그 고르기 규칙, 없으면 상품명·다른 판매처 상품명으로 Claude Code 가 규칙을 만든다
+# 3) 운영: 그 판매처 링크가 아직 없는 상품에만 덧붙인다 (fill-partner-links.mjs). 다른 링크·가격·공개 상태는 그대로.
 
 on:
   workflow_dispatch:
     inputs:
-      names:
-        description: '요청 이름들 (띄어쓰기로 구분, 예: osaka-kaiyukan shibuya-sky)'
+      targets:
+        description: '대상: 요청 이름·상품 번호 (띄어쓰기로 구분, 예: osaka-kaiyukan 100447) 또는 all (빠진 판매처가 있는 모든 상품)'
         required: true
       sites:
-        description: '채울 판매처 (waug, tripcom, klook, kkday, nol, myrealtrip)'
+        description: '채울 판매처 (waug, tripcom, klook, kkday, nol, myrealtrip — 띄어쓰기로 여러 개)'
         required: false
         default: 'waug'
+      limit:
+        description: '한 번에 처리할 최대 상품 수 (all 일 때 유용, 공개 상품부터)'
+        required: false
+        default: '20'
       dry_run:
-        description: '운영에 반영하지 않고 계획만 출력'
+        description: '운영에 반영하지 않고 계획만 출력 (와그·트립닷컴 제휴 링크는 만들어짐)'
         type: boolean
         default: false
 
@@ -27,19 +33,43 @@ permissions:
   contents: read
 
 jobs:
-  make:
-    runs-on: [self-hosted, korea-mac]
-    timeout-minutes: 120
+  targets:
+    environment: production # 운영 비밀값은 main 전용 금고에서만
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: 채울 상품 고르기
+        env:
+          ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
+          API_BASE_URL: https://api.tourstream.kr/api
+          FILL_TARGETS: ${{ inputs.targets }}
+          FILL_SITES: ${{ inputs.sites }}
+          FILL_LIMIT: ${{ inputs.limit }}
+          FILL_TARGETS_OUT: out/fill-targets.json
+        run: node packages/server/scripts/fill-partner-targets.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fill-targets
+          path: out/fill-targets.json
+          retention-days: 7
+
+  make:
+    needs: targets
+    runs-on: [self-hosted, korea-mac]
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fill-targets
+          path: tools/picks/out
       - name: 도구 설치
         working-directory: tools/picks
         run: npm ci --no-audit --no-fund
       - name: 빠진 링크 찾아 만들기
         working-directory: tools/picks
         env:
-          FILL_NAMES: ${{ inputs.names }}
-          FILL_SITES: ${{ inputs.sites }}
+          FILL_TARGETS_FILE: out/fill-targets.json
         run: node fill-links.mjs
       - uses: actions/upload-artifact@v4
         with:
