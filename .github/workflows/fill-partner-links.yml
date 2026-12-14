@@ -20,6 +20,10 @@ on:
         description: '한 번에 처리할 최대 상품 수 (all 일 때 유용, 공개 상품부터)'
         required: false
         default: '20'
+      list_only:
+        description: '대상 목록만 출력하고 끝냄 (맥북 단계 안 함)'
+        type: boolean
+        default: false
       dry_run:
         description: '운영에 반영하지 않고 계획만 출력 (와그·트립닷컴 제휴 링크는 만들어짐)'
         type: boolean
@@ -55,6 +59,7 @@ jobs:
 
   make:
     needs: targets
+    if: ${{ !inputs.list_only }}
     runs-on: [self-hosted, korea-mac]
     timeout-minutes: 240
     steps:

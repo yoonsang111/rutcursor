@@ -120,3 +120,4 @@ for (const t of targets) {
 if (alreadyFull) console.log(`  (이미 그 판매처 링크가 다 있어 뺀 상품 ${alreadyFull}개)`);
 if (picked.size - alreadyFull > targets.length) console.log(`  (최대 개수를 넘어 이번에 뺀 상품 ${picked.size - alreadyFull - targets.length}개: 다음 실행에서)`);
 for (const n of notFound) console.log(`  ⚠️ ${n}`);
+console.log(`[fill-targets] ids ${targets.map((t) => t.productId).join(' ')}`); // 나눠 돌릴 때 쓰는 한 줄 목록
