@@ -4,6 +4,10 @@ import { ChevronRight } from "lucide-react";
 import { V2HomeHero, HomeTab } from "../components/V2HomeHero";
 import { ProductCard, ProductCardSkeleton } from "../components/ProductCard";
 import { CategoryTile } from "../components/CategoryTile";
+import { HomeBanner, HomeBannerSlide } from "../components/HomeBanner";
+import { useV2Coupons } from "../hooks/useV2Coupons";
+import { formatDiscount } from "../utils/coupons";
+import { Product } from "../data";
 import { useV2Products } from "../hooks/useV2Products";
 import { useRecentlyViewed } from "../hooks/useRecentlyViewed";
 import { useV2Seo } from "../hooks/useV2Seo";
@@ -12,10 +16,49 @@ import { getCountrySlug, getRegionSlug } from "../utils/urlSlugs";
 
 const PARTNER_STRIP = ["마이리얼트립", "KLOOK", "KKday", "와그", "GetYourGuide", "트립닷컴"];
 
+// 인기순. 여러 구역이 같은 기준을 쓴다
+const byPopularity = (a: Product, b: Product) => b.popularityScore - a.popularityScore || b.views - a.views;
+
+// "기타" 처럼 장소가 아닌 묶음은 배너·주제 줄에 내세우지 않는다
+const isRealRegion = (name: string) => Boolean(name) && name !== "기타";
+
+/** 주제별 상품 한 줄. 좌우로 밀어 본다. */
+function ProductRow({
+  title,
+  moreTo,
+  products,
+  countryNameById,
+}: {
+  title: string;
+  moreTo: string;
+  products: Product[];
+  countryNameById: Map<string, string>;
+}) {
+  if (products.length === 0) return null;
+  return (
+    <section className="pt-5">
+      <div className="px-5 md:px-6 flex items-baseline justify-between mb-3.5">
+        <h2 className="text-[19px] md:text-[22px] font-bold tracking-[-0.035em] text-slate-900">{title}</h2>
+        <Link to={moreTo} className="text-[12.5px] md:text-sm text-slate-400 hover:text-brand transition-colors">
+          더보기 &rsaquo;
+        </Link>
+      </div>
+      <div className="flex gap-2.5 md:gap-4 overflow-x-auto hide-scrollbar px-5 md:px-6 pb-1 snap-x scroll-px-5 md:scroll-px-6">
+        {products.map((product) => (
+          <div key={product.id} className="w-[148px] md:w-[218px] flex-none snap-start">
+            <ProductCard product={product} countryName={countryNameById.get(product.countryId)} dense />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function V2HomePage() {
   const { items, categories, countries, getRegionImage, loading } = useV2Products();
   const [tab, setTab] = useState<HomeTab>("tour");
   const { recentIds, clear: clearRecent } = useRecentlyViewed();
+  const { coupons } = useV2Coupons();
 
   // 본 순서 그대로. 그사이 숨겨지거나 지워진 상품은 빠진다
   const recentProducts = useMemo(() => {
@@ -48,11 +91,24 @@ export default function V2HomePage() {
 
   const flaggedPopular = items.filter((p) => p.isPopular);
   const popularPool = flaggedPopular.length > 0 ? flaggedPopular : items;
-  const popularProducts = popularPool
-    .slice()
-    .sort((a, b) => b.popularityScore - a.popularityScore || b.views - a.views)
+  // 한 지역이 줄을 다 차지하면(예: 오사카 유니버설만 줄줄이) 단조로워 보여서, 지역마다 3개까지만 넣는다.
+  // 그래도 10개가 안 차면 남은 상품으로 채운다.
+  const popularProducts = useMemo(() => {
+    const sorted = popularPool.slice().sort(byPopularity);
+    const perRegion = new Map<string, number>();
+    const picked: Product[] = [];
+    const skipped: Product[] = [];
+    sorted.forEach((p) => {
+      const n = perRegion.get(p.region) || 0;
+      if (n < 3) {
+        perRegion.set(p.region, n + 1);
+        picked.push(p);
+      } else skipped.push(p);
+    });
     // PC는 한 줄 5개라 10개(2줄), 모바일 2칸에서도 빈칸이 안 남는다
-    .slice(0, 10);
+    return [...picked, ...skipped].slice(0, 10);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
 
   const recommendedProducts = items
     .filter((p) => p.isRecommended)
@@ -86,6 +142,60 @@ export default function V2HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, countries]);
 
+  // 주제별 줄: 상품이 많은 지역 둘, 상품이 많은 카테고리 하나
+  const themedRows = useMemo(() => {
+    const rows: { key: string; title: string; moreTo: string; products: Product[] }[] = [];
+    topRegions
+      .filter((r) => isRealRegion(r.name))
+      .slice(0, 2)
+      .forEach((region) => {
+        rows.push({
+          key: `region-${region.name}`,
+          title: `${region.name} 인기 BEST`,
+          moreTo: `/region/${getRegionSlug(region.name)}`,
+          products: items.filter((p) => p.region === region.name).sort(byPopularity).slice(0, 10),
+        });
+      });
+    const topCategory = homeCategories[0];
+    if (topCategory) {
+      rows.push({
+        key: `category-${topCategory.id}`,
+        title: `${topCategory.name} 모아보기`,
+        moreTo: `/category/${topCategory.id}`,
+        products: items.filter((p) => p.categoryId === topCategory.id).sort(byPopularity).slice(0, 10),
+      });
+    }
+    return rows.filter((row) => row.products.length >= 3);
+  }, [topRegions, homeCategories, items]);
+
+  // 맨 위 배너: 인기 지역 사진 + 할인코드 안내
+  const bannerSlides = useMemo(() => {
+    const regionSlides: HomeBannerSlide[] = topRegions
+      .filter((r) => isRealRegion(r.name) && r.image)
+      .slice(0, 3)
+      .map((region, i) => ({
+        key: `region-${region.name}`,
+        to: `/region/${getRegionSlug(region.name)}`,
+        eyebrow: i === 0 ? "지금 가장 많이 찾는 여행지" : "인기 여행지",
+        title: `${region.name} 입장권·패스\n최저가 한 번에 비교`,
+        subtitle: `${region.count}개 상품, 판매처별 가격을 나란히 보여 드려요`,
+        image: region.image,
+      }));
+    const slides = [...regionSlides];
+    if (coupons.length > 0) {
+      // 두 번째 자리에 넣어 사진 사이에 색 있는 장이 끼게 한다
+      slides.splice(Math.min(1, slides.length), 0, {
+        key: "coupons",
+        to: "/coupons",
+        eyebrow: "할인코드",
+        title: "판매처 할인코드\n한 곳에 모았어요",
+        subtitle: `지금 쓸 수 있는 코드 ${coupons.length}개`,
+        background: "linear-gradient(120deg, #1d4ed8 0%, #3470F5 55%, #60a5fa 100%)",
+      });
+    }
+    return slides;
+  }, [topRegions, coupons.length]);
+
   useV2Seo({
     // 정적 셸(generate-seo-route-shells.mjs)과 같은 값이어야 한다.
     // 다르면 JS를 실행하는 검색엔진이 마운트 후의 값을 보게 되어 셸의 SEO 문구가 무효가 된다.
@@ -117,6 +227,8 @@ export default function V2HomePage() {
       {/* 항공권 탭에서는 검색창 하나만 둔다 (아래 티켓 내용은 항공권과 상관이 없다) */}
       {tab === "tour" && (
         <>
+      <HomeBanner slides={bannerSlides} />
+
       {/* 나라 바로가기 — 누르면 그 나라 화면으로 간다 */}
       <div className="flex gap-4 md:gap-5 px-5 md:px-6 pt-5 pb-5 overflow-x-auto hide-scrollbar">
         <Link to="/products" className="flex-none w-[56px] md:w-[76px] text-center">
@@ -147,6 +259,45 @@ export default function V2HomePage() {
           );
         })}
       </div>
+
+      {/* 할인코드 — 판매처마다 흩어진 코드를 홈에서 바로 보여 준다 */}
+      {coupons.length > 0 && (
+        <section className="pb-6">
+          <div className="px-5 md:px-6 flex items-baseline justify-between mb-3">
+            <h2 className="text-[17px] md:text-[20px] font-bold tracking-[-0.035em] text-slate-900">지금 쓸 수 있는 할인코드</h2>
+            <Link to="/coupons" className="text-[12.5px] md:text-sm text-slate-400 hover:text-brand transition-colors">
+              전체 {coupons.length}개 &rsaquo;
+            </Link>
+          </div>
+          <div className="flex gap-2.5 md:gap-3 overflow-x-auto hide-scrollbar px-5 md:px-6">
+            {coupons.slice(0, 8).map((coupon) => {
+              const logo = partnerLogoSrc(coupon.partner);
+              return (
+                <Link
+                  key={coupon.id}
+                  to="/coupons"
+                  className="flex-none w-[210px] md:w-[240px] flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-gradient-to-br from-white to-blue-50/60 hover:border-brand/40 transition-colors"
+                >
+                  <span className="flex-none w-[54px] h-[54px] rounded-lg bg-brand-tint flex flex-col items-center justify-center">
+                    {logo ? (
+                      <img src={logo} alt="" width={20} height={20} className="w-5 h-5 rounded object-contain bg-white" />
+                    ) : (
+                      <span className="text-[9px] font-extrabold text-brand">{coupon.partner}</span>
+                    )}
+                    <span className="mt-0.5 text-[13px] font-extrabold text-brand leading-none truncate max-w-[50px]">
+                      {formatDiscount(coupon.discount)}
+                    </span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[11.5px] font-medium text-slate-400">{coupon.partner}</span>
+                    <span className="block text-[13px] font-bold text-slate-900 leading-snug line-clamp-2">{coupon.label}</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* 판매처 띠 */}
       <div className="px-5 md:px-6 pb-6">
@@ -200,6 +351,16 @@ export default function V2HomePage() {
           </div>
         )}
       </section>
+
+      {/* 주제별 줄 */}
+      {themedRows.length > 0 && (
+        <>
+          <div className="h-2.5 bg-slate-100 mt-8" />
+          {themedRows.map((row) => (
+            <ProductRow key={row.key} title={row.title} moreTo={row.moreTo} products={row.products} countryNameById={countryNameById} />
+          ))}
+        </>
+      )}
 
       {/* 인기 여행지역 + 카테고리 — 넓은 화면에서는 위 상품 5칸 격자에 맞춰 3칸 + 2칸으로 나란히 둔다 (타일 폭 = 상품 카드 폭) */}
       {(topRegions.length > 0 || homeCategories.length > 0) && (
