@@ -89,6 +89,7 @@ const collectCards = (page, reSource, reFlags) =>
     ({ reSource, reFlags }) => {
       const re = new RegExp(reSource, reFlags);
       const priceRe = /(?:₩|KRW|원)\s?[\d,]{3,}|[\d,]{3,}\s?원/;
+      const SEARCH_HEAD = /검색\s*결과|에 대한 결과|search results?\b|\d[\d,]*\s*개의\s*상품/i;
       const out = new Map();
       for (const a of document.querySelectorAll('a[href]')) {
         const href = a.href;
@@ -104,6 +105,9 @@ const collectCards = (page, reSource, reFlags) =>
           const p = card.parentElement;
           const ids = new Set([...p.querySelectorAll('a[href]')].map((x) => idOf(x.href)).filter(Boolean));
           if (ids.size > 1 || (ids.size === 1 && !ids.has(myId))) break;
+          // 검색 결과가 하나뿐이면 다른 상품 링크가 없어 화면 머리(“‘시부야 스카이’에 대한 검색 결과”)까지 올라갔다
+          // (2026-12-13 와그). 페이지 제목·검색 결과 머리가 섞이기 직전에서 멈춘다.
+          if (p.querySelector('h1') || (SEARCH_HEAD.test(p.innerText || '') && !SEARCH_HEAD.test(card.innerText || ''))) break;
           card = p;
         }
         const text = (card.innerText || a.innerText || '').trim();
@@ -121,7 +125,7 @@ const collectCards = (page, reSource, reFlags) =>
         const price = amounts.length ? Math.min(...amounts) : undefined;
         // 이름: 가격·평점·짧은 꼬리표를 뺀 줄 중 가장 긴 것
         // 평점·예약 수 줄(“★ 4.6 (36.9K) • 2M+ 명의 선택”)은 이름이 아니다.
-        const isMeta = (l) => /^[★☆]|명의 선택|^\d(?:\.\d)?\s*\(/.test(l);
+        const isMeta = (l) => /^[★☆]|명의 선택|^\d(?:\.\d)?\s*\(/.test(l) || SEARCH_HEAD.test(l);
         const heading = [...card.querySelectorAll('h1,h2,h3,h4,h5,[class*="title" i]')]
           .map((h) => (h.innerText || '').trim().split('\n')[0].trim())
           .find((t) => t.length >= 6 && !priceRe.test(t) && !isMeta(t));
