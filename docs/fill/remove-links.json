@@ -1,0 +1,152 @@
+[
+  {
+    "productId": 100003,
+    "partner": "NOL",
+    "sellerProductName": "유니버셜 스튜디오 싱가포르™ 익스프레스 패스",
+    "reason": "다른 나라(싱가포르)"
+  },
+  {
+    "productId": 100004,
+    "partner": "NOL",
+    "sellerProductName": "[공식판매처] 유니버셜 스튜디오 재팬 익스프레스  7 & 8 (즉시발권)",
+    "reason": "4/5 상품에 7&8"
+  },
+  {
+    "productId": 100005,
+    "partner": "NOL",
+    "sellerProductName": "유니버셜 스튜디오 싱가포르™ 익스프레스 패스",
+    "reason": "다른 나라(싱가포르)"
+  },
+  {
+    "productId": 100007,
+    "partner": "NOL",
+    "sellerProductName": "[즉시확정] 오사카 난카이 라피트 특급열차 편도권 [슈퍼 시트] 난바역 (신이마미야역, 덴가차야역, 사카이역) → 간사이공항역",
+    "reason": "같은 판매처 중복(레귤러 남김)"
+  },
+  {
+    "productId": 100008,
+    "partner": "NOL",
+    "sellerProductName": "(실물티켓) 도쿄 지하철 메트로 패스",
+    "reason": "다른 도시(도쿄)"
+  },
+  {
+    "productId": 100010,
+    "partner": "와그",
+    "sellerProductName": "오사카 아베노 하루카스 300 전망대 <번지점프 VR 체험>",
+    "reason": "다른 체험"
+  },
+  {
+    "productId": 100010,
+    "partner": "NOL",
+    "sellerProductName": "[즉시발권] 오사카 아베노 하루카스 300 전망대 입장권 (QR 입장 | 오픈 티켓 , 타코야끼 바우처 옵션 선택 가능)",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100012,
+    "partner": "와그",
+    "sellerProductName": "오사카 베이타워 소라니와 온천 티켓",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100013,
+    "partner": "NOL",
+    "sellerProductName": "<아리마 온천 다이코노유> 당일치기 입욕 플랜 (10명 이상 단체 한정)티켓∙입장권",
+    "reason": "단체 한정"
+  },
+  {
+    "productId": 100014,
+    "partner": "KKday",
+    "sellerProductName": "오사카부 아시하라시 이마미야시 에비스 | 튀김 로바타 스미카(로바타 스미카 츠텐카쿠점) | 좌석 예약 전용",
+    "reason": "식당 예약"
+  },
+  {
+    "productId": 100014,
+    "partner": "NOL",
+    "sellerProductName": "[오사카] 일본 츠텐카쿠 타워 체험 어트랙션 다이브 & 워크",
+    "reason": "전망대 입장권 아님(체험)"
+  },
+  {
+    "productId": 100015,
+    "partner": "NOL",
+    "sellerProductName": "[오사카] HEP FIVE 관람차 & 한큐 1day 패스 세트권",
+    "reason": "결합 상품"
+  },
+  {
+    "productId": 100016,
+    "partner": "와그",
+    "sellerProductName": "JR 서일본 간사이 미니패스 디지털 3일권 (QR)",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100016,
+    "partner": "NOL",
+    "sellerProductName": "[즉시확정] WEST QR 간사이 미니패스 3일권",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100018,
+    "partner": "와그",
+    "sellerProductName": "[QR 승차권] 교토, 오사카 게이한 디지털 패스 1일권 (구라마 & 기부네)",
+    "reason": "같은 판매처 중복(다른 구간 포함)"
+  },
+  {
+    "productId": 100018,
+    "partner": "NOL",
+    "sellerProductName": "[즉시확정] 게이한 패스 1일권 / 세트권 #오사카 #교토 #게이한패스 #에이잔전철 #히라카타파크",
+    "reason": "같은 판매처 중복(세트권 포함, 가격 없음)"
+  },
+  {
+    "productId": 100019,
+    "partner": "와그",
+    "sellerProductName": "JR 서일본 간사이 공항 하루카 특급 열차 편도 티켓",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100019,
+    "partner": "NOL",
+    "sellerProductName": "[즉시확정] JR 하루카 공항 특급열차 편도 티켓 (실물 티켓 교환| 간사이 공항 ↔ 오사카, 신오사카, 교토, 나라, 고베, 텐노지 역 사이 구간)",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100024,
+    "partner": "와그",
+    "sellerProductName": "도쿄 스카이트리 전망대 공식 티켓",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100024,
+    "partner": "NOL",
+    "sellerProductName": "도쿄 스카이트리® 전망대 입장권",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100025,
+    "partner": "와그",
+    "sellerProductName": "도쿄타워 메인 데크(150m) 입장권",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100025,
+    "partner": "NOL",
+    "sellerProductName": "도쿄 타워 전망대 입장권 (150m)",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100026,
+    "partner": "NOL",
+    "sellerProductName": "[즉시 발권] 도쿄 롯폰기 힐즈 전망대 입장권 (야경 명소)",
+    "reason": "같은 판매처 중복"
+  },
+  {
+    "productId": 100027,
+    "partner": "NOL",
+    "sellerProductName": "[즉시확정] 도쿄 세이부 전철 일일 패스 #해리포터 스튜디오 #가와고에  #치치부 #1일 #원데이",
+    "reason": "교통 패스(다른 상품)"
+  },
+  {
+    "productId": 100027,
+    "partner": "NOL",
+    "sellerProductName": "[즉시확정] 도쿄 세이부 전철 일일 패스 #해리포터 스튜디오 #가와고에  #치치부 #1일 #원데이",
+    "reason": "교통 패스(다른 상품)"
+  }
+]
