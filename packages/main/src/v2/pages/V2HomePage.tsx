@@ -86,12 +86,6 @@ export default function V2HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, countries]);
 
-  const trending = popularPool
-    .slice()
-    .sort((a, b) => b.popularityScore - a.popularityScore || b.views - a.views)
-    .slice(0, 4)
-    .map((p) => p.name);
-
   useV2Seo({
     // 정적 셸(generate-seo-route-shells.mjs)과 같은 값이어야 한다.
     // 다르면 JS를 실행하는 검색엔진이 마운트 후의 값을 보게 되어 셸의 SEO 문구가 무효가 된다.
@@ -118,7 +112,7 @@ export default function V2HomePage() {
   return (
     // 구역을 끊는 회색 띠가 보이려면 바탕이 흰색이어야 한다 (레이아웃 기본 바탕은 연회색)
     <div className="flex flex-col w-full max-w-[1200px] mx-auto bg-white">
-      <V2HomeHero trending={trending} tab={tab} onTabChange={setTab} />
+      <V2HomeHero tab={tab} onTabChange={setTab} />
 
       {/* 항공권 탭에서는 검색창 하나만 둔다 (아래 티켓 내용은 항공권과 상관이 없다) */}
       {tab === "tour" && (
