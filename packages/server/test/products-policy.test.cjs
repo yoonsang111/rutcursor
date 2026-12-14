@@ -374,3 +374,20 @@ test('복구 기간에 예전 버전이 isAvailable만 바꾼 상품: 공개였�
     assert.deepEqual(all, { 1: 'hidden', 2: 'needs_classification', 3: 'published' });
   } finally { await s.stop(); }
 });
+
+test('등록·수정 시각: 서버가 createdAt·updatedAt을 정하고(요청 값은 무시), 수정하면 updatedAt만 바뀜, 손님 응답에는 없음', async () => {
+  const s = await startServer();
+  try {
+    const created = await (await fetch(`${s.base}/products`, { method: 'POST', headers: admin, body: JSON.stringify({ name: '시각 상품', createdAt: '2000-01-01T00:00:00.000Z', updatedAt: '2000-01-01T00:00:00.000Z' }) })).json();
+    assert.ok(Date.parse(created.createdAt) > Date.parse('2020-01-01'), '요청이 보낸 등록 시각은 쓰지 않음');
+    assert.equal(created.updatedAt, created.createdAt);
+    await new Promise((r) => setTimeout(r, 10));
+    const put = await fetch(`${s.base}/products/${created.id}`, { method: 'PUT', headers: admin, body: JSON.stringify({ name: '시각 상품 2', createdAt: '2000-01-01T00:00:00.000Z' }) });
+    assert.equal(put.status, 200);
+    const updated = await put.json();
+    assert.equal(updated.createdAt, created.createdAt, '등록 시각은 그대로');
+    assert.ok(Date.parse(updated.updatedAt) > Date.parse(created.updatedAt), '수정 시각은 새로');
+    const pub = await (await fetch(`${s.base}/products/1`)).json();
+    assert.equal(pub.updatedAt, undefined);
+  } finally { await s.stop(); }
+});

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { Button, Field, inputClass } from '../components/ui';
 
 export default function LoginPage() {
   const [password, setPassword] = useState('');
@@ -27,48 +28,35 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50 flex items-center justify-center">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-lg flex items-center justify-center mx-auto mb-4">
-            <span className="text-white text-2xl font-bold">TS</span>
+    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600">
+            <span className="text-lg font-bold text-white">TS</span>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">TourStream Admin</h1>
-          <p className="text-gray-600 mt-2">관리자 로그인</p>
+          <h1 className="text-xl font-bold text-gray-900">TourStream Admin</h1>
+          <p className="mt-1 text-sm text-gray-500">관리자 키로 로그인해 주세요</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-              관리자 키
-            </label>
+        <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <Field label="관리자 키" htmlFor="password" error={error || undefined}>
             <input
               type="password"
               id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className={inputClass(!!error)}
               placeholder="관리자 키를 입력하세요"
+              autoComplete="current-password"
+              autoFocus
               required
               disabled={submitting}
             />
-          </div>
-
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-              {error}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full bg-gradient-to-r from-blue-600 to-cyan-600 text-white py-2 rounded-lg hover:from-blue-700 hover:to-cyan-700 transition-all duration-200 font-medium disabled:opacity-60"
-          >
-            {submitting ? '확인 중...' : '로그인'}
-          </button>
+          </Field>
+          <Button type="submit" variant="primary" className="w-full" loading={submitting}>
+            {submitting ? '확인 중…' : '로그인'}
+          </Button>
         </form>
-
       </div>
     </div>
   );

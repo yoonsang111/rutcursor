@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useProducts } from '../context/ProductContext';
 import { useCategories } from '../context/CategoryContext';
 import { useLocations } from '../context/LocationContext';
 import { Product, PartnerLink, PartnerAvailability, PublishStatus } from '@tourstream/shared';
 import { api } from '../utils/api';
 import { useUnsavedChangesGuard } from '../components/AdminLayout';
+import { Badge, Button, Card, Chevron, Field, PageHeader, buttonClass, cx, inputClass } from '../components/ui';
+import { errorMessage, useConfirm, useToast } from '../components/feedback';
+import { SITE_URL, STATUS_META, formatRelative, isRealImage, productListPath, publishReadiness } from '../utils/productStatus';
 
 const KNOWN_PARTNER_NAMES = ['마이리얼트립', 'KLOOK', 'KKday', '와그', 'NOL', 'GetYourGuide', '트립닷컴', '쿠팡'];
 
@@ -32,6 +35,23 @@ const AVAILABILITY_LABEL: Record<string, string> = { '': '기록 안 함', avail
 const UNAVAILABLE_REASONS: Record<string, string> = { temporary_soldout: '일시 품절', sales_stopped: '판매 중지', sales_ended: '판매 종료 (근거 필요)' };
 const UNKNOWN_REASONS: Record<string, string> = { not_checked: '아직 확인 안 함', access_failed: '접근 실패', captcha: 'CAPTCHA', price_missing: '가격 누락', other: '기타' };
 const splitList = (text: string) => text.split(',').map((v) => v.trim()).filter(Boolean);
+const MAX_IMAGE_FILE_BYTES = 5 * 1024 * 1024;
+// 공개 준비 항목 → 화면에서 옮겨 갈 칸
+const READINESS_TARGET: Record<string, string> = {
+  name: 'field-name',
+  description: 'field-description',
+  images: 'section-images',
+  partnerLinks: 'field-partnerLinks',
+  categories: 'field-categories',
+  locations: 'field-locations',
+};
+const readFileAsDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('읽기 실패')));
+    reader.onerror = () => reject(new Error('읽기 실패'));
+    reader.readAsDataURL(file);
+  });
 
 interface PartnerSearchResult {
   externalId: string;
@@ -91,6 +111,11 @@ export default function ProductFormPage() {
   const { addProduct, updateProduct, getProduct } = useProducts();
   const { mainCategories, getSubCategoriesByMain } = useCategories();
   const { countries, getRegionsByCountry } = useLocations();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [imageUrlInput, setImageUrlInput] = useState('');
 
   const isEdit = !!id;
   const product = id ? getProduct(id) : null;
@@ -248,14 +273,27 @@ export default function ProductFormPage() {
     return () => window.removeEventListener('popstate', onPopState, true);
   }, []);
 
-  const handleCancel = () => {
-    if (isDirty && !window.confirm(LEAVE_MESSAGE)) return;
+  const handleCancel = async () => {
+    if (isDirty && !(await confirm({ title: '저장하지 않은 변경 내용이 있어요', message: '그래도 나갈까요? 입력한 내용은 사라져요.', confirmLabel: '나가기', cancelLabel: '계속 편집', tone: 'danger' }))) return;
     // 이탈 확인용으로 쌓아 둔 기록 한 칸을 덮어써서 뒤로가기 기록이 어지러워지지 않게 한다.
-    navigate('/products', { replace: guardPushedRef.current });
+    navigate(productListPath(), { replace: guardPushedRef.current });
   };
+
+  // Ctrl/⌘ + S = 저장
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        formRef.current?.requestSubmit();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
 
     const partnerLinks = formData.partnerLinks
       .map((link) => ({ ...link, partner: link.partner.trim(), url: link.url.trim() }))
@@ -353,6 +391,7 @@ export default function ProductFormPage() {
       partnerLinks,
     } as any;
 
+    setSaving(true);
     try {
       if (isEdit && id) {
         await updateProduct(id, { ...productData, baseRev: formData.baseRev } as any);
@@ -360,17 +399,58 @@ export default function ProductFormPage() {
         await addProduct(productData);
       }
       setSavedSnapshot(JSON.stringify(formData));
+      toast.success(isEdit ? '상품을 저장했어요' : '상품을 등록했어요', `${formData.name} · ${STATUS_META[formData.publishStatus].label}`);
       // 이탈 확인용으로 쌓아 둔 기록 한 칸을 덮어써서 뒤로가기 기록이 어지러워지지 않게 한다.
-      navigate('/products', { replace: guardPushedRef.current });
+      navigate(productListPath(), { replace: guardPushedRef.current });
     } catch (error: any) {
       console.error('상품 저장 실패:', error);
-      const message = typeof error?.message === 'string' && error.message.trim()
-        ? error.message
-        : '상품 저장에 실패했습니다. 다시 시도해주세요.';
       // 저장 버튼 바로 위에 보여 준다
-      setErrors((prev) => ({ ...prev, submit: message }));
+      setErrors((prev) => ({ ...prev, submit: errorMessage(error, '상품 저장에 실패했습니다. 다시 시도해주세요.') }));
+    } finally {
+      setSaving(false);
     }
   };
+
+  // ---- 사진 ----
+  const realImages = formData.images.filter((img) => img.trim() !== '');
+  const setImages = (images: string[]) => setFormData((prev) => ({ ...prev, images: images.length ? images : [''] }));
+  const addImageFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const added: string[] = [];
+    const tooBig: string[] = [];
+    for (const file of Array.from(files)) {
+      if (!file.type.startsWith('image/')) continue;
+      if (file.size > MAX_IMAGE_FILE_BYTES) {
+        tooBig.push(file.name);
+        continue;
+      }
+      try {
+        added.push(await readFileAsDataUrl(file));
+      } catch {
+        tooBig.push(file.name);
+      }
+    }
+    if (tooBig.length) toast.error('일부 사진을 넣지 못했어요', `5MB 이하 이미지 파일만 넣을 수 있어요: ${tooBig.join(', ')}`);
+    if (added.length) setFormData((prev) => ({ ...prev, images: [...prev.images.filter((i) => i.trim() !== ''), ...added] }));
+  };
+  const addImageUrl = () => {
+    const url = imageUrlInput.trim();
+    if (!url) return;
+    setFormData((prev) => ({ ...prev, images: [...prev.images.filter((i) => i.trim() !== ''), url] }));
+    setImageUrlInput('');
+  };
+  const removeImage = (index: number) => setImages(realImages.filter((_, i) => i !== index));
+  const moveImage = (index: number, delta: number) => {
+    const next = [...realImages];
+    const target = index + delta;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setImages(next);
+  };
+
+  const readiness = publishReadiness({ ...formData, images: realImages });
+  const missingRequired = readiness.filter((i) => i.required && !i.ok);
+  const scrollTo = (targetId: string) => document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const addTag = () => {
     if (tagInput.trim() && !formData.tags.includes(tagInput.trim())) {
@@ -568,443 +648,215 @@ export default function ProductFormPage() {
     });
   }, [countries, locationSearch, getRegionsByCountry]);
 
+  const statusMeta = STATUS_META[formData.publishStatus];
+  const errorCount = Object.keys(errors).filter((k) => k !== 'submit').length;
+
+  const saveBox = (
+    <div className="space-y-2">
+      {errors.submit && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{errors.submit}</p>}
+      {!errors.submit && errorCount > 0 && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">빨간 글씨로 표시된 칸 {errorCount}곳을 확인해 주세요.</p>
+      )}
+      {isDirty && errorCount === 0 && !errors.submit && <p className="text-xs text-amber-600">● 저장하지 않은 변경 내용이 있어요</p>}
+      <div className="flex gap-2">
+        <Button type="submit" variant="primary" className="flex-1" loading={saving}>
+          {isEdit ? '저장' : '등록'}
+        </Button>
+        <Button onClick={handleCancel}>취소</Button>
+      </div>
+      <p className="hidden text-center text-[11px] text-gray-400 xl:block">Ctrl/⌘ + S 로도 저장할 수 있어요</p>
+    </div>
+  );
+
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">
-        {isEdit ? '상품 수정' : '상품 등록'}
-      </h1>
+      <PageHeader
+        back={
+          <Link to={productListPath()} className="text-sm text-gray-500 hover:text-gray-800">
+            ← 상품 목록
+          </Link>
+        }
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            {isEdit ? formData.name || '상품 수정' : '상품 등록'}
+            {isEdit && <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>}
+          </span>
+        }
+        description={
+          isEdit
+            ? [`#${id}`, product?.views !== undefined ? `조회수 ${product.views.toLocaleString()}` : '', product?.updatedAt ? `${formatRelative(product.updatedAt)} 수정` : ''].filter(Boolean).join(' · ')
+            : '새 상품은 초안으로 시작해요. 내용을 채우고 검수한 뒤 공개로 바꿔 주세요.'
+        }
+        actions={
+          isEdit && formData.publishStatus === 'published' ? (
+            <a href={`${SITE_URL}/product/${id}`} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'sm')}>
+              손님 화면에서 보기 ↗
+            </a>
+          ) : undefined
+        }
+      />
 
-      <form onSubmit={handleSubmit} noValidate className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6">
-        {/* 상품명 */}
-        <div id="field-name">
-          <label className="block text-xs font-medium text-gray-700 mb-2">
-            상품명 *
-          </label>
-          <input
-            type="text"
-            value={formData.name}
-            onChange={(e) => { setFormData({ ...formData, name: e.target.value }); clearError('name'); }}
-            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.name ? 'border-red-500' : 'border-gray-300'}`}
-            aria-invalid={!!errors.name}
-          />
-          {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
-        </div>
-
-        {/* 설명 */}
-        <div id="field-description">
-          <label className="block text-xs font-medium text-gray-700 mb-2">
-            설명 *
-          </label>
-          <textarea
-            value={formData.description}
-            onChange={(e) => { setFormData({ ...formData, description: e.target.value }); clearError('description'); }}
-            rows={4}
-            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.description ? 'border-red-500' : 'border-gray-300'}`}
-            aria-invalid={!!errors.description}
-          />
-          {errors.description && <p className="mt-1 text-xs text-red-600">{errors.description}</p>}
-        </div>
-
-        {/* 가격/평점 */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div id="field-price">
-            <label className="block text-xs font-medium text-gray-700 mb-2">
-              대표 가격 (원)
-            </label>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              value={formData.price}
-              data-error-key="price"
-              data-error-label="대표 가격"
-              onChange={(e) => { setFormData({ ...formData, price: e.target.value }); clearError('price'); }}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.price ? 'border-red-500' : 'border-gray-300'}`}
-              aria-invalid={!!errors.price}
-              placeholder="예: 55000"
-            />
-            {errors.price && <p className="mt-1 text-xs text-red-600">{errors.price}</p>}
-          </div>
-          <div id="field-rating">
-            <label className="block text-xs font-medium text-gray-700 mb-2">
-              평점 (선택)
-            </label>
-            <input
-              type="number"
-              min="0"
-              max="5"
-              step="0.1"
-              value={formData.rating}
-              data-error-key="rating"
-              data-error-label="평점"
-              onChange={(e) => { setFormData({ ...formData, rating: e.target.value }); clearError('rating'); }}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.rating ? 'border-red-500' : 'border-gray-300'}`}
-              aria-invalid={!!errors.rating}
-              placeholder="예: 4.8"
-            />
-            {errors.rating && <p className="mt-1 text-xs text-red-600">{errors.rating}</p>}
-          </div>
-          <div id="field-reviewCount">
-            <label className="block text-xs font-medium text-gray-700 mb-2">
-              리뷰 수 (선택)
-            </label>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              value={formData.reviewCount}
-              data-error-key="reviewCount"
-              data-error-label="리뷰 수"
-              onChange={(e) => { setFormData({ ...formData, reviewCount: e.target.value }); clearError('reviewCount'); }}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.reviewCount ? 'border-red-500' : 'border-gray-300'}`}
-              aria-invalid={!!errors.reviewCount}
-              placeholder="예: 186"
-            />
-            {errors.reviewCount && <p className="mt-1 text-xs text-red-600">{errors.reviewCount}</p>}
-            <p className="mt-1 text-[11px] text-gray-400">평점을 입력하려면 리뷰 수도 함께 입력해야 화면에 표시돼요.</p>
-          </div>
-        </div>
-
-        {/* 이미지 */}
-        <div>
-          <label className="block text-xs font-medium text-gray-700 mb-2">
-            이미지
-          </label>
-          <div className="space-y-3">
-            {formData.images.map((image, index) => (
-              <div key={index} className="border border-gray-300 rounded-lg p-4">
-                <div className="flex gap-2 mb-2">
-                  {/* 파일 업로드 */}
+      <form ref={formRef} onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-6">
+          {/* 기본 정보 */}
+          <Card id="section-basic" title="기본 정보">
+            <div className="space-y-5">
+              <Field id="field-name" label="상품명" htmlFor="product-name" required error={errors.name}>
+                <input
+                  id="product-name"
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => { setFormData({ ...formData, name: e.target.value }); clearError('name'); }}
+                  className={inputClass(!!errors.name)}
+                  aria-invalid={!!errors.name}
+                  placeholder="예: 오사카 유니버설 스튜디오 재팬 입장권"
+                />
+              </Field>
+              <Field id="field-description" label="설명" htmlFor="product-description" required error={errors.description} hint={`${formData.description.length.toLocaleString()}자`}>
+                <textarea
+                  id="product-description"
+                  value={formData.description}
+                  onChange={(e) => { setFormData({ ...formData, description: e.target.value }); clearError('description'); }}
+                  rows={5}
+                  className={inputClass(!!errors.description)}
+                  aria-invalid={!!errors.description}
+                />
+              </Field>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <Field id="field-price" label="대표 가격 (원)" htmlFor="product-price" error={errors.price} hint="모르면 비워 두세요">
                   <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        const reader = new FileReader();
-                        reader.onloadend = () => {
-                          const base64String = reader.result as string;
-                          const newImages = [...formData.images];
-                          newImages[index] = base64String;
-                          setFormData({ ...formData, images: newImages });
-                        };
-                        reader.readAsDataURL(file);
-                      }
-                    }}
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                    id="product-price"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={formData.price}
+                    data-error-key="price"
+                    data-error-label="대표 가격"
+                    onChange={(e) => { setFormData({ ...formData, price: e.target.value }); clearError('price'); }}
+                    className={inputClass(!!errors.price)}
+                    aria-invalid={!!errors.price}
+                    placeholder="예: 55000"
                   />
-                  {formData.images.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const newImages = formData.images.filter((_, i) => i !== index);
-                        setFormData({ ...formData, images: newImages });
-                      }}
-                      className="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 text-xs"
-                    >
-                      삭제
-                    </button>
-                  )}
-                </div>
-                {/* 이미지 미리보기 */}
-                {image && (
-                  <div className="mt-2">
-                    <img
-                      src={image}
-                      alt={`미리보기 ${index + 1}`}
-                      className="max-w-xs max-h-32 object-cover rounded border border-gray-200"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
+                </Field>
+                <Field id="field-rating" label="평점 (선택)" htmlFor="product-rating" error={errors.rating}>
+                  <input
+                    id="product-rating"
+                    type="number"
+                    min="0"
+                    max="5"
+                    step="0.1"
+                    value={formData.rating}
+                    data-error-key="rating"
+                    data-error-label="평점"
+                    onChange={(e) => { setFormData({ ...formData, rating: e.target.value }); clearError('rating'); }}
+                    className={inputClass(!!errors.rating)}
+                    aria-invalid={!!errors.rating}
+                    placeholder="예: 4.8"
+                  />
+                </Field>
+                <Field id="field-reviewCount" label="리뷰 수 (선택)" htmlFor="product-reviewCount" error={errors.reviewCount} hint="평점은 리뷰 수도 있어야 화면에 표시돼요">
+                  <input
+                    id="product-reviewCount"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={formData.reviewCount}
+                    data-error-key="reviewCount"
+                    data-error-label="리뷰 수"
+                    onChange={(e) => { setFormData({ ...formData, reviewCount: e.target.value }); clearError('reviewCount'); }}
+                    className={inputClass(!!errors.reviewCount)}
+                    aria-invalid={!!errors.reviewCount}
+                    placeholder="예: 186"
+                  />
+                </Field>
+              </div>
+            </div>
+          </Card>
+
+          {/* 사진 */}
+          <Card id="section-images" title="사진" description="첫 번째 사진이 대표 사진이에요. 화살표로 순서를 바꿀 수 있어요.">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+              {realImages.map((src, index) => (
+                <div key={`${index}-${src.slice(0, 40)}`} className="group relative overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+                  <img src={src} alt={`사진 ${index + 1}`} className="aspect-[4/3] w-full object-cover" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+                  <div className="absolute left-1.5 top-1.5 flex gap-1">
+                    {index === 0 && <Badge tone="blue">대표</Badge>}
+                    {!isRealImage(src) && <Badge tone="red" title="placeholder·잘못된 주소는 공개에 쓸 수 없어요">사용 불가</Badge>}
                   </div>
-                )}
-                {/* URL 입력 (선택사항) */}
-                <div className="mt-2">
-                  <input
-                    type="text"
-                    value={image.startsWith('data:') ? '' : image}
-                    onChange={(e) => {
-                      const newImages = [...formData.images];
-                      newImages[index] = e.target.value;
-                      setFormData({ ...formData, images: newImages });
-                    }}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs"
-                    placeholder="또는 이미지 URL 입력"
-                  />
+                  <div className="flex items-center justify-between gap-1 border-t border-gray-200 bg-white px-1.5 py-1">
+                    <div className="flex gap-0.5">
+                      <button type="button" onClick={() => moveImage(index, -1)} disabled={index === 0} className="h-6 w-6 rounded text-gray-500 hover:bg-gray-100 disabled:opacity-30" aria-label={`사진 ${index + 1} 앞으로`}>‹</button>
+                      <button type="button" onClick={() => moveImage(index, 1)} disabled={index === realImages.length - 1} className="h-6 w-6 rounded text-gray-500 hover:bg-gray-100 disabled:opacity-30" aria-label={`사진 ${index + 1} 뒤로`}>›</button>
+                    </div>
+                    {!src.startsWith('data:') && (
+                      <a href={src} target="_blank" rel="noreferrer" className="truncate text-[10px] text-gray-400 hover:text-gray-600" title={src}>원본↗</a>
+                    )}
+                    <button type="button" onClick={() => removeImage(index)} className="h-6 rounded px-1.5 text-xs text-red-600 hover:bg-red-50" aria-label={`사진 ${index + 1} 삭제`}>삭제</button>
+                  </div>
                 </div>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => setFormData({ ...formData, images: [...formData.images, ''] })}
-              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-xs"
-            >
-              이미지 추가
-            </button>
-          </div>
-        </div>
-
-        {/* 카테고리 - 검색 + 아코디언 */}
-        <div id="field-categories">
-          <label className="block text-xs font-medium text-gray-700 mb-2">
-            카테고리 *
-          </label>
-          <div className="mb-3">
-            <input
-              type="text"
-              value={categorySearch}
-              onChange={(e) => setCategorySearch(e.target.value)}
-              placeholder="카테고리 검색..."
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
-          <div className="border border-gray-300 rounded-lg p-4 max-h-96 overflow-y-auto">
-            {filteredMainCategories.length > 0 ? (
-              <div className="space-y-2">
-                {filteredMainCategories.map((main) => {
-                  const subs = getSubCategoriesByMain(main.id);
-                  const isExpanded = expandedMainCategories.has(main.id);
-                  const searchLower = categorySearch.toLowerCase();
-                  const filteredSubs = subs.filter(sub =>
-                    !categorySearch || sub.name.toLowerCase().includes(searchLower)
-                  );
-                  const mainSelected = formData.categories.includes(main.name);
-
-                  return (
-                    <div key={main.id} className="border-b border-gray-200 last:border-b-0 pb-2 last:pb-0">
-                      {/* 대분류 */}
-                      <div className="flex items-center gap-2 mb-1">
-                        <button
-                          type="button"
-                          onClick={() => toggleMainCategory(main.id)}
-                          className="flex items-center gap-2 flex-1 text-left hover:bg-gray-50 px-2 py-1 rounded"
-                        >
-                          <svg
-                            className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? 'transform rotate-90' : ''}`}
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
-                          <label className="flex items-center gap-2 flex-1 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={mainSelected}
-                              onChange={() => toggleCategory(main.name)}
-                              onClick={(e) => e.stopPropagation()}
-                              className="mr-1"
-                            />
-                            <span className="text-sm font-medium text-gray-900">{main.name}</span>
-                            {filteredSubs.length > 0 && (
-                              <span className="text-xs text-gray-500">({filteredSubs.length}개 소분류)</span>
-                            )}
-                          </label>
-                        </button>
-                      </div>
-                      {/* 소분류 */}
-                      {isExpanded && filteredSubs.length > 0 && (
-                        <div className="ml-6 space-y-1 mt-1">
-                          {filteredSubs.map((sub) => (
-                            <label key={sub.id} className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 px-2 py-1 rounded">
-                              <input
-                                type="checkbox"
-                                checked={formData.categories.includes(sub.name)}
-                                onChange={() => toggleCategory(sub.name)}
-                                className="mr-1"
-                              />
-                              <span className="text-xs text-gray-700">{sub.name}</span>
-                            </label>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-gray-500">등록된 카테고리가 없습니다.</p>
-            )}
-          </div>
-          {/* 선택된 카테고리 표시 */}
-          {formData.categories.length > 0 && (
-            <div className="mt-3">
-              <div className="text-xs text-gray-600 mb-2">선택된 카테고리:</div>
-              <div className="flex flex-wrap gap-2">
-                {formData.categories.map((cat) => (
-                  <span
-                    key={cat}
-                    className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs"
-                  >
-                    {cat}
-                    <button
-                      type="button"
-                      onClick={() => toggleCategory(cat)}
-                      className="text-blue-700 hover:text-blue-900"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
+              ))}
+              <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-gray-300 bg-white text-gray-500 transition-colors hover:border-blue-400 hover:text-blue-600">
+                <span className="text-2xl leading-none">+</span>
+                <span className="text-xs">사진 파일 추가</span>
+                <span className="text-[10px] text-gray-400">여러 장 한 번에 · 5MB 이하</span>
+                <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { addImageFiles(e.target.files); e.target.value = ''; }} />
+              </label>
             </div>
-          )}
-          {errors.categories && <p className="mt-2 text-xs text-red-600">{errors.categories}</p>}
-        </div>
-
-        {/* 지역 - 검색 + 아코디언 */}
-        <div id="field-locations">
-          <label className="block text-xs font-medium text-gray-700 mb-2">
-            지역 *
-          </label>
-          <div className="mb-3">
-            <input
-              type="text"
-              value={locationSearch}
-              onChange={(e) => setLocationSearch(e.target.value)}
-              placeholder="지역 검색..."
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
-          <div className="border border-gray-300 rounded-lg p-4 max-h-96 overflow-y-auto">
-            {filteredCountries.length > 0 ? (
-              <div className="space-y-2">
-                {filteredCountries.map((country) => {
-                  const regs = getRegionsByCountry(country.id);
-                  const isExpanded = expandedCountries.has(country.id);
-                  const searchLower = locationSearch.toLowerCase();
-                  const filteredRegs = regs.filter(region =>
-                    !locationSearch || region.name.toLowerCase().includes(searchLower)
-                  );
-                  const countrySelected = formData.locations.includes(country.name);
-
-                  return (
-                    <div key={country.id} className="border-b border-gray-200 last:border-b-0 pb-2 last:pb-0">
-                      {/* 국가 */}
-                      <div className="flex items-center gap-2 mb-1">
-                        <button
-                          type="button"
-                          onClick={() => toggleCountry(country.id)}
-                          className="flex items-center gap-2 flex-1 text-left hover:bg-gray-50 px-2 py-1 rounded"
-                        >
-                          <svg
-                            className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? 'transform rotate-90' : ''}`}
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
-                          <label className="flex items-center gap-2 flex-1 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={countrySelected}
-                              onChange={() => toggleLocation(country.name)}
-                              onClick={(e) => e.stopPropagation()}
-                              className="mr-1"
-                            />
-                            <span className="text-sm font-medium text-gray-900">{country.name}</span>
-                            {filteredRegs.length > 0 && (
-                              <span className="text-xs text-gray-500">({filteredRegs.length}개 지역)</span>
-                            )}
-                          </label>
-                        </button>
-                      </div>
-                      {/* 지역 */}
-                      {isExpanded && filteredRegs.length > 0 && (
-                        <div className="ml-6 space-y-1 mt-1">
-                          {filteredRegs.map((region) => (
-                            <label key={region.id} className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 px-2 py-1 rounded">
-                              <input
-                                type="checkbox"
-                                checked={formData.locations.includes(region.name)}
-                                onChange={() => toggleLocation(region.name)}
-                                className="mr-1"
-                              />
-                              <span className="text-xs text-gray-700">{region.name}</span>
-                            </label>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-gray-500">등록된 지역이 없습니다.</p>
-            )}
-          </div>
-          {/* 선택된 지역 표시 */}
-          {formData.locations.length > 0 && (
-            <div className="mt-3">
-              <div className="text-xs text-gray-600 mb-2">선택된 지역:</div>
-              <div className="flex flex-wrap gap-2">
-                {formData.locations.map((loc) => (
-                  <span
-                    key={loc}
-                    className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs"
-                  >
-                    {loc}
-                    <button
-                      type="button"
-                      onClick={() => toggleLocation(loc)}
-                      className="text-green-700 hover:text-green-900"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
+            <div className="mt-4 flex gap-2">
+              <input
+                type="url"
+                value={imageUrlInput}
+                onChange={(e) => setImageUrlInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), addImageUrl())}
+                className={inputClass(false, 'flex-1')}
+                placeholder="또는 이미지 주소(https://…)를 붙여 넣고 Enter"
+                aria-label="이미지 주소"
+              />
+              <Button onClick={addImageUrl} disabled={!imageUrlInput.trim()}>주소 추가</Button>
             </div>
-          )}
-          {errors.locations && <p className="mt-2 text-xs text-red-600">{errors.locations}</p>}
-        </div>
+          </Card>
 
-        {/* 태그 */}
-        <div>
-          <label className="block text-xs font-medium text-gray-700 mb-2">
-            태그
-          </label>
-          <div className="flex gap-2 mb-2">
-            <input
-              type="text"
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="태그 입력 후 Enter"
-            />
-            <button
-              type="button"
-              onClick={addTag}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-            >
-              추가
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {formData.tags.map((tag) => (
-              <span
-                key={tag}
-                className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs"
-              >
-                {tag}
-                <button
-                  type="button"
-                  onClick={() => removeTag(tag)}
-                  className="text-blue-700 hover:text-blue-900"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        </div>
+          {/* 카테고리 · 지역 */}
+          <Card id="section-taxonomy" title="카테고리 · 지역" description="대분류·국가 옆 화살표로 펼쳐서 소분류·지역을 고를 수 있어요.">
+            <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
+              <TreePicker
+                id="field-categories"
+                label="카테고리"
+                searchId="category-search"
+                search={categorySearch}
+                onSearch={setCategorySearch}
+                groups={filteredMainCategories.map((main) => ({ id: main.id, name: main.name, children: getSubCategoriesByMain(main.id) }))}
+                expanded={expandedMainCategories}
+                onToggleExpand={toggleMainCategory}
+                selected={formData.categories}
+                onToggle={toggleCategory}
+                childUnit="소분류"
+                emptyText="등록된 카테고리가 없습니다."
+                error={errors.categories}
+                tone="blue"
+              />
+              <TreePicker
+                id="field-locations"
+                label="지역"
+                searchId="location-search"
+                search={locationSearch}
+                onSearch={setLocationSearch}
+                groups={filteredCountries.map((country) => ({ id: country.id, name: country.name, children: getRegionsByCountry(country.id) }))}
+                expanded={expandedCountries}
+                onToggleExpand={toggleCountry}
+                selected={formData.locations}
+                onToggle={toggleLocation}
+                childUnit="지역"
+                emptyText="등록된 지역이 없습니다."
+                error={errors.locations}
+                tone="green"
+              />
+            </div>
+          </Card>
 
-        {/* 예약 URL (파트너 링크) */}
-        <div id="field-partnerLinks" className="space-y-3">
-          <label className="block text-xs font-medium text-gray-700">예약 URL *</label>
+          {/* 판매처 링크 */}
+          <Card title={<span>판매처 링크 <span className="text-red-500">*</span></span>} description="손님이 예약하러 가는 주소예요. 2곳 이상이면 가격 비교가 돼요.">
+        <div id="field-partnerLinks" className="scroll-mt-20 space-y-3">
           <datalist id="known-partner-names">
             {KNOWN_PARTNER_NAMES.map((name) => (
               <option key={name} value={name} />
@@ -1012,7 +864,7 @@ export default function ProductFormPage() {
           </datalist>
           <div className="space-y-3">
             {formData.partnerLinks.map((link, index) => (
-              <div key={index} id={`field-partnerUrl-${index}`} className="border border-gray-200 rounded-lg p-3 space-y-2">
+              <div key={index} id={`field-partnerUrl-${index}`} className="scroll-mt-20 border border-gray-200 rounded-lg p-3 space-y-2 bg-gray-50/40">
                 {link.source === 'api' ? (
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -1050,14 +902,16 @@ export default function ProductFormPage() {
                         value={link.partner}
                         onChange={(e) => updatePartnerLink(index, 'partner', e.target.value)}
                         className="w-40 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs"
-                        placeholder="파트너명"
+                        placeholder="판매처 이름"
+                        aria-label={`판매처 ${index + 1} 이름`}
                       />
                       <input
                         type="url"
                         value={link.url}
                         onChange={(e) => { updatePartnerLink(index, 'url', e.target.value); clearError(`partnerUrl-${index}`); clearError('partnerLinks'); }}
                         className={`flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors[`partnerUrl-${index}`] ? 'border-red-500' : 'border-gray-300'}`}
-                        placeholder="예약 URL"
+                        placeholder="예약 주소 (https://…)"
+                        aria-label={`판매처 ${index + 1} 예약 주소`}
                         aria-invalid={!!errors[`partnerUrl-${index}`]}
                       />
                       <button
@@ -1078,6 +932,7 @@ export default function ProductFormPage() {
                       className={`w-48 px-3 py-2 border rounded-lg ${errors[`partnerPrice-${index}`] ? 'border-red-500' : 'border-gray-300'} focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs`}
                       aria-invalid={!!errors[`partnerPrice-${index}`]}
                       placeholder="가격(선택) - 모르면 비워 두기"
+                      aria-label={`판매처 ${index + 1} 가격`}
                     />
                     {errors[`partnerPrice-${index}`] && <p className="text-xs text-red-600">{errors[`partnerPrice-${index}`]}</p>}
                     {errors[`partnerUrl-${index}`] && <p className="text-xs text-red-600">{errors[`partnerUrl-${index}`]}</p>}
@@ -1112,7 +967,7 @@ export default function ProductFormPage() {
                         type="text"
                         value={partnerSearch.keyword}
                         onChange={(e) => setPartnerSearch({ ...partnerSearch, keyword: e.target.value })}
-                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), runPartnerSearch())}
+                        onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), runPartnerSearch())}
                         className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-xs"
                         placeholder="검색 키워드 (예: 오사카 유니버설 스튜디오)"
                       />
@@ -1220,76 +1075,199 @@ export default function ProductFormPage() {
               </div>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={addPartnerLink}
-            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-xs"
-          >
-            파트너 추가
-          </button>
-          {errors.partnerLinks && <p className="text-xs text-red-600">{errors.partnerLinks}</p>}
+          <Button size="sm" onClick={addPartnerLink}>
+            + 판매처 추가
+          </Button>
+          {errors.partnerLinks && <p className="text-xs text-red-600" role="alert">{errors.partnerLinks}</p>}
         </div>
 
-        {/* 옵션 */}
-        <div className="space-y-3">
-          <label className="flex items-center">
-            <input
-              type="checkbox"
-              checked={formData.isRecommended}
-              onChange={(e) => setFormData({ ...formData, isRecommended: e.target.checked })}
-              className="mr-2"
-            />
-            <span className="text-xs text-gray-700">추천 상품</span>
-          </label>
-          <fieldset className="space-y-1.5">
-            <legend className="text-xs font-semibold text-gray-800 mb-1">공개 상태</legend>
+          </Card>
+
+          {/* 태그 */}
+          <Card title="태그" description="검색에 쓰여요. 입력 후 Enter">
+            <div className="flex gap-2">
+              <input
+                id="product-tag"
+                type="text"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), addTag())}
+                className={inputClass(false, 'flex-1')}
+                placeholder="예: 테마파크"
+                aria-label="태그"
+              />
+              <Button onClick={addTag} disabled={!tagInput.trim()}>추가</Button>
+            </div>
+            {formData.tags.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {formData.tags.map((tag) => (
+                  <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-700">
+                    {tag}
+                    <button type="button" onClick={() => removeTag(tag)} className="text-gray-400 hover:text-gray-700" aria-label={`${tag} 태그 빼기`}>×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {/* 좁은 화면: 저장 버튼을 아래에 고정 */}
+          <div className="sticky bottom-0 z-10 -mx-4 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 xl:hidden">{saveBox}</div>
+        </div>
+
+        {/* 오른쪽: 공개 상태 · 공개 준비 · 저장 */}
+        <aside className="order-first space-y-4 xl:order-none xl:sticky xl:top-20 xl:self-start">
+          <Card title="공개 상태" bodyClassName="space-y-3 px-5 py-4">
             {formData.publishStatus === 'needs_classification' && (
-              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
+              <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
                 분류 필요: 예전 '비활성' 상품을 옮길 때 초안인지 숨김인지 근거가 없었어요. 손님에게는 보이지 않아요. 아래에서 골라 주세요.
               </p>
             )}
-            {PUBLISH_OPTIONS.map((option) => (
-              <label key={option.value} className="flex items-start gap-2">
-                <input
-                  type="radio"
-                  name="publishStatus"
-                  value={option.value}
-                  checked={formData.publishStatus === option.value}
-                  onChange={() => setFormData({ ...formData, publishStatus: option.value })}
-                  className="mt-0.5"
-                />
-                <span className="text-xs text-gray-700">
-                  <b>{option.label}</b> — {option.help}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        </div>
+            <fieldset className="space-y-2">
+              <legend className="sr-only">공개 상태</legend>
+              {PUBLISH_OPTIONS.map((option) => {
+                const checked = formData.publishStatus === option.value;
+                return (
+                  <label key={option.value} className={cx('flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors', checked ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300')}>
+                    <input
+                      type="radio"
+                      name="publishStatus"
+                      value={option.value}
+                      checked={checked}
+                      onChange={() => setFormData({ ...formData, publishStatus: option.value })}
+                      className="mt-0.5"
+                    />
+                    <span className="text-xs text-gray-600">
+                      <b className="block text-sm text-gray-900">{option.label}</b>
+                      {option.help}
+                    </span>
+                  </label>
+                );
+              })}
+            </fieldset>
+            {formData.publishStatus === 'published' && missingRequired.length > 0 && (
+              <p className="rounded-md bg-red-50 px-2.5 py-2 text-xs text-red-700">공개하려면 {missingRequired.map((i) => i.label).join(', ')}이(가) 필요해요. 이대로 저장하면 서버가 거절해요.</p>
+            )}
+            <label className="flex cursor-pointer items-center gap-2 border-t border-gray-100 pt-3 text-sm text-gray-800">
+              <input
+                type="checkbox"
+                checked={formData.isRecommended}
+                onChange={(e) => setFormData({ ...formData, isRecommended: e.target.checked })}
+                className="h-4 w-4 rounded border-gray-300"
+              />
+              추천 상품으로 표시
+            </label>
+          </Card>
 
-        {/* 버튼 (화면 아래에 고정) */}
-        <div className="sticky bottom-0 z-10 -mx-6 -mb-6 px-6 py-3 bg-white/95 backdrop-blur border-t border-gray-200 rounded-b-lg">
-          {errors.submit && <p role="alert" className="mb-2 text-xs text-red-600">{errors.submit}</p>}
-          {!errors.submit && Object.keys(errors).length > 0 && (
-            <p role="alert" className="mb-2 text-xs text-red-600">빨간 글씨로 표시된 칸을 확인해주세요.</p>
-          )}
-          {isDirty && Object.keys(errors).length === 0 && <p className="mb-2 text-xs text-amber-600">저장하지 않은 변경 내용이 있어요.</p>}
-          <div className="flex gap-3">
-            <button
-              type="submit"
-              className="flex-1 bg-gradient-to-r from-blue-600 to-cyan-600 text-white py-2 rounded-lg hover:from-blue-700 hover:to-cyan-700 transition-all duration-200 font-medium"
-            >
-              {isEdit ? '수정하기' : '등록하기'}
-            </button>
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
-            >
-              취소
-            </button>
-          </div>
-        </div>
+          <Card title="공개 준비" description={missingRequired.length === 0 ? '공개에 필요한 항목이 다 있어요' : `필수 항목 ${missingRequired.length}개가 비어 있어요`} bodyClassName="px-3 py-3">
+            <ul className="space-y-0.5">
+              {readiness.map((item) => (
+                <li key={item.key}>
+                  <button type="button" onClick={() => scrollTo(READINESS_TARGET[item.key])} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-gray-50">
+                    <span className={cx('flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold', item.ok ? 'bg-green-100 text-green-700' : item.required ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-500')}>
+                      {item.ok ? '✓' : item.required ? '!' : '–'}
+                    </span>
+                    <span className={cx('flex-1', item.ok ? 'text-gray-500' : 'text-gray-900')}>{item.label}</span>
+                    <span className="text-[11px] text-gray-400">{item.required ? '공개 필수' : '저장 필수'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          <div className="hidden rounded-xl border border-gray-200 bg-white p-4 shadow-sm xl:block">{saveBox}</div>
+        </aside>
       </form>
     </div>
   );
 }
+
+interface TreeGroup {
+  id: string;
+  name: string;
+  children: Array<{ id: string; name: string }>;
+}
+
+// 카테고리(대분류 → 소분류)·지역(국가 → 지역) 고르기. 검색어가 있으면 맞는 항목을 펼쳐서 보여 준다.
+const TreePicker: React.FC<{
+  id: string;
+  label: string;
+  searchId: string;
+  search: string;
+  onSearch: (v: string) => void;
+  groups: TreeGroup[];
+  expanded: Set<string>;
+  onToggleExpand: (id: string) => void;
+  selected: string[];
+  onToggle: (name: string) => void;
+  childUnit: string;
+  emptyText: string;
+  error?: string;
+  tone: 'blue' | 'green';
+}> = ({ id, label, searchId, search, onSearch, groups, expanded, onToggleExpand, selected, onToggle, childUnit, emptyText, error, tone }) => {
+  const keyword = search.trim().toLowerCase();
+  return (
+    <div id={id} className="scroll-mt-20">
+      <label htmlFor={searchId} className="mb-1.5 block text-sm font-medium text-gray-800">
+        {label}
+        <span className="ml-0.5 text-red-500" aria-hidden="true">*</span>
+        <span className="ml-2 text-xs font-normal text-gray-500">{selected.length}개 선택</span>
+      </label>
+      <input id={searchId} type="search" value={search} onChange={(e) => onSearch(e.target.value)} placeholder={`${label} 검색…`} className={inputClass(false, 'mb-2')} />
+      <div className={cx('max-h-80 overflow-y-auto rounded-lg border p-2', error ? 'border-red-400' : 'border-gray-200')}>
+        {groups.length > 0 ? (
+          <ul className="space-y-0.5">
+            {groups.map((group) => {
+              const children = group.children.filter((c) => !keyword || c.name.toLowerCase().includes(keyword) || group.name.toLowerCase().includes(keyword));
+              const open = expanded.has(group.id) || (!!keyword && children.length > 0);
+              const selectedChildren = group.children.filter((c) => selected.includes(c.name)).length;
+              return (
+                <li key={group.id}>
+                  <div className="flex items-center gap-1 rounded-md hover:bg-gray-50">
+                    <button type="button" onClick={() => onToggleExpand(group.id)} className="flex h-7 w-7 items-center justify-center rounded" aria-label={`${group.name} ${open ? '접기' : '펼치기'}`} aria-expanded={open} disabled={group.children.length === 0}>
+                      <Chevron open={open} className={group.children.length === 0 ? 'opacity-0' : ''} />
+                    </button>
+                    <label className="flex flex-1 cursor-pointer items-center gap-2 py-1 pr-2">
+                      <input type="checkbox" checked={selected.includes(group.name)} onChange={() => onToggle(group.name)} className="h-4 w-4 rounded border-gray-300" />
+                      <span className="text-sm font-medium text-gray-900">{group.name}</span>
+                      {group.children.length > 0 && (
+                        <span className="text-xs text-gray-400">
+                          {selectedChildren > 0 ? `${selectedChildren}/` : ''}
+                          {group.children.length}개 {childUnit}
+                        </span>
+                      )}
+                    </label>
+                  </div>
+                  {open && children.length > 0 && (
+                    <ul className="mb-1 ml-8 grid grid-cols-1 gap-x-2 sm:grid-cols-2">
+                      {children.map((child) => (
+                        <li key={child.id}>
+                          <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-gray-50">
+                            <input type="checkbox" checked={selected.includes(child.name)} onChange={() => onToggle(child.name)} className="h-4 w-4 rounded border-gray-300" />
+                            <span className="text-xs text-gray-700">{child.name}</span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="px-2 py-3 text-xs text-gray-500">{keyword ? '검색 결과가 없어요.' : emptyText}</p>
+        )}
+      </div>
+      {selected.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {selected.map((name) => (
+            <span key={name} className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs', tone === 'blue' ? 'bg-blue-50 text-blue-700' : 'bg-green-50 text-green-700')}>
+              {name}
+              <button type="button" onClick={() => onToggle(name)} className="opacity-60 hover:opacity-100" aria-label={`${name} 빼기`}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
+      {error && <p className="mt-1.5 text-xs text-red-600" role="alert">{error}</p>}
+    </div>
+  );
+};

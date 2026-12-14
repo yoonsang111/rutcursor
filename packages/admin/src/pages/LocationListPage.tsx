@@ -1,19 +1,29 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLocations } from '../context/LocationContext';
+import { useProducts } from '../context/ProductContext';
+import { Badge, Button, ButtonLink, Chevron, EmptyState, PageHeader, inputClass } from '../components/ui';
+import { useConfirm, useToast } from '../components/feedback';
 
 export default function LocationListPage() {
-  const navigate = useNavigate();
   const { countries, regions, deleteCountry, deleteRegion, getRegionsByCountry, fillMissingEnglishNames } = useLocations();
+  const { products } = useProducts();
+  const confirm = useConfirm();
+  const toast = useToast();
 
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [expandedCountries, setExpandedCountries] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [filling, setFilling] = useState(false);
 
   // 영어 이름이 비어 있는 곳. 이 숫자가 0이 되면 아래 안내가 사라진다.
   const missingCount =
-    countries.filter((c) => !String(c.englishName || '').trim()).length +
-    regions.filter((r) => !String(r.englishName || '').trim()).length;
+    countries.filter((c) => !String(c.englishName || '').trim()).length + regions.filter((r) => !String(r.englishName || '').trim()).length;
+
+  const usage = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of products) for (const l of p.locations || []) map.set(l, (map.get(l) || 0) + 1);
+    return map;
+  }, [products]);
 
   /*
     영어 이름은 주소가 된다 (/region/osaka). 전에는 이 칸이 없어서 코드가 한글을
@@ -23,214 +33,182 @@ export default function LocationListPage() {
   const handleFill = async () => {
     const preview = await fillMissingEnglishNames({ dryRun: true });
     if (!preview.ok) {
-      alert(`채울 수 없습니다.\n\n${preview.error}`);
+      toast.error('채울 수 없어요', preview.error);
       return;
     }
     if (preview.filled.length === 0) {
-      alert(
-        preview.noMap.length > 0
-          ? `자동으로 채울 수 있는 곳이 없습니다.\n아래는 직접 입력해 주세요.\n\n${preview.noMap.slice(0, 20).join('\n')}`
-          : '모두 채워져 있습니다.',
-      );
+      await confirm({
+        title: preview.noMap.length > 0 ? '자동으로 채울 수 있는 곳이 없어요' : '모두 채워져 있어요',
+        message: preview.noMap.length > 0 ? '아래는 직접 입력해 주세요.' : undefined,
+        details: preview.noMap.slice(0, 50),
+        cancelLabel: null,
+      });
       return;
     }
-
-    const sample = preview.filled.slice(0, 12).join('\n');
-    const more = preview.filled.length > 12 ? `\n… 외 ${preview.filled.length - 12}건` : '';
-    const warn = preview.noMap.length > 0 ? `\n\n표에 없어 못 채우는 곳 ${preview.noMap.length}건은 직접 입력해야 합니다.` : '';
-    if (!window.confirm(`${preview.filled.length}곳의 영어 이름을 채웁니다.\n이미 입력된 곳은 건드리지 않습니다.\n\n${sample}${more}${warn}\n\n저장할까요?`)) return;
-
+    const ok = await confirm({
+      title: `${preview.filled.length}곳의 영어 이름을 채울까요?`,
+      message: `이미 입력된 곳은 건드리지 않아요.${preview.noMap.length > 0 ? `\n표에 없어 못 채우는 ${preview.noMap.length}곳은 직접 입력해야 해요.` : ''}`,
+      details: preview.filled.slice(0, 50),
+      confirmLabel: '채우기',
+    });
+    if (!ok) return;
     setFilling(true);
     const result = await fillMissingEnglishNames();
     setFilling(false);
-    alert(result.ok ? `${result.filled.length}곳을 채웠습니다.` : `저장하지 못했습니다.\n\n${result.error}`);
+    if (result.ok) toast.success(`${result.filled.length}곳을 채웠어요`);
+    else toast.error('저장하지 못했어요', result.error);
   };
 
-  const filteredCountries = countries.filter(country =>
-    country.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-    getRegionsByCountry(country.id).some(region =>
-      region.name.toLowerCase().includes(searchKeyword.toLowerCase())
-    )
+  const keyword = searchKeyword.trim().toLowerCase();
+  const filteredCountries = countries.filter(
+    (country) => country.name.toLowerCase().includes(keyword) || getRegionsByCountry(country.id).some((r) => r.name.toLowerCase().includes(keyword)),
   );
 
-  const toggleCountry = (countryId: string) => {
-    const newExpanded = new Set(expandedCountries);
-    if (newExpanded.has(countryId)) newExpanded.delete(countryId);
-    else newExpanded.add(countryId);
-    setExpandedCountries(newExpanded);
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const handleDelete = async (id: string, name: string, isCountry: boolean) => {
+    const used = usage.get(name) || 0;
+    const ok = await confirm({
+      title: `'${name}' ${isCountry ? '국가' : '지역'}을(를) 삭제할까요?`,
+      message: used > 0 ? `이 ${isCountry ? '국가' : '지역'}를 쓰는 상품이 ${used}개 있어요. 상품에는 이름이 그대로 남지만, 지역표에서는 사라져요.` : '삭제하면 되돌릴 수 없어요.',
+      confirmLabel: '삭제',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    if (isCountry) {
+      if (!deleteCountry(id)) {
+        toast.error('지역이 있는 국가는 삭제할 수 없어요', '지역을 먼저 삭제해 주세요.');
+        return;
+      }
+    } else deleteRegion(id);
+    toast.success(`'${name}'을(를) 삭제했어요`);
   };
 
-  const handleDeleteCountry = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const success = deleteCountry(id);
-    if (!success) alert('지역이 등록된 국가는 삭제할 수 없습니다.');
+  const usageLink = (name: string) => {
+    const n = usage.get(name) || 0;
+    return n > 0 ? (
+      <Link to={`/products?loc=${encodeURIComponent(name)}`} onClick={(e) => e.stopPropagation()} className="text-xs text-blue-600 hover:underline">
+        상품 {n}개
+      </Link>
+    ) : (
+      <span className="text-xs text-gray-400">상품 없음</span>
+    );
   };
 
-  const handleDeleteRegion = (id: string) => {
-    if (window.confirm('정말 삭제하시겠습니까?')) deleteRegion(id);
-  };
+  const thumb = (src: string | undefined, alt: string, size: string) =>
+    src ? (
+      <img src={src} alt={alt} className={`${size} flex-shrink-0 rounded-md border border-gray-200 object-cover`} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+    ) : (
+      <div className={`${size} flex-shrink-0 rounded-md border border-dashed border-gray-300 bg-gray-50`} title="대표 이미지 없음" />
+    );
 
   return (
     <div>
+      <PageHeader
+        title="지역"
+        description="국가를 누르면 지역이 펼쳐져요. 이름 옆 숫자를 누르면 그 지역 상품만 볼 수 있어요."
+        actions={
+          <>
+            <ButtonLink to="/locations/new?type=region" size="sm">
+              + 지역
+            </ButtonLink>
+            <ButtonLink to="/locations/new?type=country" variant="primary" size="sm">
+              + 국가
+            </ButtonLink>
+          </>
+        }
+      />
+
       {missingCount > 0 && (
-        <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center gap-3">
-          <div className="flex-1 min-w-[240px]">
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <div className="min-w-[240px] flex-1">
             <p className="text-sm font-bold text-amber-900">영어 이름이 비어 있는 곳 {missingCount}곳</p>
-            <p className="mt-1 text-xs text-amber-800 leading-relaxed">
-              영어 이름이 주소가 됩니다. 비어 있으면 한글 발음으로 주소가 만들어지고(<code className="font-mono">/country/dokil</code>),
-              그런 주소는 검색엔진에 올라가지 않습니다.
+            <p className="mt-1 text-xs leading-relaxed text-amber-800">
+              영어 이름이 주소가 됩니다. 비어 있으면 한글 발음으로 주소가 만들어지고(<code className="font-mono">/country/dokil</code>), 그런 주소는 검색엔진에 올라가지 않습니다.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleFill}
-            disabled={filling}
-            className="px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-bold hover:bg-amber-700 disabled:opacity-60"
-          >
-            {filling ? '채우는 중…' : '영어 이름 자동 채우기'}
-          </button>
+          <Button onClick={handleFill} loading={filling} className="border-amber-600 bg-amber-600 text-white hover:bg-amber-700">
+            영어 이름 자동 채우기
+          </Button>
         </div>
       )}
 
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">지역 목록</h1>
-        <div className="flex gap-2">
-          <button
-            onClick={() => navigate('/locations/new?type=country')}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-          >
-            국가 등록
-          </button>
-          <button
-            onClick={() => navigate('/locations/new?type=region')}
-            className="px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition-colors font-medium"
-          >
-            지역 등록
-          </button>
-        </div>
-      </div>
+      <input type="search" value={searchKeyword} onChange={(e) => setSearchKeyword(e.target.value)} placeholder="국가·지역 이름으로 검색" aria-label="지역 검색" className={inputClass(false, 'mb-4 max-w-md')} />
 
-      <div className="mb-6">
-        <input
-          type="text"
-          value={searchKeyword}
-          onChange={(e) => setSearchKeyword(e.target.value)}
-          placeholder="지역명으로 검색..."
-          className="w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-        />
-      </div>
-
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         {filteredCountries.length > 0 ? (
-          <div className="divide-y divide-gray-200">
+          <ul className="divide-y divide-gray-100">
             {filteredCountries.map((country) => {
               const regionsList = getRegionsByCountry(country.id);
-              const isExpanded = expandedCountries.has(country.id);
-              const filteredRegs = regionsList.filter(region =>
-                !searchKeyword || region.name.toLowerCase().includes(searchKeyword.toLowerCase())
-              );
-
+              const open = expanded.has(country.id) || (!!keyword && regionsList.some((r) => r.name.toLowerCase().includes(keyword)));
+              const filteredRegs = regionsList.filter((r) => !keyword || r.name.toLowerCase().includes(keyword) || country.name.toLowerCase().includes(keyword));
               return (
-                <div key={country.id} className="border-b border-gray-200 last:border-b-0">
-                  {/* 국가 행 */}
-                  <div
-                    className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 cursor-pointer transition-colors"
-                    onClick={() => toggleCountry(country.id)}
-                  >
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <svg
-                        className={`w-5 h-5 text-gray-400 flex-shrink-0 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
-                        fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                      {country.image ? (
-                        <img
-                          src={country.image}
-                          alt={`${country.name} 이미지`}
-                          className="w-8 h-8 rounded-md object-cover border border-gray-200 flex-shrink-0"
-                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                        />
-                      ) : (
-                        <div className="w-8 h-8 rounded-md bg-gray-100 border border-gray-200 flex items-center justify-center text-[10px] text-gray-400 flex-shrink-0">
-                          없음
-                        </div>
-                      )}
-                      <span className="text-sm font-medium text-gray-900 truncate">{country.name}</span>
-                      <span className="text-xs text-gray-500 flex-shrink-0">({regionsList.length}개 지역)</span>
+                <li key={country.id}>
+                  <div className="flex cursor-pointer items-center gap-3 px-5 py-3 hover:bg-gray-50" onClick={() => toggle(country.id)}>
+                    <Chevron open={open} />
+                    {thumb(country.image, `${country.name} 이미지`, 'h-9 w-9')}
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="truncate text-sm font-semibold text-gray-900">{country.name}</span>
+                      {country.englishName ? <span className="font-mono text-xs text-gray-400">/{country.englishName}</span> : <Badge tone="amber">영어 이름 없음</Badge>}
+                      <span className="text-xs text-gray-500">지역 {regionsList.length}개</span>
+                      {usageLink(country.name)}
                     </div>
-                    <div className="flex items-center gap-2 ml-4 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); navigate(`/locations/${country.id}?type=country`); }}
-                        className="px-3 py-1 text-xs bg-blue-50 text-blue-700 rounded hover:bg-blue-100 border border-blue-200"
-                      >
+                    <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+                      <ButtonLink to={`/locations/${country.id}?type=country`} size="xs" variant="ghost">
                         수정
-                      </button>
-                      <button
-                        onClick={(e) => handleDeleteCountry(country.id, e)}
+                      </ButtonLink>
+                      <Button
+                        size="xs"
+                        variant="dangerGhost"
+                        onClick={() => handleDelete(country.id, country.name, true)}
                         disabled={regionsList.length > 0}
-                        className="px-3 py-1 text-xs text-red-600 hover:text-red-900 disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={regionsList.length > 0 ? '지역이 있어 삭제할 수 없습니다' : ''}
+                        title={regionsList.length > 0 ? '지역이 있어 삭제할 수 없어요' : undefined}
                       >
                         삭제
-                      </button>
+                      </Button>
                     </div>
                   </div>
-
-                  {/* 지역 목록 (아코디언) */}
-                  {isExpanded && (
-                    <div className="bg-gray-50 border-t border-gray-200">
+                  {open && (
+                    <div className="border-t border-gray-100 bg-gray-50/60">
                       {filteredRegs.length > 0 ? (
-                        <div className="divide-y divide-gray-200">
+                        <ul className="divide-y divide-gray-100">
                           {filteredRegs.map((region) => (
-                            <div key={region.id} className="px-6 py-3 pl-14 hover:bg-gray-100">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  {region.image ? (
-                                    <img
-                                      src={region.image}
-                                      alt={`${region.name} 이미지`}
-                                      className="w-6 h-6 rounded object-cover border border-gray-200 flex-shrink-0"
-                                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                    />
-                                  ) : (
-                                    <div className="w-6 h-6 rounded bg-gray-100 border border-gray-200 flex-shrink-0" />
-                                  )}
-                                  <span className="text-sm text-gray-700 truncate">{region.name}</span>
-                                </div>
-                                <div className="flex items-center gap-2 ml-4 flex-shrink-0">
-                                  <button
-                                    onClick={() => navigate(`/locations/${region.id}?type=region`)}
-                                    className="px-3 py-1 text-xs bg-blue-50 text-blue-700 rounded hover:bg-blue-100 border border-blue-200"
-                                  >
-                                    수정
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteRegion(region.id)}
-                                    className="px-3 py-1 text-xs text-red-600 hover:text-red-900"
-                                  >
-                                    삭제
-                                  </button>
-                                </div>
+                            <li key={region.id} className="flex items-center gap-3 py-2.5 pl-12 pr-5">
+                              {thumb(region.image, `${region.name} 이미지`, 'h-7 w-7')}
+                              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                                <span className="truncate text-sm text-gray-800">{region.name}</span>
+                                {region.englishName ? <span className="font-mono text-xs text-gray-400">/{region.englishName}</span> : <Badge tone="amber">영어 이름 없음</Badge>}
+                                {usageLink(region.name)}
                               </div>
-                            </div>
+                              <ButtonLink to={`/locations/${region.id}?type=region`} size="xs" variant="ghost">
+                                수정
+                              </ButtonLink>
+                              <Button size="xs" variant="dangerGhost" onClick={() => handleDelete(region.id, region.name, false)}>
+                                삭제
+                              </Button>
+                            </li>
                           ))}
-                        </div>
+                        </ul>
                       ) : (
-                        <div className="px-6 py-4 pl-14 text-sm text-gray-500">
-                          {searchKeyword ? '검색 결과가 없습니다.' : '등록된 지역이 없습니다.'}
-                        </div>
+                        <p className="py-3 pl-12 text-sm text-gray-500">{keyword ? '검색 결과가 없어요.' : '등록된 지역이 없어요.'}</p>
                       )}
                     </div>
                   )}
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         ) : (
-          <div className="text-center py-12">
-            <p className="text-gray-500">등록된 국가가 없습니다.</p>
-          </div>
+          <EmptyState
+            title={keyword ? '검색 결과가 없어요' : '등록된 국가가 없어요'}
+            action={!keyword ? <ButtonLink to="/locations/new?type=country" variant="primary">국가 등록하기</ButtonLink> : undefined}
+          />
         )}
       </div>
     </div>

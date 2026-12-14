@@ -1,260 +1,213 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useCategories } from '../context/CategoryContext';
+import { useProducts } from '../context/ProductContext';
+import { Button, ButtonLink, Chevron, EmptyState, PageHeader, inputClass } from '../components/ui';
+import { useConfirm, useToast } from '../components/feedback';
 
 export default function CategoryListPage() {
-  const navigate = useNavigate();
-  const {
-    mainCategories,
-    deleteMainCategory,
-    deleteSubCategory,
-    updateMainCategory,
-    updateSubCategory,
-    getSubCategoriesByMain,
-  } = useCategories();
+  const { mainCategories, deleteMainCategory, deleteSubCategory, updateMainCategory, updateSubCategory, getSubCategoriesByMain } = useCategories();
+  const { products } = useProducts();
+  const confirm = useConfirm();
+  const toast = useToast();
 
   const [searchKeyword, setSearchKeyword] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
-  const [expandedMainCategories, setExpandedMainCategories] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  const filteredMainCategories = mainCategories.filter(cat =>
-    cat.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-    getSubCategoriesByMain(cat.id).some(sub => 
-      sub.name.toLowerCase().includes(searchKeyword.toLowerCase())
-    )
+  // 카테고리 이름 → 그 이름을 쓰는 상품 수
+  const usage = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of products) for (const c of p.categories || []) map.set(c, (map.get(c) || 0) + 1);
+    return map;
+  }, [products]);
+
+  const keyword = searchKeyword.trim().toLowerCase();
+  const filteredMainCategories = mainCategories.filter(
+    (cat) => cat.name.toLowerCase().includes(keyword) || getSubCategoriesByMain(cat.id).some((sub) => sub.name.toLowerCase().includes(keyword)),
   );
 
-  const toggleMainCategory = (mainId: string) => {
-    const newExpanded = new Set(expandedMainCategories);
-    if (newExpanded.has(mainId)) {
-      newExpanded.delete(mainId);
-    } else {
-      newExpanded.add(mainId);
-    }
-    setExpandedMainCategories(newExpanded);
-  };
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
-  const handleEdit = (id: string, name: string) => {
+  const startEdit = (id: string, name: string) => {
     setEditingId(id);
     setEditName(name);
   };
 
-  const handleSaveEdit = (id: string, isMain: boolean) => {
-    if (isMain) {
-      updateMainCategory(id, editName);
-    } else {
-      updateSubCategory(id, editName);
+  const saveEdit = (id: string, isMain: boolean, oldName: string) => {
+    const name = editName.trim();
+    if (!name) {
+      toast.error('이름을 입력해 주세요');
+      return;
+    }
+    const problem = isMain ? updateMainCategory(id, name) : updateSubCategory(id, name);
+    if (problem) {
+      toast.error(problem);
+      return;
     }
     setEditingId(null);
     setEditName('');
+    if (name !== oldName) {
+      const used = usage.get(oldName) || 0;
+      toast.success(`'${oldName}' → '${name}'로 바꿨어요`, used > 0 ? `이 이름을 쓰던 상품 ${used}개는 상품 정보에 예전 이름이 남아 있어요. 필요하면 상품에서도 바꿔 주세요.` : undefined);
+    }
   };
 
-  const handleDelete = (id: string, isMain: boolean, e?: React.MouseEvent) => {
-    if (e) {
-      e.stopPropagation();
-    }
+  const handleDelete = async (id: string, name: string, isMain: boolean) => {
+    const used = usage.get(name) || 0;
+    const ok = await confirm({
+      title: `'${name}' ${isMain ? '대분류' : '소분류'}를 삭제할까요?`,
+      message: used > 0 ? `이 카테고리를 쓰는 상품이 ${used}개 있어요. 상품에는 이름이 그대로 남지만, 분류표에서는 사라져요.` : '삭제하면 되돌릴 수 없어요.',
+      confirmLabel: '삭제',
+      tone: 'danger',
+    });
+    if (!ok) return;
     if (isMain) {
-      const success = deleteMainCategory(id);
-      if (!success) {
-        alert('소분류가 등록된 대분류는 삭제할 수 없습니다.');
+      if (!deleteMainCategory(id)) {
+        toast.error('소분류가 있는 대분류는 삭제할 수 없어요', '소분류를 먼저 삭제해 주세요.');
+        return;
       }
-    } else {
-      if (window.confirm('정말 삭제하시겠습니까?')) {
-        deleteSubCategory(id);
-      }
-    }
+    } else deleteSubCategory(id);
+    toast.success(`'${name}'을(를) 삭제했어요`);
   };
+
+  const usageLink = (name: string) => {
+    const n = usage.get(name) || 0;
+    return n > 0 ? (
+      <Link to={`/products?cat=${encodeURIComponent(name)}`} onClick={(e) => e.stopPropagation()} className="text-xs text-blue-600 hover:underline">
+        상품 {n}개
+      </Link>
+    ) : (
+      <span className="text-xs text-gray-400">상품 없음</span>
+    );
+  };
+
+  const editRow = (id: string, isMain: boolean, oldName: string) => (
+    <div className="flex flex-1 items-center gap-2" onClick={(e) => e.stopPropagation()}>
+      <input
+        type="text"
+        value={editName}
+        onChange={(e) => setEditName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === 'Enter') saveEdit(id, isMain, oldName);
+          if (e.key === 'Escape') setEditingId(null);
+        }}
+        className={inputClass(false, 'max-w-xs py-1.5')}
+        aria-label="새 이름"
+        autoFocus
+      />
+      <Button size="sm" variant="primary" onClick={() => saveEdit(id, isMain, oldName)}>
+        저장
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
+        취소
+      </Button>
+    </div>
+  );
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">카테고리 목록</h1>
-        <div className="flex gap-2">
-          <button
-            onClick={() => navigate('/categories/new?type=main')}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-          >
-            대분류 등록
-          </button>
-          <button
-            onClick={() => navigate('/categories/new?type=sub')}
-            className="px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition-colors font-medium"
-          >
-            소분류 등록
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="카테고리"
+        description="대분류를 누르면 소분류가 펼쳐져요. 이름 옆 숫자를 누르면 그 카테고리 상품만 볼 수 있어요."
+        actions={
+          <>
+            <ButtonLink to="/categories/new?type=sub" size="sm">
+              + 소분류
+            </ButtonLink>
+            <ButtonLink to="/categories/new?type=main" variant="primary" size="sm">
+              + 대분류
+            </ButtonLink>
+          </>
+        }
+      />
 
-      {/* 검색 */}
-      <div className="mb-6">
-        <input
-          type="text"
-          value={searchKeyword}
-          onChange={(e) => setSearchKeyword(e.target.value)}
-          placeholder="카테고리명으로 검색..."
-          className="w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-        />
-      </div>
+      <input type="search" value={searchKeyword} onChange={(e) => setSearchKeyword(e.target.value)} placeholder="카테고리 이름으로 검색" aria-label="카테고리 검색" className={inputClass(false, 'mb-4 max-w-md')} />
 
-      {/* 아코디언 형태의 카테고리 목록 */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         {filteredMainCategories.length > 0 ? (
-          <div className="divide-y divide-gray-200">
+          <ul className="divide-y divide-gray-100">
             {filteredMainCategories.map((main) => {
-              const subCategoriesList = getSubCategoriesByMain(main.id);
-              const isExpanded = expandedMainCategories.has(main.id);
-              const isEditing = editingId === main.id;
-              const filteredSubs = subCategoriesList.filter(sub =>
-                !searchKeyword || sub.name.toLowerCase().includes(searchKeyword.toLowerCase())
-              );
-
+              const subs = getSubCategoriesByMain(main.id);
+              const open = expanded.has(main.id) || (!!keyword && subs.some((s) => s.name.toLowerCase().includes(keyword)));
+              const filteredSubs = subs.filter((sub) => !keyword || sub.name.toLowerCase().includes(keyword) || main.name.toLowerCase().includes(keyword));
               return (
-                <div key={main.id} className="border-b border-gray-200 last:border-b-0">
-                  {/* 대분류 헤더 */}
-                  <div
-                    className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 cursor-pointer transition-colors"
-                    onClick={() => !isEditing && toggleMainCategory(main.id)}
-                  >
-                    <div className="flex items-center gap-3 flex-1">
-                      <svg
-                        className={`w-5 h-5 text-gray-400 transition-transform ${isExpanded ? 'transform rotate-90' : ''}`}
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="px-3 py-1 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 flex-1"
-                          autoFocus
-                        />
-                      ) : (
-                        <div className="flex items-center gap-3 flex-1">
-                          <span className="text-sm font-medium text-gray-900">{main.name}</span>
-                          <span className="text-xs text-gray-500">({subCategoriesList.length}개 소분류)</span>
+                <li key={main.id}>
+                  <div className="flex cursor-pointer items-center gap-3 px-5 py-3.5 hover:bg-gray-50" onClick={() => editingId !== main.id && toggle(main.id)}>
+                    <Chevron open={open} />
+                    {editingId === main.id ? (
+                      editRow(main.id, true, main.name)
+                    ) : (
+                      <>
+                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="text-sm font-semibold text-gray-900">{main.name}</span>
+                          <span className="text-xs text-gray-500">소분류 {subs.length}개</span>
+                          {usageLink(main.name)}
                         </div>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                      {isEditing ? (
-                        <>
-                          <button
-                            onClick={() => handleSaveEdit(main.id, true)}
-                            className="px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700"
-                          >
-                            저장
-                          </button>
-                          <button
-                            onClick={() => setEditingId(null)}
-                            className="px-3 py-1 text-xs bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
-                          >
-                            취소
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleEdit(main.id, main.name);
-                            }}
-                            className="px-3 py-1 text-xs text-blue-600 hover:text-blue-900"
-                          >
-                            수정
-                          </button>
-                          <button
-                            onClick={(e) => handleDelete(main.id, true, e)}
-                            disabled={subCategoriesList.length > 0}
-                            className="px-3 py-1 text-xs text-red-600 hover:text-red-900 disabled:opacity-50 disabled:cursor-not-allowed"
-                            title={subCategoriesList.length > 0 ? '소분류가 있어 삭제할 수 없습니다' : ''}
+                        <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+                          <Button size="xs" variant="ghost" onClick={() => startEdit(main.id, main.name)}>
+                            이름 바꾸기
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="dangerGhost"
+                            onClick={() => handleDelete(main.id, main.name, true)}
+                            disabled={subs.length > 0}
+                            title={subs.length > 0 ? '소분류가 있어 삭제할 수 없어요' : undefined}
                           >
                             삭제
-                          </button>
-                        </>
-                      )}
-                    </div>
+                          </Button>
+                        </div>
+                      </>
+                    )}
                   </div>
-
-                  {/* 소분류 목록 (아코디언) */}
-                  {isExpanded && (
-                    <div className="bg-gray-50 border-t border-gray-200">
+                  {open && (
+                    <div className="border-t border-gray-100 bg-gray-50/60">
                       {filteredSubs.length > 0 ? (
-                        <div className="divide-y divide-gray-200">
-                          {filteredSubs.map((sub) => {
-                            const isSubEditing = editingId === sub.id;
-                            return (
-                              <div key={sub.id} className="px-6 py-3 pl-14 hover:bg-gray-100">
-                                <div className="flex items-center justify-between">
-                                  {isSubEditing ? (
-                                    <input
-                                      type="text"
-                                      value={editName}
-                                      onChange={(e) => setEditName(e.target.value)}
-                                      className="px-3 py-1 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 flex-1"
-                                      autoFocus
-                                    />
-                                  ) : (
-                                    <span className="text-sm text-gray-700">{sub.name}</span>
-                                  )}
-                                  <div className="flex items-center gap-2 ml-4">
-                                    {isSubEditing ? (
-                                      <>
-                                        <button
-                                          onClick={() => handleSaveEdit(sub.id, false)}
-                                          className="px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700"
-                                        >
-                                          저장
-                                        </button>
-                                        <button
-                                          onClick={() => setEditingId(null)}
-                                          className="px-3 py-1 text-xs bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
-                                        >
-                                          취소
-                                        </button>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <button
-                                          onClick={() => handleEdit(sub.id, sub.name)}
-                                          className="px-3 py-1 text-xs text-blue-600 hover:text-blue-900"
-                                        >
-                                          수정
-                                        </button>
-                                        <button
-                                          onClick={() => handleDelete(sub.id, false)}
-                                          className="px-3 py-1 text-xs text-red-600 hover:text-red-900"
-                                        >
-                                          삭제
-                                        </button>
-                                      </>
-                                    )}
+                        <ul className="divide-y divide-gray-100">
+                          {filteredSubs.map((sub) => (
+                            <li key={sub.id} className="flex items-center gap-3 py-2.5 pl-12 pr-5">
+                              {editingId === sub.id ? (
+                                editRow(sub.id, false, sub.name)
+                              ) : (
+                                <>
+                                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                                    <span className="text-sm text-gray-800">{sub.name}</span>
+                                    {usageLink(sub.name)}
                                   </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                                  <Button size="xs" variant="ghost" onClick={() => startEdit(sub.id, sub.name)}>
+                                    이름 바꾸기
+                                  </Button>
+                                  <Button size="xs" variant="dangerGhost" onClick={() => handleDelete(sub.id, sub.name, false)}>
+                                    삭제
+                                  </Button>
+                                </>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
                       ) : (
-                        <div className="px-6 py-4 pl-14 text-sm text-gray-500">
-                          {searchKeyword ? '검색 결과가 없습니다.' : '등록된 소분류가 없습니다.'}
-                        </div>
+                        <p className="py-3 pl-12 text-sm text-gray-500">{keyword ? '검색 결과가 없어요.' : '등록된 소분류가 없어요.'}</p>
                       )}
                     </div>
                   )}
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         ) : (
-          <div className="text-center py-12">
-            <p className="text-gray-500">등록된 대분류가 없습니다.</p>
-          </div>
+          <EmptyState
+            title={keyword ? '검색 결과가 없어요' : '등록된 대분류가 없어요'}
+            action={!keyword ? <ButtonLink to="/categories/new?type=main" variant="primary">대분류 등록하기</ButtonLink> : undefined}
+          />
         )}
       </div>
     </div>

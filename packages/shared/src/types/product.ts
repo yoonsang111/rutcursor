@@ -51,6 +51,8 @@ export interface Product {
   // 공개 여부를 바꾼 뒤 정적 페이지·CDN 반영 상태 (관리자만 봄). pending = 반영 중, done = 다시 빌드·CDN 무효화 끝
   visibilitySync?: { state: 'pending' | 'done'; since: string; from: PublishStatus; to: PublishStatus; doneAt?: string };
   views: number;
+  createdAt?: string; // 서버가 등록할 때 기록 (예전 상품은 없음)
+  updatedAt?: string; // 서버가 관리자 수정 때마다 기록 (예전 상품은 없음)
   partnerLinks: PartnerLink[];
   seo?: {
     title: string;

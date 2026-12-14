@@ -3,6 +3,7 @@ import { Product } from '@tourstream/shared';
 import { storage } from '../utils/storage';
 import { api } from '../utils/api';
 import { seedProducts } from '../seed/products';
+import { useAuth } from './AuthContext';
 
 const normalizeValue = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
 
@@ -38,6 +39,7 @@ const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>([]);
+  const { isAuthenticated } = useAuth();
 
   const refreshProducts = useCallback(async () => {
     try {
@@ -49,6 +51,11 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
       console.error('[ProductContext] refreshProducts 실패:', error);
     }
   }, []);
+
+  // 로그인이 확인되면 다시 불러온다 (로그인 전 응답에는 초안·숨김 상품이 없어서 대시보드·메뉴 숫자가 틀림)
+  useEffect(() => {
+    if (isAuthenticated) refreshProducts();
+  }, [isAuthenticated, refreshProducts]);
 
   useEffect(() => {
     // API에서 상품 불러오기

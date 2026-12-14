@@ -1290,6 +1290,8 @@ app.get('/api/metrics/views', (req, res) => {
   }
 });
 
+const nowIso = () => new Date().toISOString();
+
 // 상품 등록
 app.post('/api/products', requireAdminKey, async (req, res) => {
   try {
@@ -1312,7 +1314,8 @@ app.post('/api/products', requireAdminKey, async (req, res) => {
     const counter = Math.max(readCounter(), maxProductNumber(products)) + 1;
     const { clientRequestId: _rid, publishStatus: _ps, isAvailable: _ia, ...payloadRest } = normalizedPayload;
     const { product, problems } = finalizeProduct(
-      { ...payloadRest, partnerLinks, id: counter.toString(), views: 0, rev: 1, ...(clientRequestId ? { clientRequestId } : {}) },
+      // 등록·수정 시각은 서버가 정함 (어드민 '최근 수정 순' 정렬용, 손님 화면에는 안 나감)
+      { ...payloadRest, partnerLinks, id: counter.toString(), views: 0, rev: 1, createdAt: nowIso(), updatedAt: nowIso(), ...(clientRequestId ? { clientRequestId } : {}) },
       { status, checkPublish: status === 'published' },
     );
     if (problems.length) return res.status(400).json({ error: `공개 전에 채워 주세요: ${problems.join(', ')}`, missing: problems });
@@ -1362,12 +1365,13 @@ app.put('/api/products/:id', requireAdminKey, async (req, res) => {
     const next = { ...current };
     for (const key of Object.keys(body)) {
       // 서버만 정하는 칸은 요청으로 바꾸거나 지우지 못함. 판매처 목록은 아래에서 저장된 목록과 합침
-      if (['id', 'views', 'clientRequestId', 'publishStatus', 'isAvailable', 'visibilitySync', 'publishMigration', 'rev', 'baseRev', 'warnings', 'partnerLinks'].includes(key)) continue;
+      if (['id', 'views', 'clientRequestId', 'publishStatus', 'isAvailable', 'visibilitySync', 'publishMigration', 'rev', 'baseRev', 'warnings', 'partnerLinks', 'createdAt', 'updatedAt'].includes(key)) continue;
       if (key in normalizedPayload && normalizedPayload[key] !== null) next[key] = normalizedPayload[key];
       else delete next[key]; // null = 지우기 (잘못된 값은 위 검사에서 400)
     }
     if (hasKey(body, 'partnerLinks')) next.partnerLinks = await mergePartnerLinks(body.partnerLinks, current.partnerLinks);
     next.rev = (Number(current.rev) || 0) + 1;
+    next.updatedAt = nowIso();
 
     // 공개로 바꾸는 경우, 공개를 다시 요청한 경우(이미 공개여도), 공개 상품의 이름·사진·판매처를 고치는 경우 공개 필수 항목 검사
     const touched = ['name', 'images', 'partnerLinks'].some((key) => key in body);
