@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
-import { V2HomeHero, HomeTab } from "../components/V2HomeHero";
 import { ProductCard, ProductCardSkeleton } from "../components/ProductCard";
 import { CategoryTile } from "../components/CategoryTile";
 import { useV2Coupons } from "../hooks/useV2Coupons";
@@ -55,7 +54,6 @@ function ProductRow({
 
 export default function V2HomePage() {
   const { items, categories, countries, getRegionImage, loading } = useV2Products();
-  const [tab, setTab] = useState<HomeTab>("tour");
   const { recentIds, clear: clearRecent } = useRecentlyViewed();
   const { coupons } = useV2Coupons();
 
@@ -194,11 +192,6 @@ export default function V2HomePage() {
   return (
     // 구역을 끊는 회색 띠가 보이려면 바탕이 흰색이어야 한다 (레이아웃 기본 바탕은 연회색)
     <div className="flex flex-col w-full max-w-[1200px] mx-auto bg-white">
-      <V2HomeHero tab={tab} onTabChange={setTab} />
-
-      {/* 항공권 탭에서는 검색창 하나만 둔다 (아래 티켓 내용은 항공권과 상관이 없다) */}
-      {tab === "tour" && (
-        <>
       {/* 나라 바로가기 — 누르면 그 나라 화면으로 간다 */}
       <div className="flex gap-2 px-5 md:px-6 pt-4 pb-6 overflow-x-auto hide-scrollbar">
         {topCountries.map((country) => {
@@ -424,8 +417,6 @@ export default function V2HomePage() {
           전체 상품 보기 <ChevronRight className="w-4 h-4" />
         </Link>
       </div>
-        </>
-      )}
     </div>
   );
 }
