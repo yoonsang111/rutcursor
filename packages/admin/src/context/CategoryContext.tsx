@@ -9,10 +9,10 @@ const normalizeName = (name: string) => name.trim().toLowerCase();
 interface CategoryContextType {
   mainCategories: MainCategory[];
   subCategories: SubCategory[];
-  addMainCategory: (name: string) => void;
-  addSubCategory: (name: string, mainCategoryId: string) => void;
-  updateMainCategory: (id: string, name: string) => void;
-  updateSubCategory: (id: string, name: string) => void;
+  addMainCategory: (name: string) => string | null; // 문제가 있으면 안내 문구, 저장했으면 null
+  addSubCategory: (name: string, mainCategoryId: string) => string | null; // 문제가 있으면 안내 문구, 저장했으면 null
+  updateMainCategory: (id: string, name: string) => string | null; // 문제가 있으면 안내 문구, 저장했으면 null
+  updateSubCategory: (id: string, name: string) => string | null; // 문제가 있으면 안내 문구, 저장했으면 null
   deleteMainCategory: (id: string) => boolean; // 삭제 가능 여부 반환
   deleteSubCategory: (id: string) => void;
   getMainCategory: (id: string) => MainCategory | undefined;
@@ -73,16 +73,14 @@ export const CategoryProvider: React.FC<{ children: ReactNode }> = ({ children }
     });
   };
 
-  const addMainCategory = (name: string) => {
+  const addMainCategory = (name: string): string | null => {
     const normalized = normalizeName(name);
     if (!normalized) {
-      alert('카테고리명을 입력해주세요.');
-      return;
+      return '카테고리명을 입력해주세요.';
     }
     const exists = mainCategories.some(c => normalizeName(c.name) === normalized);
     if (exists) {
-      alert('이미 존재하는 대분류입니다.');
-      return;
+      return '이미 존재하는 대분류입니다.';
     }
     const newCategory: MainCategory = {
       id: `main_cat_${Date.now()}`,
@@ -91,20 +89,19 @@ export const CategoryProvider: React.FC<{ children: ReactNode }> = ({ children }
       updatedAt: new Date().toISOString(),
     };
     persistCategories([...mainCategories, newCategory], subCategories);
+    return null;
   };
 
-  const addSubCategory = (name: string, mainCategoryId: string) => {
+  const addSubCategory = (name: string, mainCategoryId: string): string | null => {
     const normalized = normalizeName(name);
     if (!normalized) {
-      alert('카테고리명을 입력해주세요.');
-      return;
+      return '카테고리명을 입력해주세요.';
     }
     const exists = subCategories.some(
       c => c.mainCategoryId === mainCategoryId && normalizeName(c.name) === normalized
     );
     if (exists) {
-      alert('이미 존재하는 소분류입니다. (같은 대분류 내 중복 불가)');
-      return;
+      return '이미 존재하는 소분류입니다. (같은 대분류 내 중복 불가)';
     }
     const newCategory: SubCategory = {
       id: `sub_cat_${Date.now()}`,
@@ -114,33 +111,32 @@ export const CategoryProvider: React.FC<{ children: ReactNode }> = ({ children }
       updatedAt: new Date().toISOString(),
     };
     persistCategories(mainCategories, [...subCategories, newCategory]);
+    return null;
   };
 
-  const updateMainCategory = (id: string, name: string) => {
+  const updateMainCategory = (id: string, name: string): string | null => {
     const normalized = normalizeName(name);
     if (!normalized) {
-      alert('카테고리명을 입력해주세요.');
-      return;
+      return '카테고리명을 입력해주세요.';
     }
     const exists = mainCategories.some(c => c.id !== id && normalizeName(c.name) === normalized);
     if (exists) {
-      alert('이미 존재하는 대분류입니다.');
-      return;
+      return '이미 존재하는 대분류입니다.';
     }
     const newCategories = mainCategories.map(cat =>
       cat.id === id ? { ...cat, name: name.trim(), updatedAt: new Date().toISOString() } : cat
     );
     persistCategories(newCategories, subCategories);
+    return null;
   };
 
-  const updateSubCategory = (id: string, name: string) => {
+  const updateSubCategory = (id: string, name: string): string | null => {
     const normalized = normalizeName(name);
     if (!normalized) {
-      alert('카테고리명을 입력해주세요.');
-      return;
+      return '카테고리명을 입력해주세요.';
     }
     const current = subCategories.find(c => c.id === id);
-    if (!current) return;
+    if (!current) return '소분류를 찾을 수 없어요. 새로고침해 주세요.';
     const exists = subCategories.some(
       c =>
         c.id !== id &&
@@ -148,13 +144,13 @@ export const CategoryProvider: React.FC<{ children: ReactNode }> = ({ children }
         normalizeName(c.name) === normalized
     );
     if (exists) {
-      alert('이미 존재하는 소분류입니다. (같은 대분류 내 중복 불가)');
-      return;
+      return '이미 존재하는 소분류입니다. (같은 대분류 내 중복 불가)';
     }
     const newCategories = subCategories.map(cat =>
       cat.id === id ? { ...cat, name: name.trim(), updatedAt: new Date().toISOString() } : cat
     );
     persistCategories(mainCategories, newCategories);
+    return null;
   };
 
   const deleteMainCategory = (id: string): boolean => {
@@ -171,6 +167,7 @@ export const CategoryProvider: React.FC<{ children: ReactNode }> = ({ children }
   const deleteSubCategory = (id: string) => {
     const newCategories = subCategories.filter(cat => cat.id !== id);
     persistCategories(mainCategories, newCategories);
+    return null;
   };
 
   const getMainCategory = (id: string) => {

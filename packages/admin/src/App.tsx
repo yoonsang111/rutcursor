@@ -6,6 +6,7 @@ import { CategoryProvider } from './context/CategoryContext';
 import { LocationProvider } from './context/LocationContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminLayout } from './components/AdminLayout';
+import { FeedbackProvider } from './components/feedback';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import ProductFormPage from './pages/ProductFormPage';
@@ -22,105 +23,24 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route
-        path="/"
         element={
           <ProtectedRoute>
-            <AdminLayout>
-              <DashboardPage />
-            </AdminLayout>
+            <AdminLayout />
           </ProtectedRoute>
         }
-      />
-      <Route
-        path="/products"
-        element={
-          <ProtectedRoute>
-            <AdminLayout>
-              <ProductListPage />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/products/new"
-        element={
-          <ProtectedRoute>
-            <AdminLayout>
-              <ProductFormPage />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/products/:id"
-        element={
-          <ProtectedRoute>
-            <AdminLayout>
-              <ProductFormPage />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/categories"
-        element={
-          <ProtectedRoute>
-            <AdminLayout>
-              <CategoryListPage />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/categories/new"
-        element={
-          <ProtectedRoute>
-            <AdminLayout>
-              <CategoryFormPage />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/categories/:id"
-        element={
-          <ProtectedRoute>
-            <AdminLayout>
-              <CategoryFormPage />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/locations"
-        element={
-          <ProtectedRoute>
-            <AdminLayout>
-              <LocationListPage />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/locations/new"
-        element={
-          <ProtectedRoute>
-            <AdminLayout>
-              <LocationFormPage />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/locations/:id"
-        element={
-          <ProtectedRoute>
-            <AdminLayout>
-              <LocationFormPage />
-            </AdminLayout>
-          </ProtectedRoute>
-        }
-      />
+      >
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/products" element={<ProductListPage />} />
+        <Route path="/products/new" element={<ProductFormPage key="new" />} />
+        <Route path="/products/:id" element={<ProductFormPage />} />
+        <Route path="/categories" element={<CategoryListPage />} />
+        <Route path="/categories/new" element={<CategoryFormPage />} />
+        <Route path="/categories/:id" element={<CategoryFormPage />} />
+        <Route path="/locations" element={<LocationListPage />} />
+        <Route path="/locations/new" element={<LocationFormPage />} />
+        <Route path="/locations/:id" element={<LocationFormPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
     </Routes>
   );
 }
@@ -128,15 +48,17 @@ function AppRoutes() {
 function App() {
   return (
     <Router>
-      <AuthProvider>
-        <ProductProvider>
-          <CategoryProvider>
-            <LocationProvider>
-              <AppRoutes />
-            </LocationProvider>
-          </CategoryProvider>
-        </ProductProvider>
-      </AuthProvider>
+      <FeedbackProvider>
+        <AuthProvider>
+          <ProductProvider>
+            <CategoryProvider>
+              <LocationProvider>
+                <AppRoutes />
+              </LocationProvider>
+            </CategoryProvider>
+          </ProductProvider>
+        </AuthProvider>
+      </FeedbackProvider>
     </Router>
   );
 }

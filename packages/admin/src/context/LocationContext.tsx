@@ -43,10 +43,12 @@ const KNOWN_COUNTRY_NAMES = new Set([
 interface LocationContextType {
   countries: Country[];
   regions: Region[];
-  addCountry: (name: string, image?: string, englishName?: string) => void;
-  addRegion: (name: string, countryId: string, image?: string, englishName?: string) => void;
-  updateCountry: (id: string, name: string, image?: string, englishName?: string) => void;
-  updateRegion: (id: string, name: string, image?: string, englishName?: string) => void;
+  addCountry: (name: string, image?: string, englishName?: string) => string | null; // 문제가 있으면 안내 문구, 저장했으면 null
+  addRegion: (name: string, countryId: string, image?: string, englishName?: string) => string | null; // 문제가 있으면 안내 문구, 저장했으면 null
+  updateCountry: (id: string, name: string, image?: string, englishName?: string) => string | null; // 문제가 있으면 안내 문구, 저장했으면 null
+  updateRegion: (id: string, name: string, image?: string, englishName?: string) => string | null; // 문제가 있으면 안내 문구, 저장했으면 null
+  /** 국가로 등록하기 전에 확인할 내용 (지역 이름이거나 알려진 국가명이 아니면 안내 문구) */
+  countryNameWarning: (name: string) => string | null;
   /** 비어 있는 영어 이름을 한 번에 채운다 (옮기기용, 한 번만 쓰면 된다) */
   fillMissingEnglishNames: (opts?: { dryRun?: boolean }) => Promise<FillResult>;
   deleteCountry: (id: string) => boolean; // 삭제 가능 여부 반환
@@ -119,25 +121,27 @@ export const LocationProvider: React.FC<{ children: ReactNode }> = ({ children }
     });
   };
 
-  const addCountry = (name: string, image?: string, englishName?: string) => {
+  // 이미 지역으로 등록된 이름이거나, 알려진 국가명 목록에 없는 경우 경고 (화면이 확인 창으로 물어봄)
+  const countryNameWarning = (name: string): string | null => {
+    const normalized = normalizeName(name);
+    if (!normalized) return null;
+    if (regions.some(r => normalizeName(r.name) === normalized)) {
+      return `'${name.trim()}'은(는) 지금 지역(시/도)으로 등록된 이름이에요. (예: 오사카는 일본의 지역)\n그래도 국가로 등록할까요?`;
+    }
+    if (!KNOWN_COUNTRY_NAMES.has(name.trim())) {
+      return `'${name.trim()}'은(는) 알려진 국가명 목록에 없어요. 도시나 지역 이름이 아닌지 확인해 주세요.\n그래도 국가로 등록할까요?`;
+    }
+    return null;
+  };
+
+  const addCountry = (name: string, image?: string, englishName?: string): string | null => {
     const normalized = normalizeName(name);
     if (!normalized) {
-      alert('국가명을 입력해주세요.');
-      return;
+      return '국가명을 입력해주세요.';
     }
     const exists = countries.some(c => normalizeName(c.name) === normalized);
     if (exists) {
-      alert('이미 존재하는 국가입니다.');
-      return;
-    }
-    // 이미 지역으로 등록된 이름이거나, 알려진 국가명 목록에 없는 경우 경고
-    const isExistingRegion = regions.some(r => normalizeName(r.name) === normalized);
-    if (isExistingRegion) {
-      const proceed = window.confirm(`'${name.trim()}'은(는) 현재 지역(시/도)으로 등록된 이름입니다.\n국가로 등록하시겠습니까?\n(예: 오사카는 일본의 지역입니다)`);
-      if (!proceed) return;
-    } else if (!KNOWN_COUNTRY_NAMES.has(name.trim())) {
-      const proceed = window.confirm(`'${name.trim()}'은(는) 알려진 국가명 목록에 없습니다.\n도시나 지역 이름이 아닌지 확인해주세요.\n계속 국가로 등록하시겠습니까?`);
-      if (!proceed) return;
+      return '이미 존재하는 국가입니다.';
     }
     const newCountry: Country = {
       id: `country_${Date.now()}`,
@@ -148,18 +152,17 @@ export const LocationProvider: React.FC<{ children: ReactNode }> = ({ children }
       updatedAt: new Date().toISOString(),
     };
     persistLocations([...countries, newCountry], regions);
+    return null;
   };
 
-  const addRegion = (name: string, countryId: string, image?: string, englishName?: string) => {
+  const addRegion = (name: string, countryId: string, image?: string, englishName?: string): string | null => {
     const normalized = normalizeName(name);
     if (!normalized) {
-      alert('지역명을 입력해주세요.');
-      return;
+      return '지역명을 입력해주세요.';
     }
     const exists = regions.some(r => r.countryId === countryId && normalizeName(r.name) === normalized);
     if (exists) {
-      alert('이미 존재하는 지역입니다. (같은 국가 내 중복 불가)');
-      return;
+      return '이미 존재하는 지역입니다. (같은 국가 내 중복 불가)';
     }
     const newRegion: Region = {
       id: `region_${Date.now()}`,
@@ -171,18 +174,17 @@ export const LocationProvider: React.FC<{ children: ReactNode }> = ({ children }
       updatedAt: new Date().toISOString(),
     };
     persistLocations(countries, [...regions, newRegion]);
+    return null;
   };
 
-  const updateCountry = (id: string, name: string, image?: string, englishName?: string) => {
+  const updateCountry = (id: string, name: string, image?: string, englishName?: string): string | null => {
     const normalized = normalizeName(name);
     if (!normalized) {
-      alert('국가명을 입력해주세요.');
-      return;
+      return '국가명을 입력해주세요.';
     }
     const exists = countries.some(c => c.id !== id && normalizeName(c.name) === normalized);
     if (exists) {
-      alert('이미 존재하는 국가입니다.');
-      return;
+      return '이미 존재하는 국가입니다.';
     }
     const newCountries = countries.map(country =>
       country.id === id
@@ -197,22 +199,21 @@ export const LocationProvider: React.FC<{ children: ReactNode }> = ({ children }
         : country
     );
     persistLocations(newCountries, regions);
+    return null;
   };
 
-  const updateRegion = (id: string, name: string, image?: string, englishName?: string) => {
+  const updateRegion = (id: string, name: string, image?: string, englishName?: string): string | null => {
     const normalized = normalizeName(name);
     if (!normalized) {
-      alert('지역명을 입력해주세요.');
-      return;
+      return '지역명을 입력해주세요.';
     }
     const current = regions.find(r => r.id === id);
-    if (!current) return;
+    if (!current) return '지역을 찾을 수 없어요. 새로고침해 주세요.';
     const exists = regions.some(
       r => r.id !== id && r.countryId === current.countryId && normalizeName(r.name) === normalized
     );
     if (exists) {
-      alert('이미 존재하는 지역입니다. (같은 국가 내 중복 불가)');
-      return;
+      return '이미 존재하는 지역입니다. (같은 국가 내 중복 불가)';
     }
     const newRegions = regions.map(region =>
       region.id === id
@@ -227,6 +228,7 @@ export const LocationProvider: React.FC<{ children: ReactNode }> = ({ children }
         : region
     );
     persistLocations(countries, newRegions);
+    return null;
   };
 
   /*
@@ -303,6 +305,7 @@ export const LocationProvider: React.FC<{ children: ReactNode }> = ({ children }
   const deleteRegion = (id: string) => {
     const newRegions = regions.filter(region => region.id !== id);
     persistLocations(countries, newRegions);
+    return null;
   };
 
   const getCountry = (id: string) => {
@@ -322,6 +325,7 @@ export const LocationProvider: React.FC<{ children: ReactNode }> = ({ children }
       updateCountry,
       updateRegion,
       fillMissingEnglishNames,
+      countryNameWarning,
       deleteCountry,
       deleteRegion,
       getCountry,
