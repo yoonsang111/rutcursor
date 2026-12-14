@@ -28,7 +28,8 @@ const RULES_INSTRUCTION = `여행 가격 비교 사이트에 이미 등록된 �
 - keyword: 판매처 검색창에 넣을 짧은 한국어 검색어 (명소 이름 위주, 예: 도쿄 스카이트리)
 - must: 판매처 상품명에 꼭 들어갈 명소 고유 이름 1개 (띄어쓰기는 무시하고 비교함). '입장권'·'티켓'·도시 이름 같은 일반어 금지.
   다른 판매처 상품명이 주어졌으면 그 상품명들에 공통으로 들어 있는 표기를 고르세요 (예: '스카이트리' vs '스카이 트리' 처럼 표기가 갈리면 더 짧고 흔한 쪽).
-- prefer: 같은 종류 상품이면 들어 있을 가점 단어 3~4개 (예: 입장권, 티켓, 전망대)
+- prefer: 같은 종류 상품이면 들어 있을 가점 단어 3~4개 (예: 입장권, 티켓, 전망대).
+  등록된 상품명이나 다른 판매처 상품명에 실제로 나오는 말만 쓰세요. '1일'·'편도' 같은 옵션을 짐작해 넣지 마세요.
 - avoid: 다른 종류 상품을 거를 감점 단어 (투어, 전세, 차량, 픽업, 가이드, 셔틀, 패스, 불포함, 당일치기, 콤보 + 상품에 맞게 추가).
   단, 등록된 상품 자체가 투어·패스·콤보 같은 종류면 그 말은 avoid 에 넣지 말고 prefer 에 넣으세요.
 
@@ -71,7 +72,8 @@ const makeRules = (t) => {
   const prefer = (Array.isArray(q.prefer) ? q.prefer : ['입장권', '티켓']).map(String);
   // 상품 자체가 그 종류면(예: '패스' 상품) 기본 감점에서 뺀다
   const own = squash([t.name, q.keyword, ...must, ...prefer].join(' '));
-  const avoid = [...new Set([...(q.avoid || []).map(String), ...BASE_AVOID])].filter((w) => !own.includes(squash(w)));
+  // '+' 로 다른 상품을 묶은 결합 상품(예: 게이한 패스 + 지하철 패스)은 등록 상품이 결합 상품일 때만 고른다
+  const avoid = [...new Set([...(q.avoid || []).map(String), ...BASE_AVOID, '+'])].filter((w) => !own.includes(squash(w)));
   return { keyword: String(q.keyword), must, prefer, avoid };
 };
 
