@@ -71,7 +71,8 @@ export default function V2HomePage() {
     () =>
       countries
         .map((country) => ({ ...country, productCount: items.filter((item) => item.countryId === country.id).length }))
-        .filter((country) => country.productCount > 0)
+        // "기타"는 나라가 아니라 묶음이라 바로가기에 두지 않는다
+        .filter((country) => country.productCount > 0 && country.name !== "기타")
         .sort((a, b) => b.productCount - a.productCount)
         .slice(0, 9),
     [countries, items],
@@ -199,31 +200,19 @@ export default function V2HomePage() {
       {tab === "tour" && (
         <>
       {/* 나라 바로가기 — 누르면 그 나라 화면으로 간다 */}
-      <div className="flex gap-4 md:gap-5 px-5 md:px-6 pt-5 pb-5 overflow-x-auto hide-scrollbar">
-        <Link to="/products" className="flex-none w-[56px] md:w-[76px] text-center">
-          <span className="flex items-center justify-center w-[56px] h-[38px] md:w-[76px] md:h-[51px] rounded-[10px] md:rounded-xl text-[12px] md:text-[14px] font-bold border bg-slate-100 text-slate-500 border-black/[.07]">
-            전체
-          </span>
-          <span className="block mt-1.5 text-[11.5px] md:text-[13.5px] font-medium tracking-[-0.02em] text-slate-900">전체</span>
-        </Link>
-
+      <div className="flex gap-2 px-5 md:px-6 pt-4 pb-6 overflow-x-auto hide-scrollbar">
         {topCountries.map((country) => {
           const flag = flagSrc(country.name);
           return (
-            <Link key={country.id} to={`/country/${getCountrySlug(country)}`} className="flex-none w-[56px] md:w-[76px] text-center group">
+            <Link
+              key={country.id}
+              to={`/country/${getCountrySlug(country)}`}
+              className="flex-none inline-flex items-center gap-1.5 h-9 md:h-10 pl-2 pr-3.5 rounded-full border border-slate-200 bg-white text-[13px] md:text-[14px] font-semibold tracking-[-0.02em] text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors"
+            >
               {flag ? (
-                // 칸을 국기와 같은 3:2 로 두면 잘리지도, 빈자리가 남지도 않는다
-                <span className="block w-[56px] h-[38px] md:w-[76px] md:h-[51px] rounded-[10px] md:rounded-xl border border-black/[.07] overflow-hidden transition-[box-shadow] group-hover:ring-2 group-hover:ring-slate-900">
-                  <img src={flag} alt="" width={76} height={51} loading="lazy" className="w-full h-full object-cover" />
-                </span>
-              ) : (
-                <span className="flex items-center justify-center w-[56px] h-[38px] md:w-[76px] md:h-[51px] rounded-[10px] md:rounded-xl bg-slate-100 text-[12px] md:text-[14px] font-bold text-slate-500 border border-black/[.07] group-hover:ring-2 group-hover:ring-slate-900">
-                  {country.name.slice(0, 2)}
-                </span>
-              )}
-              <span className="block mt-1.5 text-[11.5px] md:text-[13.5px] font-medium tracking-[-0.02em] text-slate-900 truncate">
-                {country.name}
-              </span>
+                <img src={flag} alt="" width={20} height={20} loading="lazy" className="w-5 h-5 rounded-full object-cover ring-1 ring-black/[.08]" />
+              ) : null}
+              {country.name}
             </Link>
           );
         })}
