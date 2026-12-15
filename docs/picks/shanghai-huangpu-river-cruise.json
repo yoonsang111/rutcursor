@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-15",
+  "source": "mac-picks",
+  "request": "shanghai-huangpu-river-cruise",
+  "items": [
+    {
+      "name": "상하이 황푸강 야경 유람선 탑승권",
+      "destination": "상하이, 중국",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/08/07/VWGb/jKOH2QVoSY.jpg?width=720&quality=80",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_8089/20161003084454_fbfPX/jpg",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/08/22/17873693753497.webp?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images/0355r12000sbqbkg6F627_C_568_320.jpg_.webp?proc=crop/m_c,w_1220,h_915,x_0,y_0,g_center,DE56&_fr=wc",
+        "https://multimedia.yanolja.com/images/tna-channel-hub/uES38hoXPX9Tuu9E?type=resize&width=1024&height=1024"
+      ],
+      "links": {
+        "myrealtrip": [
+          {
+            "url": "https://experiences.myrealtrip.com/products/6312945",
+            "productUrl": "https://experiences.myrealtrip.com/products/6312945",
+            "price": 23900,
+            "priceDisplay": "23,900원~",
+            "externalId": "6312945",
+            "matchedName": "[야경추천, 주말최저가] 상하이(상해) 황푸강 유람선 야간크루즈 티켓"
+          },
+          {
+            "url": "https://experiences.myrealtrip.com/products/5812730",
+            "productUrl": "https://experiences.myrealtrip.com/products/5812730",
+            "price": 64567,
+            "priceDisplay": "64,567원~",
+            "externalId": "5812730",
+            "matchedName": "황푸강 용선 야경 크루즈 야간 유람선 티켓 + 뷔페 티켓 - 성인"
+          }
+        ],
+        "klook": {
+          "url": "https://www.klook.com/ko/activity/138501-night-cruise-on-huangpu-river/?aid=65706",
+          "productUrl": "https://www.klook.com/ko/activity/138501-night-cruise-on-huangpu-river/",
+          "price": 62400,
+          "priceDisplay": "62,400원~",
+          "siteProductId": "138501",
+          "matchedName": "상하이 황푸강 야경 유람선 티켓 + 간편 뷔페"
+        },
+        "kkday": {
+          "url": "https://www.kkday.com/ko/product/8089-shanghai-huangpu-river-cruise-ticket?currency=KRW&cid=19400",
+          "productUrl": "https://www.kkday.com/ko/product/8089-shanghai-huangpu-river-cruise-ticket?currency=KRW",
+          "price": 17856,
+          "priceDisplay": "17,856원~",
+          "siteProductId": "8089",
+          "matchedName": "황푸강 유람선 티켓 | 상하이"
+        },
+        "waug": [
+          {
+            "url": "https://www.waug.com/r/GxHYcnTP",
+            "productUrl": "https://www.waug.com/ko/activities/111292",
+            "price": 22636,
+            "priceDisplay": "22,636원~",
+            "siteProductId": "111292",
+            "matchedName": "[독점할인] 상하이 황푸강 유람선 야간 탑승권"
+          },
+          {
+            "url": "https://www.waug.com/r/SQKZctbW",
+            "productUrl": "https://www.waug.com/ko/activities/117582",
+            "price": 16632,
+            "priceDisplay": "16,632원~",
+            "siteProductId": "117582",
+            "matchedName": "상하이 황푸강 유람선 탑승권"
+          }
+        ],
+        "tripcom": [
+          {
+            "url": "https://kr.trip.com/things-to-do/detail/107357307/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22228684",
+            "productUrl": "https://kr.trip.com/things-to-do/detail/107357307/?curr=KRW&locale=ko-KR",
+            "price": 68775,
+            "priceDisplay": "68,775원~",
+            "siteProductId": "107357307",
+            "matchedName": "상하이-황푸강 \"용\"선 야경 크루즈+뷔페-중국 문화 유람선— 엄선됨 · 검증됨 · 걱정 없는 여행"
+          },
+          {
+            "url": "https://kr.trip.com/things-to-do/detail/117841907/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22228691",
+            "productUrl": "https://kr.trip.com/things-to-do/detail/117841907/?curr=KRW&locale=ko-KR",
+            "price": 24704,
+            "priceDisplay": "24,704원~",
+            "siteProductId": "117841907",
+            "matchedName": "상하이 황푸강 | 스리루푸 부두 유람선 티켓, 개별 룸 선택 가능, 특색 뷔페 포함, 와이탄 만국 건축물·루자쭈이의 눈부신 야경 감상"
+          }
+        ],
+        "nol": {
+          "url": "https://tour.yanolja.com/tna/products/7dc0bfb8-58e5-423d-af20-e22e599a5919",
+          "productUrl": "https://tour.yanolja.com/tna/products/7dc0bfb8-58e5-423d-af20-e22e599a5919",
+          "price": 23900,
+          "priceDisplay": "23,900원~",
+          "siteProductId": "7dc0bfb8-58e5-423d-af20-e22e599a5919",
+          "matchedName": "상해 황포강 야경유람선 할인탑승권 - 상하이 황푸강 야간크루즈 할인티켓"
+        }
+      },
+      "description": "상하이 도심을 가로지르는 황푸강을 밤에 배를 타고 둘러보는 야경 유람선 탑승권이에요. 강 위에서 와이탄의 유럽풍 건축물과 루자쭈이 고층 빌딩의 불빛을 양쪽으로 함께 볼 수 있어요. 상하이에 처음 가는 분들이 도시 분위기를 한 번에 느끼기 좋은 코스예요.\n\n■ 이런 걸 즐길 수 있어요\n· 조명이 켜진 와이탄의 유럽풍 건축물을 강 위에서 여유롭게 볼 수 있어요\n· 동방명주, 상하이 타워, 진마오 타워처럼 루자쭈이 마천루가 이루는 스카이라인을 감상할 수 있어요\n· 노선에 따라 난푸대교와 양푸대교 같은 다리의 야경도 만날 수 있어요\n· 갑판에 나가 강바람을 맞으며 야경 사진을 남기기 좋아요\n· 일부 상품은 선상 뷔페와 함께 즐길 수 있어요\n\n■ 상품 고르기 팁\n· 탑승권만 있는 상품, 뷔페가 포함된 상품, 한국어 가이드 안내 옵션처럼 포함 내역이 판매처마다 달라요\n· 배 종류(용선, 크리스탈 프린세스호 등)와 출항 시각, 소요 시간도 상품마다 다르니 꼭 비교해 보세요\n· 취소·환불 조건이 판매처마다 다르고 취소가 안 되는 곳도 있으니 예약 전에 확인해 주세요\n· 어린이 요금 기준과 상층 유료 좌석 여부도 판매처마다 달라서 미리 살펴보는 게 좋아요\n\n■ 다녀오기 전에\n· 대부분 현장에서 바우처를 실물 티켓으로 바꾼 뒤 탑승하고, 여권 같은 신분증이 필요하니 꼭 챙기세요\n· 16포 부두 일대에서 타는데 선착장이 여러 곳이라 바우처에 적힌 부두 번호와 미팅 시간을 미리 확인해 두세요\n· 날씨나 강 사정에 따라 출항 시간이나 선착장이 바뀔 수 있으니 당일 안내를 꼭 확인해 주세요\n· 강 위는 바람이 차서 쌀쌀할 수 있으니 겉옷을 챙기시면 좋아요",
+      "tags": [
+        "황푸강 유람선",
+        "황포강 유람선",
+        "황푸강 야경",
+        "상하이 야경",
+        "와이탄",
+        "외탄",
+        "동방명주",
+        "루자쭈이",
+        "야경 크루즈",
+        "리버 크루즈",
+        "선상 뷔페",
+        "용선 유람선",
+        "상하이 여행",
+        "상해 여행",
+        "상하이 가볼만한곳",
+        "커플 여행",
+        "가족 여행",
+        "부모님 동반 여행"
+      ]
+    }
+  ]
+}

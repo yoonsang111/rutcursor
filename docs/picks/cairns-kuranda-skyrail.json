@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-15",
+  "source": "mac-picks",
+  "request": "cairns-kuranda-skyrail",
+  "items": [
+    {
+      "name": "케언즈 쿠란다 스카이레일 열대우림 케이블카 탑승권",
+      "destination": "케언즈, 호주",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/04/10/wbOa/bZh0gtV96M.jpg?width=720&quality=80",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_616845/20260703083436_D0m0x/jpg",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/10/06/17912588543957.jpg?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images/0352l12000u6g1xq9EA0E_C_568_320.jpg_.webp?_fr=wc",
+        "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/d529f47f-642e-4ada-81e7-6a2da3ef12b3"
+      ],
+      "links": {
+        "myrealtrip": {
+          "url": "https://experiences.myrealtrip.com/products/5930275",
+          "productUrl": "https://experiences.myrealtrip.com/products/5930275",
+          "price": 173143,
+          "priceDisplay": "173,143원~",
+          "externalId": "5930275",
+          "matchedName": "케언즈: 스카이레일 케이블카(쿠란다 왕복) 및 기차 티켓"
+        },
+        "klook": {
+          "url": "https://www.klook.com/ko/activity/4159-army-duck-with-skyrail-train-cairns/?aid=65706",
+          "productUrl": "https://www.klook.com/ko/activity/4159-army-duck-with-skyrail-train-cairns/",
+          "price": 207400,
+          "priceDisplay": "207,400원~",
+          "siteProductId": "4159",
+          "matchedName": "아미 덕 투어 (스카이레일 케이블카 & 쿠란다 관광열차 포함)"
+        },
+        "kkday": [
+          {
+            "url": "https://www.kkday.com/ko/product/616845?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/616845?currency=KRW",
+            "price": 249135,
+            "priceDisplay": "249,135원~",
+            "siteProductId": "616845",
+            "matchedName": "쿠란다 스카이레일과 경관 열차 골드 클래스 체험"
+          },
+          {
+            "url": "https://www.kkday.com/ko/product/617806?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/617806?currency=KRW",
+            "price": 187919,
+            "priceDisplay": "187,919원~",
+            "siteProductId": "617806",
+            "matchedName": "쿠란다 경관 열차 및 스카이레일"
+          }
+        ],
+        "waug": [
+          {
+            "url": "https://www.waug.com/r/uuyJk3dp",
+            "productUrl": "https://www.waug.com/ko/activities/159825",
+            "price": 46591,
+            "priceDisplay": "46,591원~",
+            "siteProductId": "159825",
+            "matchedName": "케언즈 스카이레일 레인포레스트 케이블웨이 왕복 티켓"
+          },
+          {
+            "url": "https://www.waug.com/r/RUkZ327A",
+            "productUrl": "https://www.waug.com/ko/activities/159816",
+            "price": 83959,
+            "priceDisplay": "83,959원~",
+            "siteProductId": "159816",
+            "matchedName": "포트 더글라스 출발: 쿠란다 관광 열차 또는 스카이레일 선택 여행"
+          }
+        ],
+        "tripcom": {
+          "url": "https://kr.trip.com/things-to-do/detail/104901144/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22228033",
+          "productUrl": "https://kr.trip.com/things-to-do/detail/104901144/?curr=KRW&locale=ko-KR",
+          "price": 159046,
+          "priceDisplay": "159,046원~",
+          "siteProductId": "104901144",
+          "matchedName": "케언스: 쿠란다 행 스카이레일 케이블카 및 기차 입장권"
+        },
+        "nol": [
+          {
+            "url": "https://tour.yanolja.com/tna/products/3806eec3-b7fc-49f4-b4ef-7035324fdded",
+            "productUrl": "https://tour.yanolja.com/tna/products/3806eec3-b7fc-49f4-b4ef-7035324fdded",
+            "price": 180067,
+            "priceDisplay": "180,067원~",
+            "siteProductId": "3806eec3-b7fc-49f4-b4ef-7035324fdded",
+            "matchedName": "아미 덕 투어 (스카이레일 케이블카 & 쿠란다 관광열차 포함)"
+          },
+          {
+            "url": "https://tour.yanolja.com/tna/products/24503455-7583-4a63-859b-55e815581752",
+            "productUrl": "https://tour.yanolja.com/tna/products/24503455-7583-4a63-859b-55e815581752",
+            "price": 216965,
+            "priceDisplay": "216,965원~",
+            "siteProductId": "24503455-7583-4a63-859b-55e815581752",
+            "matchedName": "포병 박물관을 포함한 쿠란다 스카이레일과 시닉 레일"
+          }
+        ]
+      },
+      "description": "케언즈 근교의 세계유산 열대우림 위를 곤돌라로 지나 산속 마을 쿠란다까지 이어지는 스카이레일 레인포레스트 케이블웨이 탑승 상품이에요. 울창한 숲 지붕 바로 위로 약 7.5km를 이동하면서 배런 협곡과 폭포 풍경을 내려다볼 수 있어요. 케이블카만 타는 상품도 있고 쿠란다 관광열차를 함께 묶은 상품도 있어서, 판매처마다 구성이 달라요.\n\n■ 이런 걸 즐길 수 있어요\n· 열대우림 나무 꼭대기 위로 미끄러지듯 지나가는 곤돌라를 타요\n· 중간 역인 레드 피크에서 내려 산책로를 걸으며 숲을 가까이 둘러봐요\n· 배런 폭포 역 전망대에서 협곡과 폭포를 내려다봐요\n· 쿠란다 마을의 시장, 상점, 카페를 자유롭게 구경해요\n· 관광열차가 포함된 구성이라면 터널과 다리를 지나는 기차 풍경도 함께 즐길 수 있어요\n\n■ 상품 고르기 팁\n· 케이블카 왕복권, 케이블카 편도와 관광열차 조합, 다른 체험까지 더한 종일 상품 등 포함 내역이 판매처마다 다르니 꼭 비교해 보세요.\n· 호텔 픽업 포함 여부와 픽업 가능 지역도 판매처마다 달라요. 탑승장까지 직접 가야 하는지 미리 확인해 주세요.\n· 출발 시간 옵션과 취소 가능 기한도 판매처마다 다르니 예약 전에 확인하는 것이 좋아요.\n· 가이드가 내내 함께하지 않고 각자 정해진 시간에 맞춰 움직이는 방식이었다는 후기가 많으니 참고해 주세요.\n\n■ 다녀오기 전에\n· 케이블카는 날씨나 보수 공사 때문에 운행 구간과 일정이 바뀔 수 있어요. 일부 구간만 운행했다는 후기도 있으니 출발 전에 운영 상황을 확인해 주세요.\n· 탑승 시간이 정해진 경우가 많으니 바우처에 적힌 집합 시간과 장소를 미리 확인해 주세요.\n· 마을과 역 주변 산책로를 걷게 되니 편한 신발과 모자, 선글라스를 챙기면 좋아요.\n· 케이블카 안에서 기압 때문에 귀가 먹먹했다는 후기도 있어요.",
+      "tags": [
+        "쿠란다 스카이레일",
+        "스카이레일",
+        "스카이레일 케이블카",
+        "열대우림 케이블카",
+        "쿠란다",
+        "쿠란다 마을",
+        "쿠란다 관광열차",
+        "배런 폭포",
+        "레드 피크",
+        "세계유산 열대우림",
+        "곤돌라",
+        "케언즈 여행",
+        "케언즈 가볼만한곳",
+        "쿠란다 가볼만한곳",
+        "호주 여행",
+        "가족 여행",
+        "커플 여행",
+        "자유 여행"
+      ]
+    }
+  ]
+}
