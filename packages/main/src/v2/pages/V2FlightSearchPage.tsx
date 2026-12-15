@@ -1,13 +1,13 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Plane } from "lucide-react";
-import { FlightSearchForm } from "../components/FlightSearchForm";
+import { TripFlightWidget } from "../components/TripFlightWidget";
 import { useV2Seo } from "../hooks/useV2Seo";
 
 export default function V2FlightSearchPage() {
   useV2Seo({
     title: "항공권 검색 | TourStream",
-    description: "출발지와 도착지, 날짜를 입력하고 마이리얼트립 항공권 검색결과를 확인하세요.",
+    description: "출발지와 도착지, 날짜를 입력하고 트립닷컴 항공권 검색결과를 확인하세요.",
     canonicalPath: "/flights",
     ogType: "website",
   });
@@ -28,11 +28,11 @@ export default function V2FlightSearchPage() {
         </div>
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">항공권 검색</h1>
-          <p className="text-slate-500 text-sm mt-1">마이리얼트립의 실시간 항공권 결과로 연결됩니다.</p>
+          <p className="text-slate-500 text-sm mt-1">트립닷컴의 실시간 항공권 결과로 연결됩니다.</p>
         </div>
       </div>
 
-      <FlightSearchForm />
+      <TripFlightWidget />
     </div>
   );
 }
