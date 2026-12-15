@@ -204,8 +204,15 @@ try {
       } catch (err) {
         if (cfg.description) console.log(`\n⚠️ 설명 쓰기 실패, 요청 파일의 설명을 씁니다: ${err.message}`);
         else {
-          stopCode = 75; // 대기: 다음 실행에서 다시
-          console.log(`\n⏸️ 설명 쓰기 실패${err.code === 'USAGE_LIMIT' ? ' (Claude 사용량 부족)' : ''} — 등록하지 않고 다음 실행 때 다시 합니다: ${err.message}`);
+          if (err.code === 'USAGE_LIMIT') {
+            stopCode = 75; // 대기: 사용량이 차면 다음 실행에서 다시
+            console.log(`\n⏸️ 설명 쓰기 실패 (Claude 사용량 부족) — 등록하지 않고 다음 실행 때 다시 합니다: ${err.message}`);
+          } else {
+            // 사용량이 아닌 실패(예: "받은 자료가 이 상품과 맞지 않아 쓸 수 없음")는 다시 해도 같다.
+            // 대기로 두면 이 요청에 막혀 남은 요청까지 하루 넘게 멈췄다 (2026-12-14 무에타이) → 건너뛴다.
+            stopCode = 77;
+            console.log(`\n⏭️ 설명 쓰기 실패 — 이 요청은 건너뜁니다: ${err.message}`);
+          }
         }
       }
     } else if (cfg.description) {

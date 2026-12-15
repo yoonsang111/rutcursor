@@ -37,13 +37,17 @@ for (const file of fs.readdirSync('requests').filter((f) => f.endsWith('.json'))
     env: { ...process.env, PICK_CONVERT: '1', PICK_DESCRIBE: '1', PICK_OUT: out },
   });
   if (r.status === 75) {
-    // 설명을 못 씀(대부분 Claude 사용량 부족): 이 요청과 남은 요청은 다음 실행(5시간 30분 뒤)에 이어서
+    // Claude 사용량 부족: 이 요청과 남은 요청은 다음 실행(5시간 30분 뒤)에 이어서
     pending = true;
     console.log(`⏸️ ${name}: 대기 — 남은 요청도 다음 실행에서 이어서 합니다`);
     break;
   }
   if (r.status === 76) {
     skip(name, req, '상세 페이지를 2곳 미만 읽어 설명을 쓸 수 없음');
+    continue;
+  }
+  if (r.status === 77) {
+    skip(name, req, 'Claude 가 설명을 쓰지 못함 (판매처 상세 내용이 상품과 맞지 않는 등 — 로그 확인)');
     continue;
   }
   if (r.status !== 0 || !fs.existsSync(out)) {

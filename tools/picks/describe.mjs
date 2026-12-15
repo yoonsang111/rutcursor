@@ -7,7 +7,9 @@ import { spawnSync } from 'node:child_process';
 
 // 러너(launchd)는 터미널과 PATH 가 달라 claude 를 못 찾을 수 있어 흔한 설치 위치를 같이 본다
 // Claude 사용량·요청 한도에 걸렸을 때의 메시지
-export const isUsageLimit = (text) => /usage limit|rate limit|limit reached|limit will reset|resets? (at|in)|too many requests|\b429\b|overloaded|사용량/i.test(String(text));
+// 예) "You've hit your 5-hour limit · resets 7:40pm (Asia/Seoul)" (2026-12-14·15 — 'resets 7:40pm' 을 못 알아봐 발굴이 실패로 끝났다)
+export const isUsageLimit = (text) =>
+  /usage limit|rate limit|limit reached|limit will reset|resets? (at|in)\b|resets?\s+\d|hit your .{0,30}limit|\d+-hour limit|weekly limit|too many requests|\b429\b|overloaded|사용량/i.test(String(text));
 
 export const findClaude = () => {
   if (process.env.CLAUDE_BIN) return process.env.CLAUDE_BIN;
