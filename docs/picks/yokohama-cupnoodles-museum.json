@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-18",
+  "source": "mac-picks",
+  "request": "yokohama-cupnoodles-museum",
+  "items": [
+    {
+      "name": "요코하마 컵누들 뮤지엄 입장권",
+      "destination": "요코하마, 일본",
+      "category": "티켓/입장권",
+      "images": [
+        "https://res.klook.com/image/upload/v1712803939/UED_new/Attraction/Attraction_tag_2404/Subtract.png",
+        "https://multimedia.yanolja.com/images/tna-channel-hub/qtx2SWYSdC7l6cJW?type=resize&width=1024&height=1024"
+      ],
+      "links": {
+        "klook": {
+          "url": "https://www.klook.com/ko/activity/241448-cup-noodles-museum-yokohama-guided-tour-and-cup-noodle-making/?aid=65706",
+          "productUrl": "https://www.klook.com/ko/activity/241448-cup-noodles-museum-yokohama-guided-tour-and-cup-noodle-making/",
+          "price": 73500,
+          "priceDisplay": "73,500원~",
+          "siteProductId": "241448",
+          "matchedName": "요코하마 컵누들 뮤지엄 투어 및 나만의 컵 만들기 체험"
+        },
+        "nol": {
+          "url": "https://tour.yanolja.com/tna/products/96a981b2-e5b1-4046-8670-0ddac1e49cf7",
+          "productUrl": "https://tour.yanolja.com/tna/products/96a981b2-e5b1-4046-8670-0ddac1e49cf7",
+          "price": 66197,
+          "priceDisplay": "66,197원~",
+          "siteProductId": "96a981b2-e5b1-4046-8670-0ddac1e49cf7",
+          "matchedName": "요코하마 컵누들 뮤지엄 투어 및 나만의 컵 만들기 체험체험∙"
+        }
+      },
+      "description": "요코하마 컵누들 뮤지엄을 영어 가이드와 함께 소규모 그룹으로 둘러보는 체험 상품이에요. 인스턴트 라면이 어떻게 시작되어 세계로 퍼졌는지 전시로 살펴보고, 직접 꾸민 컵에 원하는 수프와 토핑을 골라 나만의 컵누들을 만들 수 있어요. 라면 옵션을 고르면 관람을 마친 뒤 근처 라면 가게에서 현지 라면도 맛볼 수 있어요.\n\n■ 이런 걸 즐길 수 있어요\n· 인스턴트 라면이 처음 나온 뒤 어떻게 발전해 왔는지 보여 주는 전시를 둘러봐요\n· 컵을 직접 꾸미고 수프 맛과 토핑을 골라 세상에 하나뿐인 컵누들을 만들어요\n· 직접 만든 컵누들은 기념품으로 가져갈 수 있어요\n· 영어 가이드의 설명을 들으며 소규모 그룹으로 차분하게 관람해요\n· 라면 옵션을 고르면 현지 라면 가게에서 주문하는 방법과 라면 종류별 차이를 배우며 식사해요\n\n■ 상품 고르기 팁\n· 포함 내역과 옵션은 판매처마다 다르니 라면 식사가 포함되는지 꼭 확인해 보세요\n· 취소와 환불 조건도 판매처마다 달라요. 일정이 바뀔 수 있다면 예약 전에 꼼꼼히 비교해 보세요\n· 소요 시간과 바우처 사용 방식(모바일 제시나 인쇄)도 판매처마다 다르게 안내되어 있으니 함께 살펴보세요\n\n■ 다녀오기 전에\n· 박물관은 10:00부터 18:00까지 운영한다고 안내되어 있어요. 출발 시간을 고를 때 참고해 주세요\n· 가이드 설명은 영어로 진행되니 영어 안내를 들어도 괜찮은지 미리 생각해 보세요\n· 라면 옵션의 식당은 운영 상황, 예약 상황, 식단 요청에 따라 바뀔 수 있어요. 가리는 음식이 있다면 미리 알려 주세요",
+      "tags": [
+        "요코하마 컵누들 뮤지엄",
+        "컵누들 뮤지엄",
+        "컵라면 박물관",
+        "요코하마 컵라면 박물관",
+        "나만의 컵누들",
+        "컵누들 만들기",
+        "인스턴트 라면 역사",
+        "라면 체험",
+        "박물관 투어",
+        "영어 가이드 투어",
+        "현지 라면 맛보기",
+        "일본 식문화 체험",
+        "요코하마 여행",
+        "요코하마 가볼만한곳",
+        "가나가와 여행",
+        "일본 여행",
+        "가족 여행",
+        "아이와 함께",
+        "커플 여행"
+      ]
+    }
+  ]
+}

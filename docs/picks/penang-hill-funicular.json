@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-18",
+  "source": "mac-picks",
+  "request": "penang-hill-funicular",
+  "items": [
+    {
+      "name": "페낭 힐 푸니쿨라 왕복 탑승권",
+      "destination": "페낭, 말레이시아",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/06/17/q8Gj/cHPlV0bZP7.jpg?width=720&quality=80",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_33220/20210811091956_5Gqf3/jpg",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2024/05/10/17153180081687.jpg?s=656x372&t=outside",
+        "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/3310e8e5-fb0b-4f44-b4d1-e239b378f06e"
+      ],
+      "links": {
+        "myrealtrip": [
+          {
+            "url": "https://experiences.myrealtrip.com/products/5808578",
+            "productUrl": "https://experiences.myrealtrip.com/products/5808578",
+            "price": 10100,
+            "priceDisplay": "10,100원~",
+            "externalId": "5808578",
+            "matchedName": "해비타트 페낭 힐"
+          },
+          {
+            "url": "https://experiences.myrealtrip.com/products/6248654",
+            "productUrl": "https://experiences.myrealtrip.com/products/6248654",
+            "price": 10309,
+            "priceDisplay": "10,309원~",
+            "externalId": "6248654",
+            "matchedName": "[조지타운] 해비타트 페낭 힐 입장권 — 열대우림 캐노피 워크 + 커티스 크레스트 전망대"
+          }
+        ],
+        "klook": [
+          {
+            "url": "https://www.klook.com/ko/activity/19748-the-habitat-hill-ticket-penang/?aid=65706",
+            "productUrl": "https://www.klook.com/ko/activity/19748-the-habitat-hill-ticket-penang/",
+            "price": 16300,
+            "priceDisplay": "16,300원~",
+            "siteProductId": "19748",
+            "matchedName": "더 해비타트 페낭 힐 입장권"
+          },
+          {
+            "url": "https://www.klook.com/ko/activity/209134-penang-hill-sunrise-george-town-full-day-guided-tour/?aid=65706",
+            "productUrl": "https://www.klook.com/ko/activity/209134-penang-hill-sunrise-george-town-full-day-guided-tour/",
+            "price": 117500,
+            "priceDisplay": "117,500원~",
+            "siteProductId": "209134",
+            "matchedName": "페낭 힐 & 켁 록 시 사원 일출 액티비티 & 체험"
+          }
+        ],
+        "kkday": [
+          {
+            "url": "https://www.kkday.com/ko/product/33220-the-habitat-penang-hill?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/33220-the-habitat-penang-hill?currency=KRW",
+            "price": 1737,
+            "priceDisplay": "1,737원~",
+            "siteProductId": "33220",
+            "matchedName": "해비타트 페낭 힐 티켓 | 말레이시아"
+          },
+          {
+            "url": "https://www.kkday.com/ko/product/619565?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/619565?currency=KRW",
+            "price": 20243,
+            "priceDisplay": "20,243원~",
+            "siteProductId": "619565",
+            "matchedName": "더 하비탯 페낭 힐 입장 전자 티켓"
+          }
+        ],
+        "tripcom": {
+          "url": "https://kr.trip.com/things-to-do/detail/111103619/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22317213",
+          "productUrl": "https://kr.trip.com/things-to-do/detail/111103619/?curr=KRW&locale=ko-KR",
+          "price": 16483,
+          "priceDisplay": "16,483원~",
+          "siteProductId": "111103619",
+          "matchedName": "더 해비타트 페낭 힐"
+        },
+        "nol": [
+          {
+            "url": "https://tour.yanolja.com/tna/products/8be1e16d-f1b0-4605-a61b-be699b545752",
+            "productUrl": "https://tour.yanolja.com/tna/products/8be1e16d-f1b0-4605-a61b-be699b545752",
+            "price": 14715,
+            "priceDisplay": "14,715원~",
+            "siteProductId": "8be1e16d-f1b0-4605-a61b-be699b545752",
+            "matchedName": "더 해비타트 페낭 힐 입장권"
+          },
+          {
+            "url": "https://tour.yanolja.com/tna/products/d6e26f49-b4cb-45ac-a155-80c189db19b6",
+            "productUrl": "https://tour.yanolja.com/tna/products/d6e26f49-b4cb-45ac-a155-80c189db19b6",
+            "price": 17485,
+            "priceDisplay": "17,485원~",
+            "siteProductId": "d6e26f49-b4cb-45ac-a155-80c189db19b6",
+            "matchedName": "해비타트 페낭 힐"
+          }
+        ]
+      },
+      "description": "페낭 힐 정상에 있는 열대우림 생태공원, 더 해비타트 페낭 힐을 둘러보는 상품이에요. 유네스코 생물권 보전지역에 속한 숲길을 걸으며 여러 동식물을 만나고, 높은 곳에서 페낭 풍경을 내려다볼 수 있어요. 다만 판매처 자료는 해비타트 입장권을 기준으로 안내하고 있고, 푸니쿨라 열차 요금은 따로 낸다고 적혀 있어요. 열차 탑승권이 포함되는지 꼭 확인해 주세요.\n\n■ 이런 걸 즐길 수 있어요\n· 약 1.6km 길이의 숲속 산책로를 걸으며 열대우림의 식물과 나비, 새를 볼 수 있어요\n· 섬에서 가장 높은 전망대로 소개되는 커티스 크레스트 트리탑 워크에서 탁 트인 경치를 볼 수 있어요\n· 세계에서 가장 긴 캐노피 워크로 알려진 랑구르 웨이 캐노피 워크를 건너 볼 수 있어요\n· 페낭 힐 푸니쿨라 열차를 타고 언덕 위로 올라가는 길도 색다른 경험이 돼요\n\n■ 상품 고르기 팁\n· 푸니쿨라 탑승권 포함 여부, 입장권 종류, 나이별 옵션은 판매처마다 달라요. 꼼꼼히 비교해 보세요\n· 취소, 환불, 날짜 변경 조건도 판매처마다 달라요. 결제한 뒤에는 취소가 어렵다고 안내하는 곳이 많으니 일정을 확정한 뒤 구매하는 게 좋아요\n· 바우처를 휴대폰으로 보여 주는지, 인쇄해서 내야 하는지도 판매처별로 확인해 주세요\n\n■ 다녀오기 전에\n· 운영 시간과 마지막 입장 시간은 판매처마다 안내가 달라요. 정기 점검으로 열차와 공원이 함께 쉬는 날도 있으니 방문 전에 공식 웹사이트에서 확인해 주세요\n· 성수기와 공휴일에는 열차를 오래 기다릴 수 있어요. 이동 시간을 넉넉히 잡아 두세요\n· 숲길을 꽤 오래 걷게 되니 편한 옷과 신발을 준비해 주세요. 어린이나 경로 요금을 적용받으려면 나이를 증명할 신분증이 필요할 수 있어요",
+      "tags": [
+        "페낭 힐",
+        "페낭힐",
+        "부킷 브렌데라",
+        "더 해비타트 페낭 힐",
+        "해비타트",
+        "페낭 힐 푸니쿨라",
+        "푸니쿨라 열차",
+        "캐노피 워크",
+        "커티스 크레스트",
+        "트리탑 워크",
+        "열대우림 산책",
+        "생태공원",
+        "전망대",
+        "페낭 여행",
+        "페낭 가볼만한곳",
+        "말레이시아 여행",
+        "가족 여행",
+        "커플 여행",
+        "자연 힐링"
+      ]
+    }
+  ]
+}
