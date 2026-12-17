@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-18",
+  "source": "mac-picks",
+  "request": "manila-ocean-park",
+  "items": [
+    {
+      "name": "마닐라 오션파크 입장권",
+      "destination": "마닐라, 필리핀",
+      "category": "티켓/입장권",
+      "images": [
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/10/21/17925653972632.png?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images/1lo1012000qo2bujiFC6C_W_640_360_R5_Q20.webp?proc=crop/m_c,w_2063,h_1160,x_0,y_135,C60E&proc=source/trip&_fr=wc"
+      ],
+      "links": {
+        "klook": [
+          {
+            "url": "https://www.klook.com/ko/activity/137781-ocean-park-aqua-adventure/?aid=65706",
+            "productUrl": "https://www.klook.com/ko/activity/137781-ocean-park-aqua-adventure/",
+            "price": 13300,
+            "priceDisplay": "13,300원~",
+            "siteProductId": "137781",
+            "matchedName": "마닐라 오션파크 아쿠아 어드벤처 입장권"
+          },
+          {
+            "url": "https://www.klook.com/ko/activity/9788-ocean-park-ticket-manila/?aid=65706",
+            "productUrl": "https://www.klook.com/ko/activity/9788-ocean-park-ticket-manila/",
+            "price": 24000,
+            "priceDisplay": "24,000원~",
+            "siteProductId": "9788",
+            "matchedName": "마닐라 오션파크 티켓"
+          }
+        ],
+        "tripcom": {
+          "url": "https://kr.trip.com/things-to-do/detail/115063276/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22314091",
+          "productUrl": "https://kr.trip.com/things-to-do/detail/115063276/?curr=KRW&locale=ko-KR",
+          "price": 13000,
+          "priceDisplay": "13,000원~",
+          "siteProductId": "115063276",
+          "matchedName": "마닐라 오션파크"
+        }
+      },
+      "description": "마닐라 오션파크는 마닐라 에르미타 지역에 있는 해양 테마 명소예요. 수중 터널이 있는 수족관에서 여러 바다 생물을 가까이 볼 수 있고, 같은 단지에 있는 워터파크 아쿠아 어드벤처에서는 물놀이도 할 수 있어요. 아이와 함께 하루를 보내기 좋아서 가족 여행 일정에 넣기 좋아요.\n\n■ 이런 걸 즐길 수 있어요\n· 수중 터널을 따라 걸으면서 상어와 가오리 같은 해양 생물이 머리 위와 옆으로 지나가는 모습을 볼 수 있어요\n· 필리핀과 주변 바다에 사는 해양 생물을 둘러보며 아이와 함께 바다 생태계를 알아볼 수 있어요\n· 바다사자 쇼 같은 동물 공연도 볼 수 있어요\n· 아쿠아 어드벤처에서는 스파이럴 슬라이드, 스피드 슬라이드 등 여러 워터 슬라이드를 탈 수 있어요\n· 흔들다리, 물대포, 물총처럼 어린아이들이 뛰어놀기 좋은 물놀이 시설도 있어요\n\n■ 상품 고르기 팁\n· 같은 오션파크 상품이라도 수족관 입장권, 워터파크 입장권, 디지털 미술관 결합권, 영어 가이드 투어처럼 구성이 판매처마다 달라요. 가고 싶은 시설이 포함됐는지 꼭 확인하세요.\n· 취소와 환불 조건도 판매처마다 달라요. 예약 후 취소가 아예 안 되는 상품도 있으니 일정이 확정된 뒤에 예약하는 게 좋아요.\n· 정해진 날짜에만 쓸 수 있는 티켓이 많고 예약 마감 시점도 상품마다 달라요. 원하는 날짜에 예약할 수 있는지 미리 확인해 두세요.\n\n■ 다녀오기 전에\n· 운영 시간과 마지막 입장 시간은 시설과 날짜에 따라 다를 수 있어요. 방문 전에 바우처와 현장 안내를 확인하세요.\n· 워터파크에 간다면 수영복과 수건을 챙기세요. 수건이나 사물함 대여가 포함되는지는 판매처마다 다르니 미리 확인해 주세요.\n· 동물 쇼는 요일에 따라 시간이 달라질 수 있어요. 도착하면 시간표부터 확인해 두면 좋아요.\n· 입장할 때 바우처나 예약 정보를 보여 줘야 해요. 판매처에 따라 여권을 확인하기도 하니 함께 챙겨 가세요.",
+      "tags": [
+        "마닐라 오션파크",
+        "오션 파크",
+        "오셔나리움",
+        "아쿠아 어드벤처",
+        "오션파크 워터파크",
+        "마닐라 수족관",
+        "아쿠아리움",
+        "워터파크",
+        "수중 터널",
+        "바다사자 쇼",
+        "해양 생물 관람",
+        "워터 슬라이드",
+        "마닐라 여행",
+        "필리핀 여행",
+        "마닐라 가볼만한곳",
+        "에르미타",
+        "가족 여행",
+        "아이와 함께",
+        "커플 여행"
+      ]
+    }
+  ]
+}
