@@ -1,0 +1,119 @@
+{
+  "date": "2026-12-19",
+  "source": "mac-picks",
+  "request": "toronto-ripleys-aquarium",
+  "items": [
+    {
+      "name": "토론토 리플리 캐나다 아쿠아리움 입장권",
+      "destination": "토론토, 캐나다",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/03/31/V6jj/pSoqzcquQE.jpg?width=720&quality=80",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_627752/20260715175829_6FzN7/png",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/11/13/17945416016405.jpg?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images/0356812000tt5y4kl5C12_C_568_320.png_.webp?proc=crop/m_c,w_1394,h_1045,x_-15,y_178,g_center,7854&_fr=wc",
+        "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/d3fdc6cc-240b-415e-b52c-7036e344d9fa"
+      ],
+      "links": {
+        "myrealtrip": {
+          "url": "https://experiences.myrealtrip.com/products/5908264",
+          "productUrl": "https://experiences.myrealtrip.com/products/5908264",
+          "price": 30819,
+          "priceDisplay": "30,819원~",
+          "externalId": "5908264",
+          "matchedName": "[토론토] 리플리 수족관 입장권 — CN 타워 바로 옆 20,000마리 수생 동물"
+        },
+        "klook": {
+          "url": "https://www.klook.com/ko/activity/159454-ripley-s-aquarium-of-canada-ticket-in-toronto/?aid=65706",
+          "productUrl": "https://www.klook.com/ko/activity/159454-ripley-s-aquarium-of-canada-ticket-in-toronto/",
+          "price": 45200,
+          "priceDisplay": "45,200원~",
+          "siteProductId": "159454",
+          "matchedName": "토론토 리플리 아쿠아리움 티켓"
+        },
+        "kkday": [
+          {
+            "url": "https://www.kkday.com/ko/product/724127?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/724127?currency=KRW",
+            "price": 43341,
+            "priceDisplay": "43,341원~",
+            "siteProductId": "724127",
+            "matchedName": "토론토: 리플리 캐나다 아쿠아리움 입장권 | 캐나다"
+          },
+          {
+            "url": "https://www.kkday.com/ko/product/10045?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/10045?currency=KRW",
+            "price": 43104,
+            "priceDisplay": "43,104원~",
+            "siteProductId": "10045",
+            "matchedName": "토론토, 캐나다 | 리플리 아쿠아리움 티켓"
+          }
+        ],
+        "waug": [
+          {
+            "url": "https://www.waug.com/r/y9NbMQ96",
+            "productUrl": "https://www.waug.com/ko/activities/184690",
+            "price": 13916,
+            "priceDisplay": "13,916원~",
+            "siteProductId": "184690",
+            "matchedName": "토론토 리플리 아쿠아리움 오브 캐나다 입장권"
+          },
+          {
+            "url": "https://www.waug.com/r/LCn54Nz1",
+            "productUrl": "https://www.waug.com/ko/activities/160218",
+            "price": 8750,
+            "priceDisplay": "8,750원~",
+            "siteProductId": "160218",
+            "matchedName": "토론토 리플리 수족관 오후 5시 이후 야간 입장권"
+          }
+        ],
+        "tripcom": {
+          "url": "https://kr.trip.com/things-to-do/detail/113767408/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22363763",
+          "productUrl": "https://kr.trip.com/things-to-do/detail/113767408/?curr=KRW&locale=ko-KR",
+          "price": 37344,
+          "priceDisplay": "37,344원~",
+          "siteProductId": "113767408",
+          "matchedName": "리플리 아쿠아리움 오브 캐나다: 야간 상어 체험"
+        },
+        "nol": [
+          {
+            "url": "https://tour.yanolja.com/tna/products/149f2b37-066d-4298-a735-9a8c1d305a84",
+            "productUrl": "https://tour.yanolja.com/tna/products/149f2b37-066d-4298-a735-9a8c1d305a84",
+            "price": 86655,
+            "priceDisplay": "86,655원~",
+            "siteProductId": "149f2b37-066d-4298-a735-9a8c1d305a84",
+            "matchedName": "갈린버그 리플리 아쿠아리움 티켓티켓∙입장권"
+          },
+          {
+            "url": "https://tour.yanolja.com/tna/products/ecd36035-e828-44e7-bd5a-0743c993f49a",
+            "productUrl": "https://tour.yanolja.com/tna/products/ecd36035-e828-44e7-bd5a-0743c993f49a",
+            "price": 57840,
+            "priceDisplay": "57,840원~",
+            "siteProductId": "ecd36035-e828-44e7-bd5a-0743c993f49a",
+            "matchedName": "개틀린버그 리플리스 스모키스 아쿠아리움 입장권티켓∙입장권"
+          }
+        ]
+      },
+      "description": "토론토 다운타운의 CN 타워 바로 옆에 있는 리플리 아쿠아리움 오브 캐나다 입장권이에요. 바다와 민물에 사는 다양한 생물을 여러 테마 갤러리로 나눠 보여 주는 실내 수족관이에요. 아이와 함께하는 가족 여행객은 물론 어른끼리 찾는 여행객에게도 반응이 좋아요.\n\n■ 이런 걸 즐길 수 있어요\n· 데인저러스 라군의 긴 수중 터널에서 무빙워크를 타고 지나가며 머리 위로 헤엄치는 상어와 바다거북을 볼 수 있어요\n· 플래닛 젤리 전시관에서는 조명에 따라 색이 바뀌며 빛나는 해파리를 감상할 수 있어요\n· 레이 베이에서는 가오리가 유유히 헤엄치는 모습을 보고, 터치 풀에서 바다 생물을 직접 만져 볼 수 있어요\n· 캐나디안 워터스 갤러리에서는 자이언트 태평양 문어, 주걱철갑상어, 울프 일 같은 캐나다 바다 생물을 만날 수 있어요\n· 레인보우 리프에서는 화려한 산호 사이를 오가는 열대어를 구경할 수 있어요\n\n■ 상품 고르기 팁\n· 판매처에 따라 일반 입장권, 줄을 서지 않고 들어가는 패스트트랙 입장권, 저녁 시간대 야간 입장권 등 옵션 구성이 달라요\n· 포함 내역, 무료 입장 연령, 어린이 요금 기준은 판매처마다 다르니 예약 전에 꼭 비교해 보세요\n· 취소·환불 조건도 판매처마다 크게 달라요. 무료 취소가 되는 상품도 있고 구매 후 취소가 아예 안 되는 상품도 있으니 결제 전에 확인해 주세요\n· 이름이 비슷한 미국 리플리 수족관 상품도 있으니 지역이 토론토가 맞는지 확인해 주세요\n\n■ 다녀오기 전에\n· 대부분 지정한 날짜에만 쓸 수 있는 입장권이라 방문 날짜를 정확히 골라 주세요\n· 운영 시간과 마지막 입장 시간은 날짜와 안내처마다 다르게 나와 있어요. 방문 전에 공식 홈페이지나 바우처로 확인해 주세요\n· 주말이나 성수기에는 꽤 붐빈다는 후기가 많아요. 여유롭게 보고 싶다면 이른 시간이나 저녁 시간대를 고려해 보세요\n· 입장할 때는 모바일 바우처나 e-티켓을 보여 주면 돼요. 인쇄본이 필요한지는 판매처 안내를 확인해 주세요",
+      "tags": [
+        "리플리 아쿠아리움",
+        "리플리 수족관",
+        "토론토 아쿠아리움",
+        "토론토 수족관",
+        "CN 타워",
+        "수족관 입장권",
+        "상어 터널",
+        "해파리 전시",
+        "가오리 터치풀",
+        "실내 관광",
+        "야간 관람",
+        "토론토 여행",
+        "토론토 가볼만한곳",
+        "캐나다 여행",
+        "가족 여행",
+        "아이와 함께",
+        "커플 여행"
+      ]
+    }
+  ]
+}
