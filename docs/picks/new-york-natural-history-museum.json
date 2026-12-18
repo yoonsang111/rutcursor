@@ -1,0 +1,130 @@
+{
+  "date": "2026-12-19",
+  "source": "mac-picks",
+  "request": "new-york-natural-history-museum",
+  "items": [
+    {
+      "name": "뉴욕 미국 자연사 박물관 입장권",
+      "destination": "뉴욕, 미국",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/03/31/C4aq/lvPpmrRlQi.jpg?width=720&quality=80",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_20757/20260428063808_K4Vbr/png",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/11/20/2776326989717.jpg?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images/0355b12000q6v4auq478C_C_568_320.jpg_.webp?proc=crop/m_c,w_1536,h_1152,x_0,y_0,g_center,BD5C&_fr=wc",
+        "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/cc63bc31-41a8-4459-90d3-8b9214139126"
+      ],
+      "links": {
+        "myrealtrip": [
+          {
+            "url": "https://experiences.myrealtrip.com/products/5906260",
+            "productUrl": "https://experiences.myrealtrip.com/products/5906260",
+            "price": 39109,
+            "priceDisplay": "39,109원~",
+            "externalId": "5906260",
+            "matchedName": "[뉴욕] 미국 자연사박물관 입장권 + 40개 갤러리 자유관람"
+          },
+          {
+            "url": "https://experiences.myrealtrip.com/products/3509796",
+            "productUrl": "https://experiences.myrealtrip.com/products/3509796",
+            "price": 28348,
+            "priceDisplay": "28,348원~",
+            "externalId": "3509796",
+            "matchedName": "[타미스] 뉴욕 자연사 박물관 입장권 | 특별전 추가 옵션 선택"
+          }
+        ],
+        "klook": [
+          {
+            "url": "https://www.klook.com/ko/activity/127826-american-museum-of-natural-history-ticket/?aid=65706",
+            "productUrl": "https://www.klook.com/ko/activity/127826-american-museum-of-natural-history-ticket/",
+            "price": 49800,
+            "priceDisplay": "49,800원~",
+            "siteProductId": "127826",
+            "matchedName": "미국 자연사 박물관 티켓"
+          },
+          {
+            "url": "https://www.klook.com/ko/activity/41443-field-museum-ticket-chicago/?aid=65706",
+            "productUrl": "https://www.klook.com/ko/activity/41443-field-museum-ticket-chicago/",
+            "price": 33800,
+            "priceDisplay": "33,800원~",
+            "siteProductId": "41443",
+            "matchedName": "시카고 필드 자연사 박물관 입장권"
+          }
+        ],
+        "kkday": [
+          {
+            "url": "https://www.kkday.com/ko/product/20757-american-museum-of-natural-history-ticket-new-york?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/20757-american-museum-of-natural-history-ticket-new-york?currency=KRW",
+            "price": 49630,
+            "priceDisplay": "49,630원~",
+            "siteProductId": "20757",
+            "matchedName": "미국 뉴욕 자연사박물관 입장권"
+          },
+          {
+            "url": "https://www.kkday.com/ko/product/732460?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/732460?currency=KRW",
+            "price": 49786,
+            "priceDisplay": "49,786원~",
+            "siteProductId": "732460",
+            "matchedName": "뉴욕시: 미국 자연사 박물관 입장권 | 미국"
+          }
+        ],
+        "waug": [
+          {
+            "url": "https://www.waug.com/r/E9Y9TcrI",
+            "productUrl": "https://www.waug.com/ko/activities/189701",
+            "price": 28948,
+            "priceDisplay": "28,948원~",
+            "siteProductId": "189701",
+            "matchedName": "뉴욕 미국 자연사 박물관 입장권"
+          },
+          {
+            "url": "https://www.waug.com/r/PEtqgNT2",
+            "productUrl": "https://www.waug.com/ko/activities/123792",
+            "price": 28839,
+            "priceDisplay": "28,839원~",
+            "siteProductId": "123792",
+            "matchedName": "뉴욕 자연사 박물관 입장권"
+          }
+        ],
+        "tripcom": {
+          "url": "https://kr.trip.com/things-to-do/detail/109838389/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22359220",
+          "productUrl": "https://kr.trip.com/things-to-do/detail/109838389/?curr=KRW&locale=ko-KR",
+          "price": 67200,
+          "priceDisplay": "67,200원~",
+          "siteProductId": "109838389",
+          "matchedName": "뉴욕 메트로폴리탄 미술관 입장권+뉴욕 자연사 박물관 입장권"
+        },
+        "nol": {
+          "url": "https://tour.yanolja.com/tna/products/d26cf77b-61f2-4eae-ba42-f09a21f85f6f",
+          "productUrl": "https://tour.yanolja.com/tna/products/d26cf77b-61f2-4eae-ba42-f09a21f85f6f",
+          "price": 22695,
+          "priceDisplay": "22,695원~",
+          "siteProductId": "d26cf77b-61f2-4eae-ba42-f09a21f85f6f",
+          "matchedName": "뉴욕 자연사 박물관 입장권"
+        }
+      },
+      "description": "센트럴 파크 맞은편에 있는 뉴욕 미국 자연사 박물관 입장권이에요. 40개가 넘는 상설 전시관, 로즈 센터 지구 우주관, 새로 문을 연 리처드 길더 센터를 둘러보며 공룡과 동물, 우주, 세계 여러 문화를 한곳에서 만날 수 있어요. 아이와 어른 모두 즐기기 좋은 뉴욕의 대표 박물관이에요.\n\n■ 이런 걸 즐길 수 있어요\n· 티라노사우루스 렉스를 비롯한 대규모 공룡 화석 컬렉션을 가까이에서 볼 수 있어요\n· 천장에 매달린 약 29미터 길이의 실물 크기 대왕고래 모형 아래에 서 볼 수 있어요\n· 동물이 사는 환경을 정교하게 재현한 디오라마 전시를 둘러볼 수 있어요\n· 로즈 센터에서는 우주와 천문을, 길더 센터에서는 몰입형 전시를 즐길 수 있어요\n· 영화 '박물관이 살아있다'와 관련된 전시물을 직접 찾아보는 재미도 있어요\n· 무료 익스플로러 앱으로 길 안내와 전시 이야기를 보며 원하는 속도로 관람할 수 있어요\n\n■ 상품 고르기 팁\n· 일반 입장권에는 우주 쇼, 나비 비바리움, 360도 몰입형 극장 같은 유료 특별 전시가 포함되지 않아요. 특별 전시를 1개 또는 전부 더하는 옵션 구성은 판매처마다 다르니 확인해 보세요\n· 판매처에 따라 다른 뉴욕 미술관 입장권과 묶은 콤보 상품도 있어요\n· 취소와 환불 조건은 판매처마다 크게 달라요. 이용일 전에 취소할 수 있는 곳도 있고 예약 후 환불이 안 되는 곳도 있으니 꼭 확인하세요\n· 날짜를 지정해야 하는 상품이 많으니 현지 날짜 기준으로 맞게 골랐는지 확인하세요\n\n■ 다녀오기 전에\n· 규모가 커서 후기마다 약 3~5시간 넘게 걸렸다는 이야기가 많으니 넉넉히 반나절 이상 잡아 두세요\n· 바우처 QR코드를 현장에서 종이 티켓으로 바꿔야 하는 경우가 있어 줄을 설 수 있어요. 입장 방법은 바우처 안내를 따르세요\n· 입구에서 보안 검사를 하고, 큰 가방은 반입이 제한될 수 있어요\n· 운영 시간과 진행 중인 전시는 방문 전에 공식 웹사이트에서 확인하세요",
+      "tags": [
+        "미국 자연사 박물관",
+        "뉴욕 자연사 박물관",
+        "자연사박물관",
+        "AMNH",
+        "로즈 센터",
+        "길더 센터",
+        "박물관이 살아있다",
+        "공룡 화석",
+        "티라노사우루스",
+        "대왕고래",
+        "박물관 입장권",
+        "뉴욕 여행",
+        "뉴욕 가볼만한곳",
+        "센트럴 파크",
+        "비 오는 날 여행",
+        "가족 여행",
+        "아이와 함께",
+        "커플 여행"
+      ]
+    }
+  ]
+}
