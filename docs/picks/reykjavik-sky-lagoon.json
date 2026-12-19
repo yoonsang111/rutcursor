@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-20",
+  "source": "mac-picks",
+  "request": "reykjavik-sky-lagoon",
+  "items": [
+    {
+      "name": "레이캬비크 스카이 라군 온천 입장권",
+      "destination": "레이캬비크, 아이슬란드",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/03/31/hlGk/bAxBBz1wgY.jpg?width=720&quality=80",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_585045/20260515035247_HLOwY/jpg",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/09/16/6902330636551.jpg?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images/0352f12000nw14fpyDFD2_C_568_320.jpg_.webp?proc=crop/m_c,w_960,h_720,x_-80,y_0,g_center,F961&_fr=wc",
+        "https://multimedia.yanolja.com/images/tna-channel-hub/Uc0ScfdzgcZw3Gie?type=resize&width=1024&height=1024"
+      ],
+      "links": {
+        "myrealtrip": [
+          {
+            "url": "https://experiences.myrealtrip.com/products/5906351",
+            "productUrl": "https://experiences.myrealtrip.com/products/5906351",
+            "price": 151289,
+            "priceDisplay": "151,289원~",
+            "externalId": "5906351",
+            "matchedName": "[아이슬란드/레이캬비크] 🧖 스카이 라군 7단계 스파 리추얼 + 인피니티 풀 입장권"
+          },
+          {
+            "url": "https://experiences.myrealtrip.com/products/5829806",
+            "productUrl": "https://experiences.myrealtrip.com/products/5829806",
+            "price": 196250,
+            "priceDisplay": "196,250원~",
+            "externalId": "5829806",
+            "matchedName": "[아이슬란드/레이캬비크] ♨️ 스카이 라군 입장권 + 왕복 교통, 7단계 스파 의식"
+          }
+        ],
+        "kkday": [
+          {
+            "url": "https://www.kkday.com/ko/product/585045?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/585045?currency=KRW",
+            "price": 444942,
+            "priceDisplay": "444,942원~",
+            "siteProductId": "585045",
+            "matchedName": "레이캬비크 출발: 화산 하이킹, 레이캬네스 지질공원 & 스카이 라군 | 아이슬란드"
+          },
+          {
+            "url": "https://www.kkday.com/ko/product/169938?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/169938?currency=KRW",
+            "price": 224951,
+            "priceDisplay": "224,951원~",
+            "siteProductId": "169938",
+            "matchedName": "뮤지엄 아이슬란드 스카이 라군 지열 스파 체험"
+          }
+        ],
+        "tripcom": [
+          {
+            "url": "https://kr.trip.com/things-to-do/detail/104894698/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22394045",
+            "productUrl": "https://kr.trip.com/things-to-do/detail/104894698/?curr=KRW&locale=ko-KR",
+            "price": 156478,
+            "priceDisplay": "156,478원~",
+            "siteProductId": "104894698",
+            "matchedName": "레이캬비크: 7단계 스파 루틴이 포함된 스카이 라군 입장권"
+          },
+          {
+            "url": "https://kr.trip.com/things-to-do/detail/119447652/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22394052",
+            "productUrl": "https://kr.trip.com/things-to-do/detail/119447652/?curr=KRW&locale=ko-KR",
+            "price": 117827,
+            "priceDisplay": "117,827원~",
+            "siteProductId": "119447652",
+            "matchedName": "아이슬란드 스카이 라군 Sky Lagoon | 끝없는 온천 수영장 | 북대서양을 마주한 | 7단계 수치료"
+          }
+        ],
+        "nol": [
+          {
+            "url": "https://tour.yanolja.com/tna/products/9323d38f-34c2-4747-88c7-53e9be74896e",
+            "productUrl": "https://tour.yanolja.com/tna/products/9323d38f-34c2-4747-88c7-53e9be74896e",
+            "price": 186360,
+            "priceDisplay": "186,360원~",
+            "siteProductId": "9323d38f-34c2-4747-88c7-53e9be74896e",
+            "matchedName": "스카이 라군: Sér Pass 7단계 스파 리추얼 포함티켓∙입장권"
+          },
+          {
+            "url": "https://tour.yanolja.com/tna/products/0a2a5d39-e0e5-4f30-8057-11cf739c30f1",
+            "productUrl": "https://tour.yanolja.com/tna/products/0a2a5d39-e0e5-4f30-8057-11cf739c30f1",
+            "price": 146694,
+            "priceDisplay": "146,694원~",
+            "siteProductId": "0a2a5d39-e0e5-4f30-8057-11cf739c30f1",
+            "matchedName": "스카이 라군: Saman Pass 7단계 스파 리추얼 포함티켓∙입장권"
+          }
+        ]
+      },
+      "description": "스카이 라군은 레이캬비크 시내 가까이, 바닷가에 자리한 지열 온천이에요. 이 상품은 스카이 라군 입장권과 아이슬란드 전통 목욕 문화를 담은 7단계 스파 리추얼을 함께 이용하는 구성이에요. 북대서양을 바라보며 따뜻한 온천수에 몸을 담그고 여행 중 쌓인 피로를 풀 수 있어요.\n\n■ 이런 걸 즐길 수 있어요\n· 바다로 이어지는 듯한 인피니티 풀에 몸을 담그고 북대서양 수평선을 바라볼 수 있어요\n· 라군, 냉탕, 사우나, 시원한 미스트, 바디 스크럽, 스팀룸, 크래키베리 주스까지 7단계 리추얼을 순서대로 체험해요\n· 바다가 내다보이는 사우나에서 몸을 데우며 쉴 수 있어요\n· 온천을 즐긴 뒤에는 현장 카페나 바에서 음식과 음료를 따로 사 먹을 수 있어요\n· 시내에서 가까워 짧은 일정에도 넣기 좋아요\n\n■ 상품 고르기 팁\n· 전용 탈의실과 샤워 공간을 쓰는 세르(Sér) 패스와 공용 시설을 쓰는 사만(Saman) 패스가 있어요. 판매처마다 고를 수 있는 패스가 다르니 옵션을 꼭 비교해 보세요\n· 취소·환불 조건도 판매처마다 달라요. 무료 취소가 되는 곳도 있고 구매 후 취소가 안 되는 곳도 있으니 결제 전에 꼭 확인하세요\n· 교통편 포함 여부, 이용 가능 시간, 입장 시간대도 판매처마다 다르니 미리 살펴보세요\n\n■ 다녀오기 전에\n· 만 12세 미만 어린이는 입장할 수 없어요. 나이를 확인하려고 신분증을 요구할 수 있으니 챙겨 가세요\n· 수건과 바디 워시, 샴푸, 컨디셔너는 준비되어 있지만 수영복은 포함되지 않아요. 직접 가져가거나 현장에서 돈을 내고 빌려야 해요\n· 알레르기가 있다면 바디 스크럽 성분을 미리 확인해 주세요\n· 흡연, 다이빙, 전문가용 카메라 반입은 금지돼요. 방문 시간과 장소는 바우처에 적힌 내용을 기준으로 확인해 주세요",
+      "tags": [
+        "스카이 라군",
+        "Sky Lagoon",
+        "레이캬비크 온천",
+        "아이슬란드 온천",
+        "지열 온천",
+        "인피니티 풀",
+        "7단계 스파 리추얼",
+        "스파",
+        "사우나",
+        "온천 입장권",
+        "레이캬비크 여행",
+        "아이슬란드 여행",
+        "레이캬비크 가볼만한곳",
+        "아이슬란드 가볼만한곳",
+        "커플 여행",
+        "친구 여행",
+        "혼자 여행",
+        "힐링 여행"
+      ]
+    }
+  ]
+}
