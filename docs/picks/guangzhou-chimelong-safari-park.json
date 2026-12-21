@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-22",
+  "source": "mac-picks",
+  "request": "guangzhou-chimelong-safari-park",
+  "items": [
+    {
+      "name": "광저우 창룽 사파리 파크 입장권",
+      "destination": "광저우, 중국",
+      "category": "티켓/입장권",
+      "images": [
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/12/20/7032355309252.jpg?s=656x372&t=outside",
+        "https://multimedia.yanolja.com/images/tna-channel-hub/hSIg73I8IKgAs1on?type=resize&width=1024&height=1024"
+      ],
+      "links": {
+        "klook": [
+          {
+            "url": "https://www.klook.com/ko/activity/3106-chimelong-bird-park-guangzhou/?aid=65706",
+            "productUrl": "https://www.klook.com/ko/activity/3106-chimelong-bird-park-guangzhou/",
+            "price": 11300,
+            "priceDisplay": "11,300원~",
+            "siteProductId": "3106",
+            "matchedName": "광저우 창룽 새 파라다이스"
+          },
+          {
+            "url": "https://www.klook.com/ko/activity/225896-qingyuan-chimelong-wild-expedition/?aid=65706",
+            "productUrl": "https://www.klook.com/ko/activity/225896-qingyuan-chimelong-wild-expedition/",
+            "price": 26400,
+            "priceDisplay": "26,400원~",
+            "siteProductId": "225896",
+            "matchedName": "칭위안 창룽 동물 대오프로드"
+          }
+        ],
+        "nol": {
+          "url": "https://tour.yanolja.com/tna/products/a4818508-4426-467b-9f50-e8b391dcb2df",
+          "productUrl": "https://tour.yanolja.com/tna/products/a4818508-4426-467b-9f50-e8b391dcb2df",
+          "price": 29138,
+          "priceDisplay": "29,138원~",
+          "siteProductId": "a4818508-4426-467b-9f50-e8b391dcb2df",
+          "matchedName": "칭위안 창룽 동물 대오프로드티켓∙입장권"
+        }
+      },
+      "description": "창룽 사파리 파크는 광저우 판위 지역 창룽 리조트 안에 있는 동물 테마 공원이에요. 이 상품은 정해진 날짜에 하루 동안 공원에 들어갈 수 있는 입장권이고, 여러 동물을 가까이에서 보며 아이와 함께 하루를 보내기 좋아요. 비슷한 이름으로 팔리는 상품 중에는 버드 파크나 칭위안 쪽 시설 입장권도 섞여 있으니 꼼꼼히 비교해 보세요.\n\n■ 이런 걸 즐길 수 있어요\n· 하마, 기린 같은 큰 동물을 가까이에서 볼 수 있어요\n· 판매처 소개에 따르면 자이언트 판다와 백호, 코알라도 만날 수 있어요\n· 초원과 열대우림을 재현한 구역을 사파리 트램을 타고 둘러보는 코스가 소개되어 있어요\n· 케이블카를 타고 공원을 위에서 내려다볼 수 있다고 안내되어 있어요\n· 사육사가 진행하는 동물 시연과 설명을 들으며 야생동물 보호 이야기도 알 수 있어요\n\n■ 상품 고르기 팁\n· 같은 '창룽' 이름이라도 사파리 파크, 버드 파크, 칭위안 오프로드 사파리는 서로 다른 시설이에요. 상품명과 주소를 먼저 확인해 주세요\n· 1인권, 가족권 같은 옵션과 포함 내역은 판매처마다 달라요\n· 취소 가능 기한과 접수 방식도 판매처마다 다르니 결제 전에 꼭 확인해 주세요\n\n■ 다녀오기 전에\n· 날짜가 지정된 입장권이니 방문일을 정확히 골라 주세요\n· 어린이·청소년 티켓은 구매 시점에 따라 나이 기준과 신장 기준 중 무엇을 적용하는지가 달라진다고 안내되어 있어요. 아이와 함께 간다면 미리 확인해 주세요\n· 판매처에 따라 이용일 전에 여권 정보를 보내야 하는 경우가 있어요\n· 공원 왕복 교통편은 포함되지 않는 경우가 있으니 이동 방법을 미리 알아 두세요",
+      "tags": [
+        "창룽 사파리",
+        "창룽 사파리 파크",
+        "창룽 야생동물세계",
+        "치메롱 사파리",
+        "창룽 리조트",
+        "광저우 여행",
+        "광저우 가볼만한곳",
+        "판위 가볼만한곳",
+        "중국 여행",
+        "사파리 트램",
+        "동물원",
+        "자이언트 판다",
+        "백호",
+        "코알라",
+        "테마파크 입장권",
+        "가족 여행",
+        "아이와 함께",
+        "커플 여행"
+      ]
+    }
+  ]
+}

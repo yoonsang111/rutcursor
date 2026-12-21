@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-22",
+  "source": "mac-picks",
+  "request": "istanbul-bosphorus-cruise",
+  "items": [
+    {
+      "name": "이스탄불 보스포루스 해협 크루즈 탑승권",
+      "destination": "이스탄불, 튀르키예",
+      "category": "투어/액티비티",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/04/02/4Eif/Nzu6HetwPW.jpg?width=720&quality=80",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_588681/20260515054006_CHSt5/jpg",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/11/05/11684318702937.jpg?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images//0580z12000stbxqsv65B6_C_568_320.jpg_.webp?proc=crop/m_c,w_1280,h_960,x_45,y_190,g_center,2EAB&_fr=wc",
+        "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/29850177-85b7-40b5-94ea-0b9602e54670"
+      ],
+      "links": {
+        "myrealtrip": [
+          {
+            "url": "https://experiences.myrealtrip.com/products/5824933",
+            "productUrl": "https://experiences.myrealtrip.com/products/5824933",
+            "price": 69247,
+            "priceDisplay": "69,247원~",
+            "externalId": "5824933",
+            "matchedName": "[이스탄불] 보스포루스 해협 선셋 요트 크루즈 + 터키식 바클라바(튀르키예)"
+          },
+          {
+            "url": "https://experiences.myrealtrip.com/products/5825065",
+            "productUrl": "https://experiences.myrealtrip.com/products/5825065",
+            "price": 12164,
+            "priceDisplay": "12,164원~",
+            "externalId": "5825065",
+            "matchedName": "[이스탄불] 보스포루스 해협 크루즈 90분 + 선셋 옵션(터키, 튀르키예)"
+          }
+        ],
+        "klook": [
+          {
+            "url": "https://www.klook.com/ko/activity/80860-bosphorus-sunset-cruise-snacks-drinks-istanbul/?aid=65706",
+            "productUrl": "https://www.klook.com/ko/activity/80860-bosphorus-sunset-cruise-snacks-drinks-istanbul/",
+            "price": 69900,
+            "priceDisplay": "69,900원~",
+            "siteProductId": "80860",
+            "matchedName": "이스탄불 골든 혼 & 보스포루스 해협 크루즈"
+          },
+          {
+            "url": "https://www.klook.com/ko/activity/161554-beyond-continents-3-hour-istanbul-bosphorus-cruise-with-asian-shore/?aid=65706",
+            "productUrl": "https://www.klook.com/ko/activity/161554-beyond-continents-3-hour-istanbul-bosphorus-cruise-with-asian-shore/",
+            "price": 19400,
+            "priceDisplay": "19,400원~",
+            "siteProductId": "161554",
+            "matchedName": "대륙을 넘어: 아시아 해안을 따라 떠나는 3시간 이스탄불 보스포루스 크루즈"
+          }
+        ],
+        "kkday": [
+          {
+            "url": "https://www.kkday.com/ko/product/588681?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/588681?currency=KRW",
+            "price": 14456,
+            "priceDisplay": "14,456원~",
+            "siteProductId": "588681",
+            "matchedName": "이스탄불: 보스포루스 해협 선셋 보트 크루즈 탐험｜튀르키예"
+          },
+          {
+            "url": "https://www.kkday.com/ko/product/589030?currency=KRW&cid=19400",
+            "productUrl": "https://www.kkday.com/ko/product/589030?currency=KRW",
+            "price": 7080,
+            "priceDisplay": "7,080원~",
+            "siteProductId": "589030",
+            "matchedName": "이스탄불: 보스포루스 선셋 관광 크루즈｜튀르키예"
+          }
+        ],
+        "tripcom": [
+          {
+            "url": "https://kr.trip.com/things-to-do/detail/109151974/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22485528",
+            "productUrl": "https://kr.trip.com/things-to-do/detail/109151974/?curr=KRW&locale=ko-KR",
+            "price": 43407,
+            "priceDisplay": "43,407원~",
+            "siteProductId": "109151974",
+            "matchedName": "이스탄불: 보스포루스 해협 선셋 요트 크루즈 (이동 서비스 포함)"
+          },
+          {
+            "url": "https://kr.trip.com/things-to-do/detail/114462231/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22485535",
+            "productUrl": "https://kr.trip.com/things-to-do/detail/114462231/?curr=KRW&locale=ko-KR",
+            "price": 16278,
+            "priceDisplay": "16,278원~",
+            "siteProductId": "114462231",
+            "matchedName": "이스탄불: 보스포루스 선셋 요트 크루즈 (스낵 포함)"
+          }
+        ],
+        "nol": {
+          "url": "https://tour.yanolja.com/tna/products/238587bc-4c6d-4258-a27b-85e22115f805",
+          "productUrl": "https://tour.yanolja.com/tna/products/238587bc-4c6d-4258-a27b-85e22115f805",
+          "price": 61205,
+          "priceDisplay": "61,205원~",
+          "siteProductId": "238587bc-4c6d-4258-a27b-85e22115f805",
+          "matchedName": "보스포루스 해협 럭셔리 선셋 요트 크루즈 (스낵 포함)"
+        }
+      },
+      "description": "이스탄불의 보스포루스 해협을 요트로 돌아보면서 해 질 무렵의 도시 풍경을 감상하는 선셋 크루즈 탑승권이에요. 유럽과 아시아 사이를 흐르는 해협을 따라가며 궁전과 모스크, 대교 같은 대표 명소를 물 위에서 볼 수 있어요. 영어 가이드의 해설을 듣고 가벼운 간식과 음료를 즐기며 느긋하게 저녁 시간을 보내기 좋은 상품이에요.\n\n■ 이런 걸 즐길 수 있어요\n· 바다 위에서 바라보는 돌마바흐체 궁전과 오르타쾨이 모스크\n· 유럽과 아시아를 잇는 보스포루스 대교 아래를 지나는 항해\n· 처녀의 탑 근처에서 붉게 물드는 노을 감상\n· 해가 진 뒤 하나둘 불이 켜지는 이스탄불 스카이라인\n· 배 위에서 맛보는 터키식 간식과 차\n\n■ 상품 고르기 팁\n· 출발 선착장과 만나는 곳은 판매처마다 달라요. 카바타시, 카라쾨이 등 여러 곳이 있으니 숙소에서 가기 편한 곳인지 살펴보세요.\n· 호텔 픽업이 포함되는지, 간식과 음료는 어떻게 나오는지, 소요 시간은 얼마인지도 판매처와 옵션마다 달라요. 꼭 비교해 보세요.\n· 취소 기한과 환불 조건 역시 판매처마다 다르고, 취소할 수 없는 옵션도 있어요. 예약하기 전에 꼭 확인해 주세요.\n\n■ 다녀오기 전에\n· 출발 시간은 계절마다 바뀌는 일몰 시각에 맞춰 정해지는 경우가 많아요. 정확한 시간과 장소는 바우처와 현지 업체 안내 메시지로 확인해 주세요.\n· 해가 지면 바닷바람 때문에 꽤 쌀쌀할 수 있어요. 따뜻한 겉옷을 챙기면 좋아요.\n· 날씨에 따라 노을이 잘 안 보이거나 일정이 바뀔 수 있어요.\n· 휠체어나 유모차를 이용하기 어렵고, 큰 가방을 가지고 탈 수 없는 상품도 있어요. 멀미가 걱정된다면 미리 준비해 두세요.",
+      "tags": [
+        "보스포루스 크루즈",
+        "보스포러스 크루즈",
+        "보스포루스 해협",
+        "선셋 크루즈",
+        "요트 크루즈",
+        "이스탄불 여행",
+        "이스탄불 가볼만한곳",
+        "튀르키예 여행",
+        "터키 여행",
+        "돌마바흐체 궁전",
+        "오르타쾨이 모스크",
+        "처녀의 탑",
+        "메이든스 타워",
+        "보스포루스 대교",
+        "이스탄불 노을",
+        "커플 여행",
+        "가족 여행",
+        "부모님과 여행"
+      ]
+    }
+  ]
+}
