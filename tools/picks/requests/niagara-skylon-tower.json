@@ -1,0 +1,43 @@
+{
+  "keyword": "나이아가라 스카이론 타워",
+  "name": "나이아가라 스카이론 타워 전망대 입장권",
+  "destination": "나이아가라 폭포, 캐나다",
+  "destinationEn": "niagara-falls, canada",
+  "category": "티켓/입장권",
+  "must": [
+    "스카이론"
+  ],
+  "prefer": [
+    "전망대",
+    "입장권",
+    "티켓",
+    "타워"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "토론토 출발",
+    "크루즈",
+    "레스토랑",
+    "다이닝"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}

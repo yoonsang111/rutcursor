@@ -1,0 +1,41 @@
+{
+  "keyword": "도부 월드 스퀘어",
+  "name": "닛코 도부 월드 스퀘어 입장권",
+  "destination": "닛코, 일본",
+  "destinationEn": "nikko, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "도부 월드"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "월드 스퀘어",
+    "미니어처"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "에도 원더랜드",
+    "도쿄 출발"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}

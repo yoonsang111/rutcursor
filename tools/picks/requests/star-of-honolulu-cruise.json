@@ -1,0 +1,42 @@
+{
+  "keyword": "스타 오브 호놀룰루",
+  "name": "하와이 스타 오브 호놀룰루 디너 크루즈 탑승권",
+  "destination": "호놀룰루, 미국",
+  "destinationEn": "honolulu, united-states",
+  "category": "티켓/입장권",
+  "must": [
+    "스타 오브 호놀룰루"
+  ],
+  "prefer": [
+    "크루즈",
+    "디너",
+    "선셋",
+    "탑승권"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "돌고래",
+    "스노클링",
+    "고래"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}

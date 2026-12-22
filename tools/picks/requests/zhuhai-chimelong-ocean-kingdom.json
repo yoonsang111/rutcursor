@@ -1,0 +1,43 @@
+{
+  "keyword": "주하이 창룽 해양왕국",
+  "name": "주하이 창룽 해양왕국 입장권",
+  "destination": "주하이, 중국",
+  "destinationEn": "zhuhai, china",
+  "category": "티켓/입장권",
+  "must": [
+    "해양왕국"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "창룽",
+    "주하이"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "호텔",
+    "숙박",
+    "서커스",
+    "사파리"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}
