@@ -245,6 +245,7 @@ try {
 const item = {
   name: cfg.name,
   destination: cfg.destination,
+  ...(cfg.destinationEn ? { destinationEn: cfg.destinationEn } : {}),
   category: cfg.category,
   ...(cfg.description ? { description: cfg.description } : {}),
   ...(Array.isArray(cfg.tags) ? { tags: cfg.tags } : {}),

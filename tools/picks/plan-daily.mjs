@@ -33,6 +33,7 @@ const INSTRUCTION = `한국인 여행자를 위한 해외 투어·티켓 가격 
  "keyword": "판매처 검색창에 넣을 한국어 검색어 (짧게, 예: 도쿄 스카이트리)",
  "name": "우리 사이트 상품명 (예: 도쿄 스카이트리 전망대 입장권)",
  "destination": "도시, 나라 (예: 도쿄, 일본)",
+ "destination_en": "destination 의 도시, 나라를 영어 주소용 이름으로 (소문자·하이픈, 흔히 쓰는 영어 이름, 예: tokyo, japan / ho-chi-minh, vietnam)",
  "category": "티켓/입장권 또는 투어/액티비티",
  "must": ["판매처 상품명에 꼭 들어갈 명소 고유 이름 1개 (예: 스카이트리). '입장권' 같은 일반어 금지"],
  "prefer": ["가점 단어 3~4개 (예: 입장권, 티켓, 전망대)"],
@@ -76,6 +77,8 @@ for (const q of JSON.parse(m[0])) {
     keyword: String(q.keyword),
     name: String(q.name),
     destination: String(q.destination || ''),
+    // 사이트 주소(/region/tokyo)에 쓸 영어 이름. 없으면 새 지역이 한글 발음 주소가 되어 사이트맵에서 빠진다
+    destinationEn: String(q.destination_en || ''),
     category: String(q.category || '티켓/입장권'),
     must: q.must.map(String),
     prefer: (q.prefer || ['입장권', '티켓']).map(String),

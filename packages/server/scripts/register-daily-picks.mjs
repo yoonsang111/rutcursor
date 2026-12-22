@@ -91,6 +91,21 @@ const parseDestination = (destination = '') => {
   return { region: parts[0] || '', country: '' };
 };
 
+// 주소에 쓸 영어 이름: "tokyo, japan" → { region: 'tokyo', country: 'japan' }. 형식이 아니면 비운다
+const toEnglishSlug = (v) => {
+  const slug = String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? slug : '';
+};
+const parseDestinationEn = (destinationEn = '') => {
+  const parts = String(destinationEn).split(',').map((s) => s.trim()).filter(Boolean);
+  if (parts.length >= 2) return { region: toEnglishSlug(parts[0]), country: toEnglishSlug(parts[parts.length - 1]) };
+  return { region: toEnglishSlug(parts[0]), country: '' };
+};
+
+// 사이트가 주소를 만들 때 쓰는 영어 이름 표. 여기 있는 이름과 겹치는 영어 이름은 넣지 않는다 (페이지가 겹친다)
+const SLUG_MAP_FILE = path.resolve(__dirname, '../../main/src/v2/data/slugMap.json');
+const slugMap = fs.existsSync(SLUG_MAP_FILE) ? JSON.parse(fs.readFileSync(SLUG_MAP_FILE, 'utf8')) : { countries: {}, regions: {} };
+
 // 루틴이 아직 안 넣어준 필드는 최소한의 값으로 채운다 (나중에 루틴이 채우면 그걸 우선 사용)
 const buildProductFromPick = (item, date) => {
   const parsed = parseDestination(item.destination);
@@ -206,7 +221,29 @@ const main = async () => {
     console.log(`  + 카테고리 등록 예정: ${name}`);
   };
 
-  const ensureLocation = (country, region) => {
+  /*
+    영어 이름(englishName)도 같이 저장한다. 없으면 사이트가 한글을 소리나는 대로 옮긴 주소
+    (/region/gwam)를 만들고 사이트맵에서 뺀다 — 새 도시가 들어올 때마다 그런 곳이 쌓였다.
+    - 비어 있을 때만 채운다. 관리자가 넣은 값은 건드리지 않는다.
+    - 다른 곳이 이미 쓰는 영어 이름이면 넣지 않는다 (같은 주소를 두 곳이 가지면 한쪽 페이지가 사라진다).
+  */
+  const englishTaken = (list, mapTable, english, selfName) =>
+    list.some((x) => norm(x.name) !== norm(selfName) && toEnglishSlug(x.englishName) === english) ||
+    Object.entries(mapTable || {}).some(([name, slug]) => norm(name) !== norm(selfName) && slug === english);
+
+  const fillEnglish = (record, list, mapTable, english, label) => {
+    if (!english || String(record.englishName || '').trim()) return;
+    if (mapTable?.[record.name]) return; // 표에 이미 있으면 사이트가 그 값을 쓴다
+    if (englishTaken(list, mapTable, english, record.name)) {
+      console.log(`  ! ${label} ${record.name}: 영어 이름 ${english} 는 다른 곳이 쓰고 있어 넣지 않음 (관리자에서 확인)`);
+      return;
+    }
+    record.englishName = english;
+    locationsChanged = true;
+    console.log(`  + ${label} 영어 이름: ${record.name} → ${english}`);
+  };
+
+  const ensureLocation = (country, region, english = {}) => {
     if (!country) return;
     let c = countries.find((x) => norm(x.name) === norm(country));
     if (!c) {
@@ -215,13 +252,16 @@ const main = async () => {
       locationsChanged = true;
       console.log(`  + 국가 등록 예정: ${country}`);
     }
+    fillEnglish(c, countries, slugMap.countries, english.country, '국가');
     if (!region) return;
-    const hasRegion = regions.some((r) => r.countryId === c.id && norm(r.name) === norm(region));
-    if (!hasRegion) {
-      regions.push({ id: `region_${now}_${seq++}`, name: region, countryId: c.id });
+    let r = regions.find((x) => x.countryId === c.id && norm(x.name) === norm(region));
+    if (!r) {
+      r = { id: `region_${now}_${seq++}`, name: region, countryId: c.id };
+      regions.push(r);
       locationsChanged = true;
       console.log(`  + 지역 등록 예정: ${country} > ${region}`);
     }
+    fillEnglish(r, regions, slugMap.regions, english.region, '지역');
   };
 
   const toCreate = [];
@@ -245,7 +285,7 @@ const main = async () => {
       if (link.partner === PARTNER_NAME_BY_KEY.myrealtrip) link.url = await myrealtripLink(link.url);
     }
     ensureCategory(product.category);
-    ensureLocation(product.country, product.region);
+    ensureLocation(product.country, product.region, parseDestinationEn(item.destinationEn));
     toCreate.push(product);
   }
 
