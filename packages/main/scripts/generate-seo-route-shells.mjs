@@ -944,8 +944,8 @@ async function main() {
       `\n[seo-shell] ⚠️  영어 이름이 없어 사이트맵에서 뺀 곳 ${missingSlug.length}건` +
         ` — 관리자 > 지역에서 '영어 이름'을 채우면 다음 빌드에 올라갑니다:`,
     );
-    missingSlug.slice(0, 20).forEach((line) => console.warn(`           ${line}`));
-    if (missingSlug.length > 20) console.warn(`           … 외 ${missingSlug.length - 20}건`);
+    // 전부 찍는다. 20건만 찍으면 나머지 이름을 알 길이 없어 표에 채워 넣을 수가 없다
+    missingSlug.forEach((line) => console.warn(`           ${line}`));
     console.warn("");
   }
   const sitemapEntries = indexableRoutes.map((r) => ({ path: r.path, lastmod: r.lastmod || null }));
