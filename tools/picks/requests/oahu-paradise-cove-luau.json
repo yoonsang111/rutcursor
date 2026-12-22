@@ -1,0 +1,42 @@
+{
+  "keyword": "파라다이스 코브 루아우",
+  "name": "오아후 파라다이스 코브 루아우 디너쇼 티켓",
+  "destination": "호놀룰루, 미국",
+  "destinationEn": "honolulu, united-states",
+  "category": "티켓/입장권",
+  "must": [
+    "파라다이스 코브"
+  ],
+  "prefer": [
+    "루아우",
+    "디너쇼",
+    "티켓",
+    "공연"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "폴리네시안",
+    "제르마인",
+    "카모아나"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}

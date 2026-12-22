@@ -1,0 +1,42 @@
+{
+  "keyword": "우붓 몽키 포레스트",
+  "name": "발리 우붓 몽키 포레스트 입장권",
+  "destination": "발리, 인도네시아",
+  "destinationEn": "bali, indonesia",
+  "category": "티켓/입장권",
+  "must": [
+    "몽키 포레스트"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "우붓",
+    "원숭이"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "스윙",
+    "뜨갈랄랑",
+    "래프팅"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}

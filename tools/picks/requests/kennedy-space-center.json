@@ -1,0 +1,42 @@
+{
+  "keyword": "케네디 우주센터",
+  "name": "케네디 우주센터 방문자 단지 입장권",
+  "destination": "올랜도, 미국",
+  "destinationEn": "orlando, united-states",
+  "category": "티켓/입장권",
+  "must": [
+    "케네디"
+  ],
+  "prefer": [
+    "우주센터",
+    "입장권",
+    "티켓",
+    "방문자"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "디즈니",
+    "유니버설",
+    "에어보트"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}

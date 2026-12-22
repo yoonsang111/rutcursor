@@ -1,0 +1,41 @@
+{
+  "keyword": "항저우 송성가무쇼",
+  "name": "항저우 송성 천고정 쇼 (송성가무쇼) 티켓",
+  "destination": "항저우, 중국",
+  "destinationEn": "hangzhou, china",
+  "category": "티켓/입장권",
+  "must": [
+    "송성"
+  ],
+  "prefer": [
+    "가무쇼",
+    "천고정",
+    "공연",
+    "티켓"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "서호",
+    "유람선"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}

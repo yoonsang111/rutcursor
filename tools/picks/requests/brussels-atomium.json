@@ -1,0 +1,41 @@
+{
+  "keyword": "브뤼셀 아토미움",
+  "name": "브뤼셀 아토미움 입장권",
+  "destination": "브뤼셀, 벨기에",
+  "destinationEn": "brussels, belgium",
+  "category": "티켓/입장권",
+  "must": [
+    "아토미움"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "전망대",
+    "브뤼셀"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "미니 유럽",
+    "브뤼헤"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}

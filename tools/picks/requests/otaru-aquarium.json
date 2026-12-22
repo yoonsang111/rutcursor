@@ -1,0 +1,42 @@
+{
+  "keyword": "오타루 수족관",
+  "name": "오타루 수족관 입장권",
+  "destination": "오타루, 일본",
+  "destinationEn": "otaru, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "오타루"
+  ],
+  "prefer": [
+    "수족관",
+    "입장권",
+    "티켓",
+    "아쿠아리움"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "운하",
+    "오르골",
+    "삿포로"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}

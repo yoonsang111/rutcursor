@@ -1,0 +1,41 @@
+{
+  "keyword": "선전 세계지창",
+  "name": "선전 세계지창 (윈도우 오브 더 월드) 입장권",
+  "destination": "선전, 중국",
+  "destinationEn": "shenzhen, china",
+  "category": "티켓/입장권",
+  "must": [
+    "세계지창"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "윈도우 오브 더 월드",
+    "테마파크"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "숙박",
+    "호텔"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-23"
+}
