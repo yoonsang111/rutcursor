@@ -125,11 +125,23 @@ export default function V2ProductDetailPage() {
   const safeDescription = product?.description || "상품 상세 정보 페이지입니다.";
   const priceLabel = hasPrice ? `${safePrice.toLocaleString("ko-KR")}원` : null;
   const seoTitle = priceLabel ? `${safeName} ${priceLabel}부터 | TourStream` : `${safeName} 가격비교 | TourStream`;
-  const seoDescription = priceLabel
-    ? `${safeDescription.slice(0, 90)} ${priceLabel}부터${
-        openLinks.length >= 2 ? `, 파트너사 ${openLinks.length}곳` : ""
-      } 가격을 비교해보세요.`.slice(0, 155)
-    : safeDescription.slice(0, 140);
+  // 설명 문구는 정적 셸(generate-seo-route-shells.mjs 의 /product 라우트)과 똑같이 맞춘다.
+  // 둘이 다르면 JS 를 실행하는 검색엔진(네이버 포함)과 안 하는 쪽이 서로 다른 문서로 본다.
+  // 셸처럼 "- 항목" 여러 줄은 기호를 떼고 ". " 로 이어 붙인다.
+  const rawDescription = product?.description && product.description !== "상품 설명이 없습니다." ? product.description : "";
+  const flatDescription = rawDescription
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*[-•]\s*/, "").trim())
+    .filter(Boolean)
+    .join(". ");
+  const seoBaseDescription = flatDescription
+    ? flatDescription.slice(0, 90)
+    : [product?.region, category?.name, safeName].filter(Boolean).join(" ");
+  const seoDescription = `${seoBaseDescription}${
+    priceLabel
+      ? ` ${priceLabel}부터${openLinks.length >= 2 ? `, 파트너사 ${openLinks.length}곳` : ""} 가격을 비교해보세요.`
+      : " 여러 예약 사이트에서 가격을 비교하세요."
+  }`.slice(0, 155);
 
   const returnPolicy = {
     "@type": "MerchantReturnPolicy",

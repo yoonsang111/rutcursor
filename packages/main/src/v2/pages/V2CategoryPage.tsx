@@ -82,12 +82,13 @@ export default function V2CategoryPage() {
           robots: "noindex, follow",
         }
       :{
+      // 제목·설명 문구는 정적 셸(generate-seo-route-shells.mjs 의 /category 라우트)과 똑같이 맞춘다
       title: categoryPriceLabel
-        ? `${safeCategoryName} 최저 ${categoryPriceLabel}부터 | 가격비교 TourStream`
-        : `${safeCategoryName} 카테고리 | TourStream`,
+        ? `${safeCategoryName} ${categoryPriceLabel}부터 | 가격비교 TourStream`
+        : `${safeCategoryName} 액티비티 가격비교 | TourStream`,
       description: `${safeCategoryName} 상품 ${filteredProducts.length}개${
-        categoryPriceLabel ? `, 최저 ${categoryPriceLabel}부터` : ""
-      } 비교해보세요.`,
+        categoryPriceLabel ? `, ${categoryPriceLabel}부터` : ""
+      } 비교하세요. 제휴사별 가격 링크를 제공합니다.`,
       canonicalPath,
       ogType: "website",
       ogImage: filteredProducts[0]?.image,

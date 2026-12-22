@@ -5,6 +5,12 @@ import { useV2Products } from "../hooks/useV2Products";
 import { useV2Seo } from "../hooks/useV2Seo";
 import V2NotFoundPage from "./V2NotFoundPage";
 import { findCountryBySlug, findRegionNameBySlug, getCategorySlug, getRegionSlug } from "../utils/urlSlugs";
+import regionGuides from "../data/regionGuides.json";
+
+// 크롤러용 정적 셸(generate-seo-route-shells.mjs)도 같은 파일을 읽는다.
+// 화면과 셸 내용이 달라지면 클로킹으로 보일 수 있으므로 반드시 한 곳에서만 관리한다.
+type RegionGuide = { summary: string; intro: string; sections: Array<{ heading: string; items: string[] }> };
+const guides = regionGuides as unknown as Record<string, RegionGuide>;
 
 export default function V2RegionPage() {
   const { name: regionSlug } = useParams<{ name: string }>();
@@ -35,6 +41,7 @@ export default function V2RegionPage() {
     검색엔진은 "osaka-castle-ticket 지역 여행 상품" 이라는 쓰레기 페이지를 봤다.
   */
   const notFound = !loading && (!regionSlug || !resolvedRegionName);
+  const guide = resolvedRegionName ? guides[resolvedRegionName] : undefined;
 
   // 404로 보낼 때도 제목·canonical 을 같이 바꾼다. 안 그러면 이 화면의 값이 나중에 덮어쓴다.
   useV2Seo(
@@ -47,12 +54,18 @@ export default function V2RegionPage() {
           robots: "noindex, follow",
         }
       : {
+          // 제목·설명 문구는 정적 셸(generate-seo-route-shells.mjs 의 /region 라우트)과 똑같이 맞춘다.
+          // 둘이 다르면 JS 를 실행하는 검색엔진(네이버 포함)과 안 하는 쪽이 서로 다른 문서로 본다.
           title: regionPriceLabel
-            ? `${safeRegionName} 최저 ${regionPriceLabel}부터 | 가격비교 TourStream`
-            : `${safeRegionName} 지역 여행 상품 | TourStream`,
-          description: `${safeRegionName} 상품 ${regionProducts.length}개${
-            regionPriceLabel ? `, 최저 ${regionPriceLabel}부터` : ""
-          } 비교해보세요.`,
+            ? `${safeRegionName} ${regionPriceLabel}부터 | 가격비교 TourStream`
+            : `${safeRegionName} 여행 액티비티 가격비교 | TourStream`,
+          description: guide
+            ? `${guide.summary} ${safeRegionName} 상품 ${regionProducts.length}개${
+                regionPriceLabel ? `, ${regionPriceLabel}부터` : ""
+              } 비교하세요.`
+            : `${resolvedCountry?.name ? `${resolvedCountry.name} ` : ""}${safeRegionName} 상품 ${regionProducts.length}개${
+                regionPriceLabel ? `, ${regionPriceLabel}부터` : ""
+              } 비교하세요. 제휴사별 가격 링크를 제공합니다.`,
           canonicalPath,
           ogType: "website",
           ogImage: regionHeroImage,
@@ -106,6 +119,25 @@ export default function V2RegionPage() {
         searchPlaceholder={`${safeRegionName} 안에서 검색`}
         emptyText="이 지역의 상품이 아직 없습니다."
       />
+
+      {guide && (
+        <section className="px-5 md:px-6 mt-10 pt-8 border-t border-slate-100">
+          <h2 className="text-lg font-bold text-slate-900 mb-3">{safeRegionName} 여행 준비</h2>
+          <p className="text-sm text-slate-600 leading-relaxed mb-6">{guide.intro}</p>
+          {guide.sections.map((section) => (
+            <div key={section.heading} className="mb-6">
+              <h3 className="text-sm font-bold text-slate-900 mb-2">{section.heading}</h3>
+              <ul className="list-disc pl-5 space-y-1.5">
+                {section.items.map((item) => (
+                  <li key={item} className="text-sm text-slate-600 leading-relaxed">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

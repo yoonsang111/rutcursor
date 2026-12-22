@@ -65,12 +65,13 @@ export default function V2CountryPage() {
           robots: "noindex, follow",
         }
       :{
+      // 제목·설명 문구는 정적 셸(generate-seo-route-shells.mjs 의 /country 라우트)과 똑같이 맞춘다
       title: countryPriceLabel
-        ? `${safeCountryName} 최저 ${countryPriceLabel}부터 | 가격비교 TourStream`
-        : `${safeCountryName} 여행 상품 | TourStream`,
+        ? `${safeCountryName} ${countryPriceLabel}부터 | 가격비교 TourStream`
+        : `${safeCountryName} 여행 액티비티·투어 가격비교 | TourStream`,
       description: `${safeCountryName} 상품 ${filteredProducts.length}개${
-        countryPriceLabel ? `, 최저 ${countryPriceLabel}부터` : ""
-      } 비교해보세요.`,
+        countryPriceLabel ? `, ${countryPriceLabel}부터` : ""
+      } 비교하세요. KKday, Klook, 트립닷컴 등 제휴사 가격 링크를 한눈에 확인할 수 있습니다.`,
       canonicalPath,
       ogType: "website",
       ogImage: country?.image,

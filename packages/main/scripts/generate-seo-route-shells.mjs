@@ -16,6 +16,11 @@ const categoryGuides = JSON.parse(
   await fs.readFile(path.join(__dirname, "..", "src", "v2", "data", "categoryGuides.json"), "utf8"),
 );
 
+// 지역 안내도 React 화면(V2RegionPage)과 같은 파일을 읽는다. summary 는 설명(meta description) 앞부분에 쓴다.
+const regionGuides = JSON.parse(
+  await fs.readFile(path.join(__dirname, "..", "src", "v2", "data", "regionGuides.json"), "utf8"),
+);
+
 // 슬러그 표는 React(urlSlugs.ts)와 같은 파일을 읽는다. 두 곳이 갈리면 같은 페이지가 URL 두 개로 생긴다.
 const SLUG_MAP = JSON.parse(
   await fs.readFile(path.join(__dirname, "..", "src", "v2", "data", "slugMap.json"), "utf8"),
@@ -726,11 +731,19 @@ async function main() {
         title: regionPriceLabel
           ? `${regionName} ${regionPriceLabel}부터 | 가격비교 TourStream`
           : `${regionName} 여행 액티비티 가격비교 | TourStream`,
-        description: `${countryName ? countryName + " " : ""}${regionName} 상품 ${regionProducts.length}개${
-          regionPriceLabel ? `, ${regionPriceLabel}부터` : ""
-        } 비교하세요. 제휴사별 가격 링크를 제공합니다.`,
+        // 문구는 React 화면(V2RegionPage)과 똑같이 맞춘다. 안내가 있는 지역은 지역마다 다른 요약 문장을 앞에 둔다
+        // ("○○ 상품 N개, ○○원부터" 한 줄만 지역 100여 곳에 반복되면 판박이 문서로 보인다).
+        description: regionGuides[regionName]?.summary
+          ? `${regionGuides[regionName].summary} ${regionName} 상품 ${regionProducts.length}개${
+              regionPriceLabel ? `, ${regionPriceLabel}부터` : ""
+            } 비교하세요.`
+          : `${countryName ? countryName + " " : ""}${regionName} 상품 ${regionProducts.length}개${
+              regionPriceLabel ? `, ${regionPriceLabel}부터` : ""
+            } 비교하세요. 제휴사별 가격 링크를 제공합니다.`,
         ogType: "website",
         itemListProducts: regionProducts,
+        guide: regionGuides[regionName],
+        guideTitle: `${regionName} 여행 준비`,
       });
     }
   }
