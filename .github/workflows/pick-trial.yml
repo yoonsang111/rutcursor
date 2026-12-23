@@ -7,11 +7,17 @@ name: Pick Trial
 # 시험용: Actions 화면에서 Run workflow 로만 실행 (main 에 합칠 때 저절로 돌지 않게)
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'pick = 상품 1건 발굴 시험(trial.json), tours = 투어 운영사 확인 시험(trial-tours.json)'
+        type: choice
+        options: [pick, tours]
+        default: pick
 
 jobs:
   trial:
     runs-on: [self-hosted, korea-mac]
-    timeout-minutes: 25
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: tools/picks
@@ -22,7 +28,12 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: 상품 발굴 시험
+        if: inputs.mode != 'tours'
         run: node trial-pick.mjs trial.json
+
+      - name: 투어 운영사 확인 시험 (읽기만)
+        if: inputs.mode == 'tours'
+        run: node trial-tours.mjs trial-tours.json
 
       - name: 결과 올리기
         if: always()

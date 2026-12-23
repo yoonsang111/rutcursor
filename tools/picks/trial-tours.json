@@ -1,0 +1,13 @@
+{
+  "_설명": "투어 운영사 확인 시험. 코스마다 판매처별로 검색해 상위 perSite 개의 상세 페이지에서 운영사·조건 글자를 뽑아 로그에 찍는다. 등록·제휴 링크 변환은 하지 않는다. any: 이름에 하나라도 있어야 하는 말, avoid: 있으면 빼는 말.",
+  "perSite": 3,
+  "sites": ["myrealtrip", "klook", "kkday", "waug", "tripcom", "nol"],
+  "avoid": ["입장권", "단독", "전세", "프라이빗", "렌터카", "렌트카", "유심", "esim", "공항", "스냅", "호텔"],
+  "courses": [
+    { "id": "sydney-blue-mountains", "keyword": "시드니 블루마운틴 투어", "any": ["블루마운틴", "블루 마운틴"] },
+    { "id": "sydney-port-stephens", "keyword": "시드니 포트스테판 투어", "any": ["포트스테판", "포트 스테판", "포트스테픈", "포트 스티븐", "포트스티븐"] },
+    { "id": "melbourne-great-ocean-road", "keyword": "멜버른 그레이트 오션로드 투어", "any": ["그레이트오션", "그레이트 오션"] },
+    { "id": "melbourne-phillip-island", "keyword": "멜버른 필립아일랜드 투어", "any": ["필립아일랜드", "필립 아일랜드", "필립섬", "필립 섬"] },
+    { "id": "cairns-great-barrier-reef", "keyword": "케언즈 그레이트 배리어 리프 투어", "any": ["배리어리프", "배리어 리프", "산호초"] }
+  ]
+}
