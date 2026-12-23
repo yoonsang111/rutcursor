@@ -1,0 +1,42 @@
+{
+  "keyword": "룸피니 무에타이",
+  "name": "방콕 룸피니 스타디움 무에타이 경기 티켓",
+  "destination": "방콕, 태국",
+  "destinationEn": "bangkok, thailand",
+  "category": "티켓/입장권",
+  "must": [
+    "룸피니"
+  ],
+  "prefer": [
+    "무에타이",
+    "티켓",
+    "스타디움",
+    "경기"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "라차담넌",
+    "레슨",
+    "클래스"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

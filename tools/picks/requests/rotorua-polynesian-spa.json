@@ -1,0 +1,41 @@
+{
+  "keyword": "로토루아 폴리네시안 스파",
+  "name": "로토루아 폴리네시안 스파 온천 입장권",
+  "destination": "로토루아, 뉴질랜드",
+  "destinationEn": "rotorua, new-zealand",
+  "category": "티켓/입장권",
+  "must": [
+    "폴리네시안 스파"
+  ],
+  "prefer": [
+    "입장권",
+    "온천",
+    "레이크 스파",
+    "티켓"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "마사지",
+    "오클랜드"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

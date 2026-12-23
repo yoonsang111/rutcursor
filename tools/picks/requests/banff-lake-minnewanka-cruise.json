@@ -1,0 +1,41 @@
+{
+  "keyword": "미네완카 크루즈",
+  "name": "밴프 미네완카 호수 크루즈 탑승권",
+  "destination": "밴프, 캐나다",
+  "destinationEn": "banff, canada",
+  "category": "투어/액티비티",
+  "must": [
+    "미네완카"
+  ],
+  "prefer": [
+    "크루즈",
+    "호수",
+    "탑승권",
+    "티켓"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "곤돌라",
+    "캘거리"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

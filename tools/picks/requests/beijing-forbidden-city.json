@@ -1,0 +1,41 @@
+{
+  "keyword": "베이징 자금성",
+  "name": "베이징 자금성 (고궁박물원) 입장권",
+  "destination": "베이징, 중국",
+  "destinationEn": "beijing, china",
+  "category": "티켓/입장권",
+  "must": [
+    "자금성"
+  ],
+  "prefer": [
+    "고궁박물원",
+    "입장권",
+    "티켓",
+    "예약"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "만리장성",
+    "천안문"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

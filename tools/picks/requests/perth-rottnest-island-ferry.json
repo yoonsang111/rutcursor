@@ -1,0 +1,42 @@
+{
+  "keyword": "로트네스트 페리",
+  "name": "퍼스 로트네스트 섬 왕복 페리 탑승권",
+  "destination": "퍼스, 호주",
+  "destinationEn": "perth, australia",
+  "category": "티켓/입장권",
+  "must": [
+    "로트네스트"
+  ],
+  "prefer": [
+    "페리",
+    "왕복",
+    "탑승권",
+    "티켓"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "자전거",
+    "스노클링",
+    "버스"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

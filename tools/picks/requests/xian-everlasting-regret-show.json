@@ -1,0 +1,41 @@
+{
+  "keyword": "시안 장한가",
+  "name": "시안 장한가 공연 티켓",
+  "destination": "시안, 중국",
+  "destinationEn": "xian, china",
+  "category": "티켓/입장권",
+  "must": [
+    "장한가"
+  ],
+  "prefer": [
+    "공연",
+    "티켓",
+    "화청궁",
+    "쇼"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "병마용",
+    "호텔"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

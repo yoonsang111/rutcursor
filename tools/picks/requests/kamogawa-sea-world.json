@@ -1,0 +1,41 @@
+{
+  "keyword": "가모가와 씨월드",
+  "name": "가모가와 씨월드 입장권",
+  "destination": "가모가와, 일본",
+  "destinationEn": "kamogawa, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "가모가와"
+  ],
+  "prefer": [
+    "씨월드",
+    "수족관",
+    "입장권",
+    "티켓"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "호텔",
+    "버스"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

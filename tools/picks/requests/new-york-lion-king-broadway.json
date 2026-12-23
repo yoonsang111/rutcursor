@@ -1,0 +1,42 @@
+{
+  "keyword": "뉴욕 라이온킹",
+  "name": "뉴욕 브로드웨이 뮤지컬 라이온킹 티켓",
+  "destination": "뉴욕, 미국",
+  "destinationEn": "new-york, usa",
+  "category": "티켓/입장권",
+  "must": [
+    "라이온킹"
+  ],
+  "prefer": [
+    "브로드웨이",
+    "뮤지컬",
+    "티켓",
+    "민스코프"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "런던",
+    "알라딘",
+    "위키드"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

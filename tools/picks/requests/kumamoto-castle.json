@@ -1,0 +1,41 @@
+{
+  "keyword": "구마모토성",
+  "name": "구마모토성 입장권",
+  "destination": "구마모토, 일본",
+  "destinationEn": "kumamoto, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "구마모토성"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "천수각",
+    "와쿠와쿠자"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "아소",
+    "버스"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

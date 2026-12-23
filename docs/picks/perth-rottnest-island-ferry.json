@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-24",
+  "source": "mac-picks",
+  "request": "perth-rottnest-island-ferry",
+  "items": [
+    {
+      "name": "퍼스 로트네스트 섬 왕복 페리 탑승권",
+      "destination": "퍼스, 호주",
+      "destinationEn": "perth, australia",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2024/07/09/ke0g/wYiZXXUuja.jpg?width=720&quality=80",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_131102/20230602094630_HJzsd/jpg",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/10/05/17911906073451.jpg?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images//0586712000n0c9ebiB130_C_568_320.jpg_.webp?_fr=wc",
+        "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/987c491e-050b-4da3-9e22-225d0d3870f0"
+      ],
+      "links": {
+        "myrealtrip": [
+          {
+            "url": "https://experiences.myrealtrip.com/products/3441109",
+            "productUrl": "https://experiences.myrealtrip.com/products/3441109",
+            "price": 76906,
+            "priceDisplay": "76,906원~",
+            "externalId": "3441109",
+            "matchedName": "쿼카섬 로트네스트 아일랜드 페리 왕복 탑승권"
+          },
+          {
+            "url": "https://experiences.myrealtrip.com/products/6056947",
+            "productUrl": "https://experiences.myrealtrip.com/products/6056947",
+            "price": 38884,
+            "priceDisplay": "38,884원~",
+            "externalId": "6056947",
+            "matchedName": "[퍼스] 로트네스트 아일랜드 씨링크 페리 왕복 티켓"
+          }
+        ],
+        "klook": {
+          "url": "https://www.klook.com/ko/activity/11826-rottnest-island-ferry-same-day-return-ticket-perth/?aid=65706",
+          "productUrl": "https://www.klook.com/ko/activity/11826-rottnest-island-ferry-same-day-return-ticket-perth/",
+          "price": 57400,
+          "priceDisplay": "57,400원~",
+          "siteProductId": "11826",
+          "matchedName": "로트네스트 아일랜드 편도 / 왕복 페리 티켓 (퍼스 또는 프리맨틀 출발)"
+        },
+        "kkday": {
+          "url": "https://www.kkday.com/ko/product/131102-rottnest-island-ferry-tickets-western-australia?currency=KRW&cid=19400",
+          "productUrl": "https://www.kkday.com/ko/product/131102-rottnest-island-ferry-tickets-western-australia?currency=KRW",
+          "price": 76168,
+          "priceDisplay": "76,168원~",
+          "siteProductId": "131102",
+          "matchedName": "로트네스트 익스프레스(Rottnest Express): 로트네스트섬 왕복 페리 티켓"
+        },
+        "tripcom": [
+          {
+            "url": "https://kr.trip.com/things-to-do/detail/53463284/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22574470",
+            "productUrl": "https://kr.trip.com/things-to-do/detail/53463284/?curr=KRW&locale=ko-KR",
+            "price": 56626,
+            "priceDisplay": "56,626원~",
+            "siteProductId": "53463284",
+            "matchedName": "서호주 로트네스트 아일랜드 페리 전자 선박 티켓 | 편도/왕복 선택 가능 & 퍼스/프리맨틀 출발"
+          },
+          {
+            "url": "https://kr.trip.com/things-to-do/detail/120133007/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22574477",
+            "productUrl": "https://kr.trip.com/things-to-do/detail/120133007/?curr=KRW&locale=ko-KR",
+            "price": 45225,
+            "priceDisplay": "45,225원~",
+            "siteProductId": "120133007",
+            "matchedName": "서호주 로트네스트 아일랜드 페리 선박 티켓 [퍼스/프리맨틀 출발 | 편도/왕복 선택 가능+당일/익일]"
+          }
+        ],
+        "nol": [
+          {
+            "url": "https://tour.yanolja.com/tna/products/d24921c8-ccb4-4648-9765-4e7fa79ad656",
+            "productUrl": "https://tour.yanolja.com/tna/products/d24921c8-ccb4-4648-9765-4e7fa79ad656",
+            "price": 46496,
+            "priceDisplay": "46,496원~",
+            "siteProductId": "d24921c8-ccb4-4648-9765-4e7fa79ad656",
+            "matchedName": "로트네스트 아일랜드 편도 / 왕복 페리 티켓 (퍼스 또는 프리맨틀 출발)"
+          },
+          {
+            "url": "https://tour.yanolja.com/tna/products/3821cf7e-349e-4400-8764-20c3bcc0b266",
+            "productUrl": "https://tour.yanolja.com/tna/products/3821cf7e-349e-4400-8764-20c3bcc0b266",
+            "price": 74161,
+            "priceDisplay": "74,161원~",
+            "siteProductId": "3821cf7e-349e-4400-8764-20c3bcc0b266",
+            "matchedName": "프리맨틀에서 출발: 로트네스트 섬 페리 왕복 티켓"
+          }
+        ]
+      },
+      "description": "서호주 퍼스 앞바다의 로트네스트 아일랜드를 오가는 왕복 페리 탑승권이에요. 퍼스 시티에서 서쪽으로 약 19km 떨어진 자연 보호 구역이에요. 웃는 얼굴로 알려진 야생 쿼카가 사는 곳이라 '쿼카섬'이라고도 불러요. 판매처에 따라 퍼스 시내나 프리맨틀 선착장에서 출발하고, 프리맨틀에서는 약 30분이면 섬에 도착해요.\n\n■ 이런 걸 즐길 수 있어요\n· 섬 곳곳에서 자유롭게 다니는 야생 쿼카를 가까이에서 만날 수 있어요\n· 60곳이 넘는 하얀 모래 해변과 에메랄드빛 바다를 즐길 수 있어요\n· 일반 차량이 다니지 않아서 자전거나 도보로 한적하게 둘러보기 좋아요\n· 산호초와 물고기가 많은 맑은 바다에서 스노클링을 할 수 있어요\n· 섬 안을 도는 버스나 작은 기차를 타고 편하게 구경할 수도 있어요\n\n■ 상품 고르기 팁\n· 출발 선착장, 편도·왕복 여부, 운항 시간은 판매처와 옵션마다 달라요. 숙소 위치와 일정에 맞는지 확인해 주세요.\n· 섬 입장료 포함 여부도 판매처마다 다르니 포함 내역을 꼭 살펴보세요. 자전거나 스노클링 장비 대여, 섬 안 버스는 따로 내야 하는 경우가 많아요.\n· 취소·변경 조건도 판매처마다 크게 달라요. 예약하면 환불이 안 되는 상품도 있으니 일정이 정해지지 않았다면 먼저 확인하세요.\n\n■ 다녀오기 전에\n· 보통 예약 후 받는 QR 코드 전자 바우처로 탑승해요. 현장 인터넷이 불안정할 수 있으니 미리 저장하거나 인쇄해 두세요.\n· 페리는 정시에 출발해요. 늦으면 탈 수 없을 수 있어요. 체크인·탑승 마감 시간은 판매처 안내를 확인하고 여유 있게 도착하세요.\n· 짐 크기 기준은 판매처마다 다르게 안내돼 있어요. 짐이 크면 추가 요금이나 별도 수속이 필요할 수 있어요.\n· 바람이 센 날은 배가 많이 흔들릴 수 있으니 멀미에 대비하세요. 쿼카는 야생동물이라 꼭 만난다는 보장은 없어요.",
+      "tags": [
+        "로트네스트 아일랜드",
+        "로트네스트 섬",
+        "쿼카섬",
+        "로트네스트 페리",
+        "쿼카",
+        "퍼스 여행",
+        "퍼스 가볼만한곳",
+        "서호주 여행",
+        "호주 여행",
+        "프리맨틀",
+        "페리 탑승권",
+        "스노클링",
+        "자전거 여행",
+        "섬 여행",
+        "당일치기 여행",
+        "가족 여행",
+        "커플 여행",
+        "친구 여행"
+      ]
+    }
+  ]
+}
