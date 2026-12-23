@@ -1,0 +1,41 @@
+{
+  "keyword": "아사쿠사 하나야시키",
+  "name": "도쿄 아사쿠사 하나야시키 놀이공원 입장권",
+  "destination": "도쿄, 일본",
+  "destinationEn": "tokyo, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "하나야시키"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "놀이공원",
+    "자유이용권"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "기모노",
+    "인력거"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

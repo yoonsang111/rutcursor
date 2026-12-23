@@ -1,0 +1,41 @@
+{
+  "keyword": "니지겐노모리",
+  "name": "아와지시마 니지겐노모리 입장권",
+  "destination": "아와지시마, 일본",
+  "destinationEn": "awaji, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "니지겐노모리"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "어트랙션",
+    "나루토"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "버스",
+    "호텔"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

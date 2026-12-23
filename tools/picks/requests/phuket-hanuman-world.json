@@ -1,0 +1,41 @@
+{
+  "keyword": "푸켓 하누만 월드",
+  "name": "푸켓 하누만 월드 짚라인 체험",
+  "destination": "푸켓, 태국",
+  "destinationEn": "phuket, thailand",
+  "category": "투어/액티비티",
+  "must": [
+    "하누만"
+  ],
+  "prefer": [
+    "짚라인",
+    "티켓",
+    "체험",
+    "스카이워크"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "ATV",
+    "코끼리",
+    "픽업"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

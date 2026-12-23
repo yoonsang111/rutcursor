@@ -1,0 +1,41 @@
+{
+  "keyword": "마이클 잭슨 원",
+  "name": "라스베이거스 태양의 서커스 마이클 잭슨 ONE 쇼 티켓",
+  "destination": "라스베이거스, 미국",
+  "destinationEn": "las-vegas, united-states",
+  "category": "티켓/입장권",
+  "must": [
+    "마이클 잭슨"
+  ],
+  "prefer": [
+    "태양의 서커스",
+    "티켓",
+    "공연",
+    "만달레이 베이"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "디너",
+    "O쇼"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}

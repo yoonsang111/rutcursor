@@ -1,0 +1,41 @@
+{
+  "keyword": "다낭 한강 크루즈",
+  "name": "다낭 한강 야경 크루즈 탑승권",
+  "destination": "다낭, 베트남",
+  "destinationEn": "da-nang, vietnam",
+  "category": "티켓/입장권",
+  "must": [
+    "한강"
+  ],
+  "prefer": [
+    "크루즈",
+    "유람선",
+    "탑승권",
+    "야경"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "디너",
+    "호이안"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-24"
+}
