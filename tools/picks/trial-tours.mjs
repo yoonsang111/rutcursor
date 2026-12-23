@@ -8,6 +8,7 @@ import { SITES, searchSite, readOpenedSearch } from './search.mjs';
 import { readPrice } from './detail.mjs';
 
 const cfg = JSON.parse(fs.readFileSync(process.argv[2] || 'trial-tours.json', 'utf8'));
+if (process.env.TOUR_SITES) cfg.sites = process.env.TOUR_SITES.split(/\s+/).filter((s) => SITES[s]); // 일부 판매처만
 const squash = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
 const firstLine = (err) => String(err.message).split('\n')[0];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -48,6 +49,8 @@ const readTour = async (page, url) => {
       const re = /\\?"([A-Za-z_]*(?:supplier|merchant|seller|operator|vendor|provider|partner|guide|brand|company)[A-Za-z_]*)\\?"\s*:\s*(?:\{[^{}]{0,200}?\\?"name\\?"\s*:\s*)?\\?"([^"\\]{2,80})\\?"/gi;
       for (const m of html.matchAll(re)) {
         if (/^(https?:|\/|true|false|null|\d+$)/i.test(m[2])) continue;
+        // 화면 번역 문구(와그의 msg_…·term_… 등)는 운영사가 아닌데 자리를 다 채웠다 (2026-12-23 첫 시험)
+        if (/^(msg|term|btn|label|title|activity|company_info|partnership|brand_?story)_?|_(title|msg|guide|desc|text|label)$/i.test(m[1])) continue;
         const k = `${m[1]}=${m[2]}`;
         data.set(k, (data.get(k) || 0) + 1);
         if (data.size >= 25) break;
@@ -59,6 +62,8 @@ const readTour = async (page, url) => {
         head: lines.slice(0, 200).filter((l) => l.length > 8).slice(0, 14).join(' / ').slice(0, 700),
         operator: around(/운영사|판매자|공급|제공\s*(업체|사)|주최|현지\s*(업체|여행사|파트너)|상호|파트너|여행사|operator|operated|supplier|merchant|provided by|pty|tours\b/i, 1, 2, 10),
         data: [...data.keys()],
+        // 이름이 아니라 번호·객체로 들어 있는 경우를 보려고 원문도 조금 남긴다
+        raw: [...new Set([...html.matchAll(/\\?"(?:tour_?)?(?:provider|supplier|partner|vendor|seller|operator)s?(?:_?(?:id|name|info|title|nickname))?\\?"\s*:.{0,120}/gi)].map((m) => m[0].replace(/\s+/g, ' ')))].slice(0, 6),
         terms: around(/소요\s*시간|총\s*\d+\s*시간|\d+\s*시간|가이드|한국어|집합|미팅|픽업|출발\s*시간|포함|불포함|최소\s*(인원|출발)/, 0, 1, 16),
       };
     })),
@@ -130,6 +135,7 @@ for (const course of cfg.courses) {
           bump(site.name, 'read');
           console.log(`  가격 ${it.price || d.price || '?'} · 글자 ${d.length} · 이미지 ${d.images}\n  머리: ${d.head}`);
           console.log(`  데이터: ${d.data.join(' | ') || '없음'}`);
+          d.raw.forEach((l) => console.log(`  원문: ${l}`));
           d.operator.forEach((l) => console.log(`  운영사? ${l}`));
           d.terms.forEach((l) => console.log(`  조건: ${l}`));
         } catch (err) {

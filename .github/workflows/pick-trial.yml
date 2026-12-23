@@ -13,6 +13,10 @@ on:
         type: choice
         options: [pick, tours]
         default: pick
+      tour_sites:
+        description: 'tours 일 때 일부 판매처만 (예: waug nol). 비우면 설정 파일대로'
+        required: false
+        default: ''
 
 jobs:
   trial:
@@ -33,6 +37,8 @@ jobs:
 
       - name: 투어 운영사 확인 시험 (읽기만)
         if: inputs.mode == 'tours'
+        env:
+          TOUR_SITES: ${{ inputs.tour_sites }}
         run: node trial-tours.mjs trial-tours.json
 
       - name: 결과 올리기
