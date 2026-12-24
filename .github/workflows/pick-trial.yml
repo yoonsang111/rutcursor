@@ -71,9 +71,9 @@ jobs:
           COMPARE_SITES: ${{ inputs.tour_sites }}
         run: node trial-compare.mjs
 
-      - name: 옵션 가격 확인 (읽기만)
+      - name: 같은 날짜 성인 요금 확인 (읽기만)
         if: inputs.mode == 'deposit'
-        run: node inspect-options.mjs
+        run: node trial-adult.mjs
 
       - name: 결과 올리기
         if: always()
