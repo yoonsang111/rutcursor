@@ -1,0 +1,42 @@
+{
+  "keyword": "뉴욕 브로드웨이 알라딘",
+  "name": "뉴욕 브로드웨이 뮤지컬 알라딘 티켓",
+  "destination": "뉴욕, 미국",
+  "destinationEn": "new-york, united-states",
+  "category": "티켓/입장권",
+  "must": [
+    "알라딘"
+  ],
+  "prefer": [
+    "티켓",
+    "뮤지컬",
+    "브로드웨이",
+    "공연"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "런던",
+    "웨스트엔드",
+    "디즈니랜드"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}

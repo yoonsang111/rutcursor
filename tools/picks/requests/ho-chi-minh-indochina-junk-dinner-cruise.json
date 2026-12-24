@@ -1,0 +1,41 @@
+{
+  "keyword": "인도차이나 정크 디너 크루즈",
+  "name": "호치민 인도차이나 정크 사이공강 디너 크루즈 탑승권",
+  "destination": "호치민, 베트남",
+  "destinationEn": "ho-chi-minh, vietnam",
+  "category": "투어/액티비티",
+  "must": [
+    "인도차이나 정크"
+  ],
+  "prefer": [
+    "디너",
+    "크루즈",
+    "탑승권",
+    "사이공강"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "메콩",
+    "구찌"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}

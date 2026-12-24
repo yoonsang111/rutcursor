@@ -1,0 +1,41 @@
+{
+  "keyword": "코우리 오션타워",
+  "name": "오키나와 코우리 오션타워 입장권",
+  "destination": "오키나와, 일본",
+  "destinationEn": "okinawa, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "오션타워"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "코우리",
+    "전망"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "렌터카",
+    "츄라우미"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}

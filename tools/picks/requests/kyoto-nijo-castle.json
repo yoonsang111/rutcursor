@@ -1,0 +1,41 @@
+{
+  "keyword": "교토 니조성",
+  "name": "교토 니조성 입장권",
+  "destination": "교토, 일본",
+  "destinationEn": "kyoto, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "니조성"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "니노마루",
+    "세계유산"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "기모노",
+    "인력거"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}

@@ -1,0 +1,42 @@
+{
+  "keyword": "프라하 블타바강 크루즈",
+  "name": "프라하 블타바강 크루즈 탑승권",
+  "destination": "프라하, 체코",
+  "destinationEn": "prague, czech-republic",
+  "category": "투어/액티비티",
+  "must": [
+    "블타바"
+  ],
+  "prefer": [
+    "크루즈",
+    "유람선",
+    "탑승권",
+    "야경"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "워킹",
+    "프라하성",
+    "체스키"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}

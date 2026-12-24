@@ -1,0 +1,41 @@
+{
+  "keyword": "노보리베츠 마린파크 닉스",
+  "name": "노보리베츠 마린파크 닉스 입장권",
+  "destination": "노보리베츠, 일본",
+  "destinationEn": "noboribetsu, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "닉스"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "수족관",
+    "마린파크"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "곰목장",
+    "삿포로 출발"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}

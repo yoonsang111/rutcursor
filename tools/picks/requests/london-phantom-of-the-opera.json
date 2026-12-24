@@ -1,0 +1,42 @@
+{
+  "keyword": "런던 오페라의 유령",
+  "name": "런던 웨스트엔드 뮤지컬 오페라의 유령 티켓",
+  "destination": "런던, 영국",
+  "destinationEn": "london, united-kingdom",
+  "category": "티켓/입장권",
+  "must": [
+    "오페라의 유령"
+  ],
+  "prefer": [
+    "티켓",
+    "뮤지컬",
+    "웨스트엔드",
+    "공연"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "뉴욕",
+    "브로드웨이",
+    "디너"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}
