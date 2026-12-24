@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'pick = 상품 1건 발굴 시험(trial.json), tours = 투어 운영사 확인 시험(trial-tours.json)'
+        description: 'pick = 상품 1건 발굴 시험(trial.json), tours = 투어 운영사 확인 시험(trial-tours.json), operators = 운영사 이름으로 찾기(trial-operators.json)'
         type: choice
-        options: [pick, tours]
+        options: [pick, tours, operators]
         default: pick
       tour_sites:
         description: 'tours 일 때 일부 판매처만 (예: waug nol). 비우면 설정 파일대로'
@@ -32,7 +32,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: 상품 발굴 시험
-        if: inputs.mode != 'tours'
+        if: inputs.mode == 'pick' || inputs.mode == ''
         run: node trial-pick.mjs trial.json
 
       - name: 투어 운영사 확인 시험 (읽기만)
@@ -40,6 +40,10 @@ jobs:
         env:
           TOUR_SITES: ${{ inputs.tour_sites }}
         run: node trial-tours.mjs trial-tours.json
+
+      - name: 운영사 이름으로 찾기 시험 (읽기만)
+        if: inputs.mode == 'operators'
+        run: node trial-operators.mjs trial-operators.json
 
       - name: 결과 올리기
         if: always()
