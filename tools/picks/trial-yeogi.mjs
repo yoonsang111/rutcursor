@@ -9,7 +9,6 @@ const line = (e) => String(e.message).split('\n')[0];
 const session = await openPage();
 const ctx = session.page.context();
 const items = new Map();
-let sample;
 // 응답 모양을 몰라도 되게: 이름·번호가 든 객체 배열을 찾는다
 const findList = (o, depth = 0) => {
   if (!o || typeof o !== 'object' || depth > 6) return null;
@@ -47,7 +46,6 @@ try {
         }
         const count = await page.evaluate(() => (document.body.innerText.match(/검색 결과 [\d,]+개/) || [''])[0]);
         console.log(`여기어때 "${k}": 화면 ${count} · 받은 ${got.length}개`);
-        sample ||= got[0];
         for (const x of got) items.set(JSON.stringify(x.uid ?? x.productUid ?? x.id ?? x), x);
       } catch (e) {
         console.log(`여기어때 "${k}" 실패: ${line(e)}`);
@@ -55,31 +53,34 @@ try {
     }
     await page.close().catch(() => {});
   }));
-  console.log(`모은 상품 ${items.size}개\n모양: ${JSON.stringify(sample).slice(0, 2500)}`);
-  // 문자열·숫자만 남긴 한 줄 (사진·긴 설명 제외)
-  const flat = (o, p = '') => Object.entries(o || {}).flatMap(([k, v]) => (v && typeof v === 'object' ? (Array.isArray(v) ? [] : flat(v, `${p}${k}.`)) : v === null || v === '' || /^https?:|\.(jpg|png|webp)/i.test(String(v)) || String(v).length > 130 ? [] : [[p + k, v]]));
-  for (const x of items.values()) if (COURSE.test(JSON.stringify(x))) console.log(`YROW ${JSON.stringify(Object.fromEntries(flat(x)))}`);
-  // 상세 화면: 카드를 눌러 주소와 운영사 자리를 본다
-  const page = await ctx.newPage();
-  for (const [k, name] of [['오지나라', '오지나라투어'], ['시드니', '블루마운틴']]) {
-    try {
-      await page.goto(`https://www.yeogi.com/experience/list?keyword=${encodeURIComponent(k)}&searchType=KEYWORD&id=0`, { waitUntil: 'domcontentloaded', timeout: 25000 });
-      await page.waitForTimeout(4000);
-      const popup = ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null);
-      await page.getByText(new RegExp(name)).filter({ visible: true }).nth(1).click({ timeout: 5000 });
-      const p = (await popup) || page;
-      await p.waitForTimeout(4500);
-      console.log(`\n상세 ${decodeURIComponent(p.url())}`);
-      console.log(await p.evaluate(() => {
-        const uniq = (xs, n) => [...new Set(xs.map((x) => x.replace(/\s+/g, ' ').trim()))].slice(0, n).join('\n');
-        const html = document.documentElement.outerHTML;
-        return `${uniq([...html.matchAll(/\\?"([A-Za-z_]*(?:partner|seller|supplier|vendor|provider|company|guide|host|agency)[A-Za-z_]*)\\?"\s*:\s*\\?"([^"\\]{2,50})/gi)].map((m) => `${m[1]}=${m[2]}`), 20)}\n-- 화면\n${uniq(document.body.innerText.match(/(?:판매자|가이드|파트너|여행사|상호)[^\n]{0,25}\n+[^\n]{2,50}/g) || [], 12)}`;
-      }));
-      if (p !== page) await p.close();
-    } catch (e) {
-      console.log(`상세 ${k} 실패: ${line(e)}`);
+  console.log(`모은 상품 ${items.size}개`);
+  // 상세 화면에서 판매자 확인: "판매자 정보 / OO의 다른 상품"
+  const AVOID = /입장권|단독|프라이빗|VIP|스냅|헬리콥터|스카이\s?다이빙/i;
+  const todo = [...items.values()].filter((x) => COURSE.test(x.productName) && !AVOID.test(x.productName) && x.tourTypeCode !== 'PRIVATE').slice(0, 75);
+  console.log(`상세로 볼 상품 ${todo.length}개`);
+  await Promise.all([1, 2, 3, 4].map(async () => {
+    const page = await ctx.newPage();
+    while (todo.length) {
+      const x = todo.shift();
+      const url = `https://www.yeogi.com/experience/detail/${x.slug}`;
+      try {
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
+        await page.getByText('판매자 정보').first().waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        const d = await page.evaluate(() => {
+          const t = document.body.innerText;
+          return {
+            seller: (t.match(/([^\n]{2,40})의 다른 상품/) || [])[1] || (t.match(/\n가이드\s*\n+([^\n]{2,40})\n+가이드에게 문의/) || [])[1] || null,
+            meet: [...new Set(t.match(/\d[\d-]* ?(?:Little )?(?:Bourke|Russell|Pitt|Wheat|Flinders|George)/gi) || [])].slice(0, 3),
+          };
+        });
+        console.log(`ROW ${JSON.stringify({ site: '여기어때', ...d, card: x.priceSection?.salePrice, coupon: x.priceSection?.finalPrice, name: x.productName, hours: x.durationLabel, url })}`);
+      } catch (e) {
+        console.log(`못 읽음 ${x.productName}: ${line(e)}`);
+      }
     }
-  }
+    await page.close().catch(() => {});
+  }));
 } finally {
   await session.close();
 }
