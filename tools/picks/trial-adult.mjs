@@ -80,16 +80,15 @@ const dateLoop = async (page, site, id, load) => {
 const zoomzoom = async () => {
   const page = await ctx.newPage();
   await page.goto('https://www.zoomzoomtour.com/tour/15435', { waitUntil: 'domcontentloaded' });
-  let shown = false;
   for (const id of ZZ) {
     await dateLoop(page, '줌줌투어', id, {
       url: (d) => `/api/zoomzoom/product/${id}/price?date=${d}&currencyCode=KRW`,
       parse: (j) => {
-        if (!shown && j.data) { shown = true; console.log(`모양 줌줌 ${JSON.stringify(j).slice(0, 2600)}`); }
-        const won = (p) => p?.salesPrice?.paymentPrice ?? p?.price?.salesPrice?.paymentPrice ?? p?.paymentPrice;
         return (j.data?.subproducts || []).map((s) => {
           const a = (s.priceTypes || []).find((t) => /성인|어른|대인|1인|인원/.test(t.name)) || s.priceTypes?.[0];
-          return a && { name: s.description?.name, who: a.name, price: won(a) ?? won(a.prices?.[0]) ?? won(s) ?? null, more: won(a) ? undefined : JSON.stringify(a).slice(0, 260) };
+          const all = (s.prices || []).flatMap((g) => [...(g.prices || []), ...(g.timeEntries || []).flatMap((t) => t.prices || [])]);
+          const one = all.filter((p) => p.subproductPriceTypeId === a?.id).sort((x, y) => x.quantity - y.quantity)[0];
+          return a && { name: s.description?.name, who: a.name, price: one?.prices?.salesPrice?.paymentPrice ?? null, base: one?.prices?.retailPrice?.paymentPrice, qty: one?.quantity };
         }).filter(Boolean);
       },
     });
@@ -118,31 +117,20 @@ const nol = async () => {
     await dateLoop(page, 'NOL', id.slice(0, 8), {
       url: (d) => `/tna/api/tour-api/tna-product/externals/products/${id}/sales/${d}`,
       parse: (j) => {
-        if (!shown && !j.error) { shown = true; console.log(`모양 NOL ${JSON.stringify(j).replace(/"(description|guide|content)":"[^"]{80,}?"/g, '"$1":"…"').slice(0, 3500)}`); }
-        const items = Array.isArray(j) ? j : j.items || j.data?.items || j.data || j.content || j.sales || [];
-        const num = (o) => { const m = JSON.stringify(o || '').match(/"(?:salePrice|sellingPrice|discountedPrice|finalPrice|price|amount|value)":\s*(\d{4,7})/g); return m ? m.slice(0, 4).join(' ') : null; };
-        return (Array.isArray(items) ? items : []).map((it) => {
-          const o = (it.options || []).find((x) => /성인|어른|대인|인원|1인/.test(x.name)) || it.options?.[0];
-          const { name, description, booking, ...rest } = o || {};
-          return { name: it.name, who: name, price: null, more: num(o) || JSON.stringify(rest).slice(0, 260) };
+        const items = j.body?.items || [];
+        if (!shown && items[0]) { shown = true; console.log(`NOL 옵션 모양 ${JSON.stringify(items[0].options?.[0] || Object.keys(items[0])).slice(0, 900)}`); }
+        return items.map((it) => {
+          const o = (it.options || []).find((x) => /성인|어른|대인|인원|1인/.test(x.name)) || it.options?.[0] || {};
+          const { name, description, booking, id: _id, ...rest } = o;
+          return { name: it.name, who: name, price: null, more: JSON.stringify(rest).slice(0, 420) };
         });
       },
     });
   }
   await page.close();
 };
-// 마이리얼트립: 예약 버튼은 누르지 않고, 페이지 데이터에 날짜·옵션 가격이 들어 있는지만 본다
-const mrtProbe = async () => {
-  const page = await ctx.newPage();
-  await page.goto('https://experiences.myrealtrip.com/products/3441574', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(3500);
-  const html = (await page.content()).replace(/\\"/g, '"');
-  console.log(`마이리얼트립 페이지 데이터: ${[...new Set([...html.matchAll(/.{0,90}"[A-Za-z]*(?:[oO]ption|[uU]nit|[mM]inPrice|[sS]alePrice)[A-Za-z]*"\s*:.{0,140}/g)].map((m) => m[0]))].slice(0, 12).join('\n   ')}`);
-  console.log(`  링크: ${(await page.evaluate(() => [...document.querySelectorAll('a[href*="option"],a[href*="reserv"],a[href*="order"]')].map((a) => a.href))).slice(0, 5).join(' ')}`);
-  await page.close();
-};
 try {
-  const r = await Promise.allSettled([zoomzoom(), nol(), mrtProbe(), ...(process.env.ALL ? [waug(), yeogi()] : [])]);
+  const r = await Promise.allSettled([zoomzoom(), nol(), ...(process.env.ALL ? [waug(), yeogi()] : [])]);
   r.filter((x) => x.status === 'rejected').forEach((x) => console.log(`실패 ${line(x.reason)}`));
 } finally {
   await session.close();
