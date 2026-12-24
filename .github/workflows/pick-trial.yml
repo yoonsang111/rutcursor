@@ -11,7 +11,7 @@ on:
       mode:
         description: 'pick = 상품 1건 발굴 시험(trial.json), tours = 투어 운영사 확인 시험(trial-tours.json), operators = 운영사 이름으로 찾기(trial-operators.json)'
         type: choice
-        options: [pick, tours, operators, inspect-waug, inspect-zoomzoom]
+        options: [pick, tours, operators, inspect-waug, inspect-zoomzoom, zoomzoom]
         default: pick
       tour_sites:
         description: 'tours 일 때 일부 판매처만 (예: waug nol). 비우면 설정 파일대로'
@@ -52,6 +52,10 @@ jobs:
       - name: 줌줌투어 사이트 확인 (읽기만)
         if: inputs.mode == 'inspect-zoomzoom'
         run: node inspect-zoomzoom.mjs 블루마운틴 시드니 멜버른
+
+      - name: 줌줌투어 비교 시험 (읽기만)
+        if: inputs.mode == 'zoomzoom'
+        run: node trial-zoomzoom.mjs
 
       - name: 결과 올리기
         if: always()
