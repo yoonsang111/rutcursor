@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-25",
+  "source": "mac-picks",
+  "request": "las-vegas-blue-man-group",
+  "items": [
+    {
+      "name": "라스베이거스 블루맨 그룹 쇼 티켓",
+      "destination": "라스베이거스, 미국",
+      "destinationEn": "las-vegas, united-states",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2024/11/15/0Qvo/SZN3qr9TTP.jpg?width=720&quality=80",
+        "https://multimedia.yanolja.com/images/tna-channel-hub/wooI8EMdwhpMWYSB?type=resize&width=1024&height=1024"
+      ],
+      "links": {
+        "myrealtrip": {
+          "url": "https://experiences.myrealtrip.com/products/3852219",
+          "productUrl": "https://experiences.myrealtrip.com/products/3852219",
+          "price": 153893,
+          "priceDisplay": "153,893원~",
+          "externalId": "3852219",
+          "matchedName": "[라스베가스 매니아 특가] 블루맨 쇼 (Blue Man Show) 할인 티켓 판매"
+        },
+        "klook": {
+          "url": "https://www.klook.com/ko/activity/44587-blue-man-group-show-las-vegas/?aid=65706",
+          "productUrl": "https://www.klook.com/ko/activity/44587-blue-man-group-show-las-vegas/",
+          "price": 81000,
+          "priceDisplay": "81,000원~",
+          "siteProductId": "44587",
+          "matchedName": "라스베이거스 블루맨 그룹 공연 티켓"
+        },
+        "nol": {
+          "url": "https://tour.yanolja.com/tna/products/ed78f657-16fb-441d-884a-64abcd3a0d63",
+          "productUrl": "https://tour.yanolja.com/tna/products/ed78f657-16fb-441d-884a-64abcd3a0d63",
+          "price": 77854,
+          "priceDisplay": "77,854원~",
+          "siteProductId": "ed78f657-16fb-441d-884a-64abcd3a0d63",
+          "matchedName": "라스베이거스 블루맨 그룹 공연 티켓체험∙"
+        }
+      },
+      "description": "라스베이거스에서 열리는 블루맨 그룹 공연을 볼 수 있는 티켓 상품이에요. 파란색으로 칠한 세 명의 퍼포머가 음악, 코미디, 색채를 엮어 무대를 꾸미는 공연이에요. 좌석 등급이 나뉘어 있어서 여행 일정과 예산에 맞게 고를 수 있어요.\n\n■ 이런 걸 즐길 수 있어요\n· 파란 얼굴의 세 퍼포머가 보여 주는 독특하고 유쾌한 무대\n· 음악, 코미디, 화려한 색채가 함께 어우러지는 감각적인 퍼포먼스\n· 관객이 공연에 직접 참여하는 순간이 있어 객석까지 함께 들썩이는 분위기\n· 문화와 나이에 상관없이 누구나 즐기기 좋은 공연\n· 라스베이거스 여행 일정에 특별한 공연 관람을 하나 더할 수 있어요\n\n■ 상품 고르기 팁\n· 좌석은 A부터 D까지 등급으로 나뉘어요. 판매처마다 판매하는 등급과 좌석 지정 가능 여부가 다르니 비교해 보세요.\n· 가격은 관람 날짜와 시즌에 따라 달라지고 판매처마다도 차이가 있어요. 원하는 날짜를 정해 두고 비교해 보세요.\n· 취소와 환불 조건도 판매처마다 많이 달라요. 예약이 확정되면 환불이 안 되는 곳도 있으니 결제 전에 꼭 확인하세요.\n· 예약 즉시 확정되는 곳도 있고, 먼저 문의한 뒤 좌석을 안내받는 곳도 있어요. 예약 방식도 함께 살펴보세요.\n\n■ 다녀오기 전에\n· 모바일 티켓을 보여 주는지, 바우처를 인쇄해 가야 하는지 판매처마다 달라요. 입장 방법을 미리 확인해 두세요.\n· 공연장 주소는 3900 S Las Vegas Blvd로 안내되어 있어요. 이동 시간을 넉넉히 잡아 두세요.\n· 관람 가능 연령, 공연 시작 시간, 입장 시간은 판매처 안내를 꼭 확인하세요. 공연이 없는 날도 있을 수 있어요.",
+      "tags": [
+        "블루맨 그룹",
+        "블루맨쇼",
+        "블루맨 그룹 쇼",
+        "Blue Man Group",
+        "라스베이거스 공연",
+        "라스베가스 쇼",
+        "라스베이거스 여행",
+        "라스베가스 여행",
+        "라스베이거스 가볼만한곳",
+        "라스베가스 가볼만한곳",
+        "미국 여행",
+        "공연 티켓",
+        "관객 참여 공연",
+        "퍼포먼스 공연",
+        "가족 여행",
+        "커플 여행",
+        "친구 여행"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "keyword": "노보리베츠 곰목장",
+  "name": "노보리베츠 곰목장 입장권 (로프웨이 포함)",
+  "destination": "노보리베츠, 일본",
+  "destinationEn": "noboribetsu, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "곰목장"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "로프웨이",
+    "왕복"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "삿포로 출발"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}

@@ -1,0 +1,40 @@
+{
+  "keyword": "타오위안 Xpark",
+  "name": "타오위안 Xpark 수족관 입장권",
+  "destination": "타오위안, 대만",
+  "destinationEn": "taoyuan, taiwan",
+  "category": "티켓/입장권",
+  "must": [
+    "Xpark"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "수족관",
+    "아쿠아리움"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "공항철도"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}

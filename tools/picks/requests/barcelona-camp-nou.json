@@ -1,0 +1,41 @@
+{
+  "keyword": "캄프누",
+  "name": "바르셀로나 캄프누 FC 바르셀로나 박물관 입장권",
+  "destination": "바르셀로나, 스페인",
+  "destinationEn": "barcelona, spain",
+  "category": "티켓/입장권",
+  "must": [
+    "캄프누"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "박물관",
+    "바르샤"
+  ],
+  "avoid": [
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "경기 관람",
+    "시티투어",
+    "투어"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}

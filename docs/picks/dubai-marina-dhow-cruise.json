@@ -1,0 +1,121 @@
+{
+  "date": "2026-12-25",
+  "source": "mac-picks",
+  "request": "dubai-marina-dhow-cruise",
+  "items": [
+    {
+      "name": "두바이 마리나 다우 디너 크루즈 탑승권",
+      "destination": "두바이, 아랍에미리트",
+      "destinationEn": "dubai, united-arab-emirates",
+      "category": "투어/액티비티",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/07/22/oLSl/MrhN57b27f?width=720&quality=80",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_625775/20260715105606_ycRB4/jpg",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/10/28/17931525297314.jpg?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images/0353h12000fh0wqz80FF6_C_568_320.jpg_.webp?proc=crop/m_c,w_1500,h_1125,x_0,y_0,g_center,1A9F&_fr=wc",
+        "https://media.triple.guide/triple-cms/c_limit,f_auto,h_1024,w_1024/758a2b6f-5833-4150-8dd2-802ee18b56e1"
+      ],
+      "links": {
+        "myrealtrip": [
+          {
+            "url": "https://experiences.myrealtrip.com/products/6248716",
+            "productUrl": "https://experiences.myrealtrip.com/products/6248716",
+            "price": 24439,
+            "priceDisplay": "24,439원~",
+            "externalId": "6248716",
+            "matchedName": "[두바이] 두바이 마리나 다우 크루즈 디너 90분 (뷔페 포함)"
+          },
+          {
+            "url": "https://experiences.myrealtrip.com/products/6045641",
+            "productUrl": "https://experiences.myrealtrip.com/products/6045641",
+            "price": 17968,
+            "priceDisplay": "17,968원~",
+            "externalId": "6045641",
+            "matchedName": "[두바이] 마리나 알렉산드라 다우 디너 크루즈 + 라이브 바비큐"
+          }
+        ],
+        "klook": {
+          "url": "https://www.klook.com/ko/activity/123620-romantic-dinner-cruise-with-international-buffet-live-dance-act/?aid=65706",
+          "productUrl": "https://www.klook.com/ko/activity/123620-romantic-dinner-cruise-with-international-buffet-live-dance-act/",
+          "price": 34500,
+          "priceDisplay": "34,500원~",
+          "siteProductId": "123620",
+          "matchedName": "두바이 마리나 다우 디너 크루즈 (5성급 뷔페 & 타누라 쇼 포함)"
+        },
+        "kkday": {
+          "url": "https://www.kkday.com/ko/product/625775?currency=KRW&cid=19400",
+          "productUrl": "https://www.kkday.com/ko/product/625775?currency=KRW",
+          "price": 43438,
+          "priceDisplay": "43,438원~",
+          "siteProductId": "625775",
+          "matchedName": "두바이: 두바이 마리나 다우 크루즈 뷔페 디너 & 쇼｜아랍에미리트"
+        },
+        "waug": [
+          {
+            "url": "https://www.waug.com/r/abgYHPrJ",
+            "productUrl": "https://www.waug.com/ko/activities/169784",
+            "price": 22828,
+            "priceDisplay": "22,828원~",
+            "siteProductId": "169784",
+            "matchedName": "두바이 마리나 다우 디너 크루즈"
+          },
+          {
+            "url": "https://www.waug.com/r/FkCKd7Am",
+            "productUrl": "https://www.waug.com/ko/activities/169515",
+            "price": 91309,
+            "priceDisplay": "91,309원~",
+            "siteProductId": "169515",
+            "matchedName": "두바이 마리나 디너 크루즈 - 오션 엠프레스 메가 다우"
+          }
+        ],
+        "tripcom": {
+          "url": "https://kr.trip.com/things-to-do/detail/99308514/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22613390",
+          "productUrl": "https://kr.trip.com/things-to-do/detail/99308514/?curr=KRW&locale=ko-KR",
+          "price": 250832,
+          "priceDisplay": "250,832원~",
+          "siteProductId": "99308514",
+          "matchedName": "두바이 부르즈 할리파 방문, 아쿠아리움 & 마리나 다우 디너 크루즈 (개인 이동 서비스 포함)"
+        },
+        "nol": [
+          {
+            "url": "https://tour.yanolja.com/tna/products/345ac9ff-45d8-422a-8a23-65a855404cdd",
+            "productUrl": "https://tour.yanolja.com/tna/products/345ac9ff-45d8-422a-8a23-65a855404cdd",
+            "price": 29110,
+            "priceDisplay": "29,110원~",
+            "siteProductId": "345ac9ff-45d8-422a-8a23-65a855404cdd",
+            "matchedName": "두바이 마리나 다우 디너 크루즈 (5성급 뷔페 & 타누라 쇼 포함)다이닝"
+          },
+          {
+            "url": "https://tour.yanolja.com/tna/products/1ec9cb4d-942a-48e7-b12f-0a7b37e07ce0",
+            "productUrl": "https://tour.yanolja.com/tna/products/1ec9cb4d-942a-48e7-b12f-0a7b37e07ce0",
+            "price": 55804,
+            "priceDisplay": "55,804원~",
+            "siteProductId": "1ec9cb4d-942a-48e7-b12f-0a7b37e07ce0",
+            "matchedName": "두바이 마리나에서 즐기는 알렉산드라 다우 디너 크루즈다이닝"
+          }
+        ]
+      },
+      "description": "두바이 마리나의 물길을 따라 전통 목조선 다우를 타고 저녁 시간을 보내는 디너 크루즈 탑승권이에요. 배 위에서 뷔페로 저녁을 먹으며 불 밝힌 고층 빌딩과 요트가 늘어선 마리나 야경을 감상할 수 있어요. 항해 시간은 대체로 약 90분 정도예요.\n\n■ 이런 걸 즐길 수 있어요\n· 조명으로 반짝이는 마리나 스카이라인을 물 위에서 색다른 각도로 바라볼 수 있어요\n· 아랍 요리와 세계 각국 요리가 함께 나오는 선상 뷔페로 저녁을 먹어요\n· 탄누라 공연 같은 선상 라이브 엔터테인먼트와 음악이 저녁 분위기를 살려 줘요\n· 웰컴 드링크와 물 같은 기본 음료가 준비돼요\n· 일부 상품은 약 2.5km 코스를 지나며 아인 두바이와 JBR 해변 풍경도 볼 수 있다고 안내해요\n\n■ 상품 고르기 팁\n· 식사 포함 여부, 호텔 합승 교통편 포함 여부, 위층·아래층 데크 좌석처럼 옵션 구성이 판매처마다 달라요. 원하는 구성을 먼저 정하고 비교해 보세요\n· 부르즈 할리파나 아쿠아리움과 묶은 종일 투어, 새해 전야 불꽃놀이 갈라 크루즈처럼 구성이 크게 다른 상품도 있어요. 상품명과 포함 내역을 꼼꼼히 확인하세요\n· 취소 조건도 판매처마다 달라요. 출발 24시간 전까지 취소할 수 있는 곳도 있고 예약 후 환불이 안 되는 곳도 있으니 결제 전에 꼭 확인하세요\n· 교통편 포함 옵션은 운행 지역이 정해져 있을 수 있으니 숙소가 해당 지역인지 미리 알아보세요\n\n■ 다녀오기 전에\n· 승선 장소는 알 라힘 모스크 뒤편 마리나 쪽으로 안내되는 경우가 많지만 옵션에 따라 달라질 수 있어요. 바우처에 적힌 장소와 시간을 꼭 확인하세요\n· 출발 약 30분 전까지 승선 장소에 도착하도록 안내하고 있어요\n· 주류는 따로 비용을 내야 하고, 정부 지침에 따른 금주일(Dry Day)에는 공연과 주류 제공이 없을 수 있어요\n· 일부 상품은 뱃멀미가 있는 분은 이용이 어렵다고 안내하니 걱정된다면 미리 확인해 보세요",
+      "tags": [
+        "두바이 다우 크루즈",
+        "다우 디너 크루즈",
+        "도우 크루즈",
+        "다우선",
+        "두바이 마리나",
+        "마리나 크루즈",
+        "디너 크루즈",
+        "야간 크루즈",
+        "두바이 야경",
+        "선상 뷔페",
+        "탄누라 공연",
+        "두바이 여행",
+        "두바이 가볼만한곳",
+        "아랍에미리트 여행",
+        "커플 여행",
+        "가족 여행",
+        "기념일 데이트",
+        "허니문 코스"
+      ]
+    }
+  ]
+}

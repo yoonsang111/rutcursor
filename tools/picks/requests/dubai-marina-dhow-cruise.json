@@ -1,0 +1,41 @@
+{
+  "keyword": "두바이 다우 크루즈",
+  "name": "두바이 마리나 다우 디너 크루즈 탑승권",
+  "destination": "두바이, 아랍에미리트",
+  "destinationEn": "dubai, united-arab-emirates",
+  "category": "투어/액티비티",
+  "must": [
+    "다우"
+  ],
+  "prefer": [
+    "크루즈",
+    "디너",
+    "마리나",
+    "탑승권"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "사막 사파리",
+    "요트 대여"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}

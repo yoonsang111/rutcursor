@@ -1,0 +1,40 @@
+{
+  "keyword": "하얼빈 빙설대세계",
+  "name": "하얼빈 빙설대세계 입장권",
+  "destination": "하얼빈, 중국",
+  "destinationEn": "harbin, china",
+  "category": "티켓/입장권",
+  "must": [
+    "빙설대세계"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "얼음축제",
+    "빙등"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "태양도"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-25"
+}
