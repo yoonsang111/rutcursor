@@ -73,6 +73,8 @@ jobs:
 
       - name: 같은 날짜 성인 요금 확인 (읽기만)
         if: inputs.mode == 'deposit'
+        env:
+          TOUR_SITES: ${{ inputs.tour_sites || 'waug yeogi zoomzoom nol' }}
         run: node trial-adult.mjs
 
       - name: 결과 올리기

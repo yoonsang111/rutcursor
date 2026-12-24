@@ -74,6 +74,7 @@ const dateLoop = async (page, site, id, load) => {
     if (row.opts?.length) break;
     await page.waitForTimeout(300);
   }
+  if (load.after) row.opts = await load.after(row.opts, row.date);
   console.log(`AROW ${JSON.stringify(row)}`);
   await page.waitForTimeout(300);
 };
@@ -117,20 +118,33 @@ const nol = async () => {
     await dateLoop(page, 'NOL', id.slice(0, 8), {
       url: (d) => `/tna/api/tour-api/tna-product/externals/products/${id}/sales/${d}`,
       parse: (j) => {
-        const items = j.body?.items || [];
-        if (!shown && items[0]) { shown = true; console.log(`NOL 옵션 모양 ${JSON.stringify(items[0].options?.[0] || Object.keys(items[0])).slice(0, 900)}`); }
-        return items.map((it) => {
-          const o = (it.options || []).find((x) => /성인|어른|대인|인원|1인/.test(x.name)) || it.options?.[0] || {};
-          const { name, description, booking, id: _id, ...rest } = o;
-          return { name: it.name, who: name, price: null, more: JSON.stringify(rest).slice(0, 420) };
-        });
+        return j.body?.items || [];
+      },
+      // 요금은 옵션 하나씩 따로 받아 온다
+      after: async (items, d) => {
+        const out = [];
+        for (const it of items.slice(0, 7)) {
+          const r = await getJson(page, `/tna/api/tour-api/tna-product/externals/v2/products/${id}/items/${it.id}?startDate=${d}&endDate=${d}&withDailyPrimaryPrice=false&date=${d}`).catch((e) => ({ error: line(e) }));
+          const found = [];
+          const walk = (o) => {
+            if (!o || typeof o !== 'object') return;
+            if (!Array.isArray(o) && /성인|어른|대인|인원|1인/.test(String(o.name || '')) && /rice|amount/.test(JSON.stringify(o))) found.push(o);
+            Object.values(o).forEach(walk);
+          };
+          walk(r);
+          if (!shown) { shown = true; console.log(`NOL 요금 모양 ${JSON.stringify(found[0] || Object.keys(r.body || r)).slice(0, 1200)}`); }
+          const nums = [...JSON.stringify(found[0] || '').matchAll(/"(\w+)":(\d{4,7})(?:\.\d+)?[,}]/g)].map((m) => `${m[1]}=${m[2]}`);
+          out.push({ name: it.name, who: found[0]?.name, price: null, more: nums.join(' ') || r.error || '' });
+          await page.waitForTimeout(250);
+        }
+        return out;
       },
     });
   }
   await page.close();
 };
 try {
-  const r = await Promise.allSettled([zoomzoom(), nol(), ...(process.env.ALL ? [waug(), yeogi()] : [])]);
+  const r = await Promise.allSettled((process.env.TOUR_SITES || 'waug yeogi zoomzoom nol').split(/\s+/).map((k) => ({ waug, yeogi, zoomzoom, nol })[k]?.()));
   r.filter((x) => x.status === 'rejected').forEach((x) => console.log(`실패 ${line(x.reason)}`));
 } finally {
   await session.close();
