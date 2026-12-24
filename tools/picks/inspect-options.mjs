@@ -5,47 +5,37 @@ const Y = `https://www.yeogi.com/experience/detail/${encodeURIComponent('투어-
 const W = 'https://www.waug.com/ko/activities/';
 const session = await openPage();
 const ctx = session.page.context();
-const FORBID = /예약하기|결제|구매|장바구니|바로|문의|로그인|찜/;
-const snap = (page) => page.evaluate(() => {
-  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const c = (s) => (s || '').replace(/\s+/g, ' ').trim();
-  return {
-    url: decodeURIComponent(location.pathname),
-    버튼: [...new Set([...document.querySelectorAll('button,[role="button"]')].filter(vis).map((b) => c(b.innerText || b.getAttribute('aria-label')).slice(0, 35)).filter(Boolean))].slice(0, 60),
-    날짜근처: (document.body.innerText.match(/(?:날짜|옵션|인원|상품 선택)[^\n]{0,30}(?:\n[^\n]{0,50}){0,7}/g) || []).map((x) => c(x)).slice(0, 6),
-  };
-});
+const lines = (page) => page.evaluate(() => document.body.innerText.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l && l.length < 90));
 try {
   await Promise.all([Y + 'p42', Y + 'p2838', W + '153676', W + '140163'].map(async (url) => {
     const page = await ctx.newPage();
     const out = [];
     let calls = [];
     page.on('response', async (r) => {
-      if (/json|component/.test(r.headers()['content-type'] || '') && /yeogi|waug|goodchoice/.test(r.url())) calls.push(`${r.request().method()} ${r.url().slice(0, 170)} :: ${(await r.text().catch(() => '')).slice(0, 700)}`);
+      if (/json|component/.test(r.headers()['content-type'] || '') && /yeogi|waug|goodchoice/.test(r.url())) calls.push(`${r.request().method()} ${r.url().slice(0, 170)} :: ${(await r.text().catch(() => '')).slice(0, 1800)}`);
     });
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
       await page.waitForTimeout(5000);
-      out.push(`① ${JSON.stringify(await snap(page))}`);
       calls = [];
-      const opener = page.locator('button:visible, [role="button"]:visible').filter({ hasText: /날짜|옵션 ?(선택|보기)|일정 선택|상품 선택/ }).first();
-      if (await opener.count()) {
-        const t = await opener.innerText();
-        if (!FORBID.test(t)) {
-          await opener.click({ timeout: 4000 });
-          await page.waitForTimeout(2500);
-          out.push(`② "${t.slice(0, 30)}" 누름 ${JSON.stringify(await snap(page))}`);
-        }
-      }
-      // 달력의 날짜: 활성화된 숫자 버튼 중 뒤쪽 하나
-      const days = page.locator('button:visible:not([disabled]), td:visible, [role="gridcell"]:visible').filter({ hasText: /^\s*(2[6-9]|30)(\s|$|\D)/ });
-      out.push(`달력 후보 ${await days.count()}`);
+      const before = new Set(await lines(page));
+      const popup = ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+      const opener = page.getByText('옵션 선택', { exact: true }).filter({ visible: true });
+      out.push(`'옵션 선택' ${await opener.count()}개`);
+      await opener.last().click({ timeout: 5000 });
+      const p = (await popup) || page;
+      await p.waitForTimeout(3000);
+      out.push(`② ${decodeURIComponent(p.url())}\n   새 글자: ${(await lines(p)).filter((l) => !before.has(l)).slice(0, 60).join(' | ')}`);
+      const mid = new Set(await lines(p));
+      const days = p.locator('button:visible:not([disabled]), td:visible, [role="gridcell"]:visible, [class*="day" i]:visible').filter({ hasText: /^\s*(9|1[2-6])(\s|$|[^\d])/ });
+      out.push(`달력 후보 ${await days.count()}: ${(await days.allInnerTexts()).slice(0, 8).map((x) => x.replace(/\s+/g, ' ')).join(',')}`);
       if (await days.count()) {
-        await days.nth(Math.min(2, (await days.count()) - 1)).click({ timeout: 4000 });
-        await page.waitForTimeout(3500);
-        out.push(`③ 날짜 고른 뒤 ${JSON.stringify(await snap(page))}`);
+        await days.last().click({ timeout: 4000 });
+        await p.waitForTimeout(3500);
+        out.push(`③ 날짜 고른 뒤 새 글자: ${(await lines(p)).filter((l) => !mid.has(l)).slice(0, 60).join(' | ')}`);
       }
-      out.push(...calls.slice(0, 8).map((x) => `   응답 ${x}`));
+      out.push(...calls.filter((x) => !/popular-keywords|v5\/calendars|banner/.test(x)).slice(0, 8).map((x) => `   응답 ${x}`));
+      if (p !== page) await p.close();
     } catch (e) {
       out.push(`실패 ${String(e.message).split('\n')[0]}`);
     }
