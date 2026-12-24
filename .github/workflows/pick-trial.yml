@@ -63,7 +63,7 @@ jobs:
 
       - name: 여기어때 사이트 확인 (읽기만)
         if: inputs.mode == 'inspect-yeogi'
-        run: node inspect-yeogi.mjs "시드니 투어" 블루마운틴
+        run: node inspect-yeogi.mjs
 
       - name: 투어 6곳 비교 시험 (읽기만)
         if: inputs.mode == 'compare'
