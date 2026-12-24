@@ -71,9 +71,9 @@ jobs:
           COMPARE_SITES: ${{ inputs.tour_sites }}
         run: node trial-compare.mjs
 
-      - name: 예약금 상품 확인 (읽기만)
+      - name: 옵션 가격 확인 (읽기만)
         if: inputs.mode == 'deposit'
-        run: node inspect-deposit.mjs
+        run: node inspect-options.mjs
 
       - name: 결과 올리기
         if: always()
