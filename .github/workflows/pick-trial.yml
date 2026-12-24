@@ -11,7 +11,7 @@ on:
       mode:
         description: 'pick = 상품 1건 발굴 시험(trial.json), tours = 투어 운영사 확인 시험(trial-tours.json), operators = 운영사 이름으로 찾기(trial-operators.json)'
         type: choice
-        options: [pick, tours, operators, inspect-waug, inspect-zoomzoom, zoomzoom, sellers, inspect-yeogi]
+        options: [pick, tours, operators, inspect-waug, inspect-zoomzoom, zoomzoom, sellers, inspect-yeogi, compare]
         default: pick
       tour_sites:
         description: 'tours 일 때 일부 판매처만 (예: waug nol). 비우면 설정 파일대로'
@@ -64,6 +64,12 @@ jobs:
       - name: 여기어때 사이트 확인 (읽기만)
         if: inputs.mode == 'inspect-yeogi'
         run: node inspect-yeogi.mjs "시드니 투어" 블루마운틴
+
+      - name: 투어 6곳 비교 시험 (읽기만)
+        if: inputs.mode == 'compare'
+        env:
+          COMPARE_SITES: ${{ inputs.tour_sites }}
+        run: node trial-compare.mjs
 
       - name: 결과 올리기
         if: always()
