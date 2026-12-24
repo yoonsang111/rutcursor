@@ -51,7 +51,7 @@ const read = async (page, id) => {
       left -= 1;
     }
     const who = lines.map((l, i) => (/파트너|판매자|여행사|제공|운영|호스트|가이드 소개/.test(l) && l.length < 80 ? lines.slice(Math.max(0, i - 1), i + 2).join(' / ').slice(0, 170) : null)).filter(Boolean).slice(0, 6);
-    const data = [...new Set([...html.matchAll(/\\?"((?:partner|seller|supplier|vendor|host|guide|company|provider|agency|brand|author|user)[A-Za-z_]*)\\?"\s*:\s*(?:\{[^{}]{0,200}?\\?"name\\?"\s*:\s*)?\\?"([^"\\]{2,60})\\?"/gi)].map((m) => `${m[1]}=${m[2]}`).filter((t) => !/https?:/.test(t)))].slice(0, 10);
+    const data = [...new Set([...html.matchAll(/\\?"((?:partner|seller|supplier|vendor|host|guide|company|provider|agency|brand)[A-Za-z_]*)\\?"\s*:\s*(?:\{[^{}]{0,200}?\\?"name\\?"\s*:\s*)?\\?"([^"\\]{2,60})\\?"/gi)].map((m) => `${m[1]}=${m[2]}`).filter((t) => !/https?:/.test(t)))].slice(0, 10);
     const price = [...new Set([...html.matchAll(/"(?:lowPrice|price)"\s*:\s*"?(\d+(?:\.\d+)?)/g)].map((m) => m[1]))].slice(0, 5);
     return { h1: document.querySelector('h1')?.innerText.trim() || document.title, 글자: all.join('').length, who, data, price, facts };
   });
