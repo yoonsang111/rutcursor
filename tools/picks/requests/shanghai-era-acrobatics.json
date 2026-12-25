@@ -1,0 +1,40 @@
+{
+  "keyword": "상하이 ERA 서커스",
+  "name": "상하이 ERA 시공의 여행 서커스 공연 티켓",
+  "destination": "상하이, 중국",
+  "destinationEn": "shanghai, china",
+  "category": "티켓/입장권",
+  "must": [
+    "ERA"
+  ],
+  "prefer": [
+    "티켓",
+    "공연",
+    "서커스",
+    "곡예"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "디너"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

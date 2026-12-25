@@ -1,0 +1,40 @@
+{
+  "keyword": "파리 로댕 미술관",
+  "name": "파리 로댕 미술관 입장권",
+  "destination": "파리, 프랑스",
+  "destinationEn": "paris, france",
+  "category": "티켓/입장권",
+  "must": [
+    "로댕"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "미술관",
+    "파리"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "뮤지엄 패스"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

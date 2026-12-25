@@ -1,0 +1,40 @@
+{
+  "keyword": "미니어처 원더랜드",
+  "name": "함부르크 미니어처 원더랜드 입장권",
+  "destination": "함부르크, 독일",
+  "destinationEn": "hamburg, germany",
+  "category": "티켓/입장권",
+  "must": [
+    "미니어처 원더랜드"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "함부르크",
+    "박물관"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "시티카드"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

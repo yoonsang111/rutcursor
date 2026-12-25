@@ -1,0 +1,39 @@
+{
+  "keyword": "두바이 그린 플래닛",
+  "name": "두바이 그린 플래닛 입장권",
+  "destination": "두바이, 아랍에미리트",
+  "destinationEn": "dubai, united-arab-emirates",
+  "category": "티켓/입장권",
+  "must": [
+    "그린 플래닛"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "열대우림",
+    "두바이"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

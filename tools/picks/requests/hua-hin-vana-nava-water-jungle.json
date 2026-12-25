@@ -1,0 +1,41 @@
+{
+  "keyword": "바나나바 워터파크",
+  "name": "후아힌 바나나바 워터 정글 입장권",
+  "destination": "후아힌, 태국",
+  "destinationEn": "hua-hin, thailand",
+  "category": "티켓/입장권",
+  "must": [
+    "바나나바"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "워터파크",
+    "후아힌"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "숙박",
+    "호텔"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}
