@@ -1,0 +1,40 @@
+{
+  "keyword": "구이린 리강 유람선",
+  "name": "구이린 리강 유람선 탑승권",
+  "destination": "구이린, 중국",
+  "destinationEn": "guilin, china",
+  "category": "티켓/입장권",
+  "must": [
+    "리강"
+  ],
+  "prefer": [
+    "유람선",
+    "크루즈",
+    "탑승권",
+    "양숴"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "대나무 뗏목"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

@@ -1,0 +1,41 @@
+{
+  "keyword": "런던 레미제라블",
+  "name": "런던 웨스트엔드 뮤지컬 레미제라블 티켓",
+  "destination": "런던, 영국",
+  "destinationEn": "london, united-kingdom",
+  "category": "티켓/입장권",
+  "must": [
+    "레미제라블"
+  ],
+  "prefer": [
+    "뮤지컬",
+    "티켓",
+    "웨스트엔드",
+    "손드하임"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "콘서트",
+    "뉴욕"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

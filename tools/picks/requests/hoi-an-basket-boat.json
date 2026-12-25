@@ -1,0 +1,41 @@
+{
+  "keyword": "호이안 바구니배",
+  "name": "호이안 코코넛 마을 바구니배 체험",
+  "destination": "호이안, 베트남",
+  "destinationEn": "hoi-an, vietnam",
+  "category": "투어/액티비티",
+  "must": [
+    "바구니배"
+  ],
+  "prefer": [
+    "체험",
+    "코코넛",
+    "탑승",
+    "티켓"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "쿠킹클래스",
+    "등불"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

@@ -1,0 +1,40 @@
+{
+  "keyword": "켈리 탈튼",
+  "name": "오클랜드 켈리 탈튼 씨라이프 아쿠아리움 입장권",
+  "destination": "오클랜드, 뉴질랜드",
+  "destinationEn": "auckland, new-zealand",
+  "category": "티켓/입장권",
+  "must": [
+    "켈리 탈튼"
+  ],
+  "prefer": [
+    "아쿠아리움",
+    "씨라이프",
+    "입장권",
+    "티켓"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "스카이타워"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

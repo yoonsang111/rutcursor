@@ -1,0 +1,40 @@
+{
+  "keyword": "라스베이거스 미스테르",
+  "name": "라스베이거스 태양의 서커스 미스테르 쇼 티켓",
+  "destination": "라스베이거스, 미국",
+  "destinationEn": "las-vegas, united-states",
+  "category": "티켓/입장권",
+  "must": [
+    "미스테르"
+  ],
+  "prefer": [
+    "태양의 서커스",
+    "쇼",
+    "티켓",
+    "트레저 아일랜드"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "디너"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

@@ -1,0 +1,41 @@
+{
+  "keyword": "덴포잔 대관람차",
+  "name": "오사카 덴포잔 대관람차 탑승권",
+  "destination": "오사카, 일본",
+  "destinationEn": "osaka, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "덴포잔"
+  ],
+  "prefer": [
+    "대관람차",
+    "탑승권",
+    "티켓",
+    "관람차"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "가이유칸",
+    "산타마리아"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-26",
+  "source": "mac-picks",
+  "request": "osaka-tempozan-ferris-wheel",
+  "items": [
+    {
+      "name": "오사카 덴포잔 대관람차 탑승권",
+      "destination": "오사카, 일본",
+      "destinationEn": "osaka, japan",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/08/24/yXTL/gxZ66XWhT9.jpg?width=720&quality=80",
+        "https://image.kkday.com/image/get/c_fill%2Ch_153%2Cq_55%2Ct_webp%2Cw_272/s1.kkday.com/product_128651/20220420014458_zbTSY/jpg",
+        "https://d2mgzmtdeipcjp.cloudfront.net/files/good/2026/08/24/17875544771276.png?s=656x372&t=outside",
+        "https://ak-d.tripcdn.com/images/100r0y000000mcefmE017_W_640_360_R5_Q30.webp?proc=crop/m_c,w_2048,h_1152,x_0,y_64,04AF&proc=source/trip&_fr=wc"
+      ],
+      "links": {
+        "myrealtrip": {
+          "url": "https://experiences.myrealtrip.com/products/6393855",
+          "productUrl": "https://experiences.myrealtrip.com/products/6393855",
+          "price": 8822,
+          "priceDisplay": "8,822원~",
+          "externalId": "6393855",
+          "matchedName": "[놀이공원] 오사카 덴포잔 대관람차 입장권 (지름 100m, 시스루 곤돌라)"
+        },
+        "klook": {
+          "url": "https://www.klook.com/ko/activity/191266-tempozan-giant-ferris-wheel/?aid=65706",
+          "productUrl": "https://www.klook.com/ko/activity/191266-tempozan-giant-ferris-wheel/",
+          "price": 8200,
+          "priceDisplay": "8,200원~",
+          "siteProductId": "191266",
+          "matchedName": "덴포잔 대관람차"
+        },
+        "kkday": {
+          "url": "https://www.kkday.com/ko/product/128651-tempozan-giant-ferris-wheel-osaka?currency=KRW&cid=19400",
+          "productUrl": "https://www.kkday.com/ko/product/128651-tempozan-giant-ferris-wheel-osaka?currency=KRW",
+          "price": 8240,
+          "priceDisplay": "8,240원~",
+          "siteProductId": "128651",
+          "matchedName": "오사카 덴포잔 대관람차 전자 입장권"
+        }
+      },
+      "description": "오사카 베이 지역 덴포잔에 있는 대형 관람차의 탑승권이에요. 지름 약 100m로 일본에서 손꼽히는 크기이고, 한 바퀴 도는 데 약 15분이 걸려요. 오사카 시내와 바다 풍경을 360도로 둘러볼 수 있어서 일정 사이에 잠깐 쉬어 가기 좋은 명소예요.\n\n■ 이런 걸 즐길 수 있어요\n· 약 112m 높이까지 천천히 올라가면서 오사카 도심과 항구 풍경을 사방으로 내려다볼 수 있어요.\n· 바닥과 벽이 투명한 시스루 곤돌라를 타면 공중에 떠 있는 것 같은 아찔한 기분을 느낄 수 있어요.\n· 날이 맑으면 유니버설 스튜디오 재팬은 물론, 멀리 있는 산과 아카시 해협 대교까지 보인다고 해요.\n· 해 질 녘 노을이나 불이 켜진 저녁 야경을 보려고 시간을 맞춰 타는 여행자도 많아요.\n· 수족관 가이유칸 바로 옆이라 수족관과 묶어서 하루 코스를 짜기 편해요.\n\n■ 상품 고르기 팁\n· 포함 내역과 옵션 구성은 판매처마다 다를 수 있으니 예약 전에 꼭 비교해 보세요.\n· 취소와 환불 조건도 판매처마다 달라요. 무료 취소 가능 기간을 미리 확인해 두면 안심이에요.\n· 가격도 판매처마다 차이가 있으니 여러 곳을 함께 살펴보세요.\n\n■ 다녀오기 전에\n· 대부분 지정한 날짜에만 쓸 수 있는 모바일 바우처예요. 현장 매표소에서 바우처를 보여 주고 탑승하면 돼요.\n· 운영 시간은 계절이나 현장 상황에 따라 바뀔 수 있으니 방문 전에 공식 안내를 확인해 주세요.\n· 시스루 곤돌라는 전체 곤돌라 중 일부만 운영돼서 조금 기다려야 할 수도 있어요.\n· 여행자 보험과 개인 경비는 보통 포함되지 않아요.",
+      "tags": [
+        "덴포잔 대관람차",
+        "텐포잔 관람차",
+        "덴포잔 하버 빌리지",
+        "가이유칸",
+        "오사카 관람차",
+        "시스루 곤돌라",
+        "오사카 야경",
+        "오사카 전망",
+        "대관람차 탑승권",
+        "오사카 여행",
+        "오사카 가볼만한곳",
+        "오사카 베이",
+        "간사이 여행",
+        "오사카 데이트",
+        "커플 여행",
+        "가족 여행",
+        "친구 여행",
+        "아이와 오사카"
+      ]
+    }
+  ]
+}

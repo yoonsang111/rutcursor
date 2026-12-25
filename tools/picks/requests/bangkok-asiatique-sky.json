@@ -1,0 +1,41 @@
+{
+  "keyword": "아시아티크 대관람차",
+  "name": "방콕 아시아티크 스카이 대관람차 탑승권",
+  "destination": "방콕, 태국",
+  "destinationEn": "bangkok, thailand",
+  "category": "티켓/입장권",
+  "must": [
+    "아시아티크"
+  ],
+  "prefer": [
+    "대관람차",
+    "탑승권",
+    "티켓",
+    "스카이"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "칼립소",
+    "디너 크루즈"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

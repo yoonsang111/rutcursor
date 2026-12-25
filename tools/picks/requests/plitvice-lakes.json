@@ -1,0 +1,41 @@
+{
+  "keyword": "플리트비체",
+  "name": "플리트비체 호수 국립공원 입장권",
+  "destination": "플리트비체, 크로아티아",
+  "destinationEn": "plitvice, croatia",
+  "category": "티켓/입장권",
+  "must": [
+    "플리트비체"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "국립공원",
+    "호수"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "자그레브 출발",
+    "스플리트 출발"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}

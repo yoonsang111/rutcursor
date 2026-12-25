@@ -1,0 +1,40 @@
+{
+  "keyword": "후지코 F 후지오 뮤지엄",
+  "name": "가와사키 후지코 F 후지오 뮤지엄 (도라에몽 박물관) 입장권",
+  "destination": "가와사키, 일본",
+  "destinationEn": "kawasaki, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "후지코"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "뮤지엄",
+    "도라에몽"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "굿즈"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-26"
+}
