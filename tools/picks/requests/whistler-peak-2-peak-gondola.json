@@ -1,0 +1,42 @@
+{
+  "keyword": "휘슬러 피크 2 피크",
+  "name": "휘슬러 피크 2 피크 곤돌라 탑승권",
+  "destination": "휘슬러, 캐나다",
+  "destinationEn": "whistler, canada",
+  "category": "티켓/입장권",
+  "must": [
+    "휘슬러"
+  ],
+  "prefer": [
+    "피크 2 피크",
+    "곤돌라",
+    "탑승권",
+    "티켓"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "밴쿠버 출발",
+    "리프트권",
+    "스키"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-27"
+}

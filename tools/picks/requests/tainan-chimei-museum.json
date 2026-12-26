@@ -1,0 +1,40 @@
+{
+  "keyword": "타이난 치메이 박물관",
+  "name": "타이난 치메이 박물관 입장권",
+  "destination": "타이난, 대만",
+  "destinationEn": "tainan, taiwan",
+  "category": "티켓/입장권",
+  "must": [
+    "치메이"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "박물관",
+    "미술관"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "고속철도"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-27"
+}

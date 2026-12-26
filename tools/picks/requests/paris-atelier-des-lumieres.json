@@ -1,0 +1,40 @@
+{
+  "keyword": "아틀리에 데 뤼미에르",
+  "name": "파리 아틀리에 데 뤼미에르 몰입형 미디어아트 입장권",
+  "destination": "파리, 프랑스",
+  "destinationEn": "paris, france",
+  "category": "티켓/입장권",
+  "must": [
+    "아틀리에 데 뤼미에르"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "미디어아트",
+    "전시"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "뮤지엄 패스"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-27"
+}
