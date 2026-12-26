@@ -1,0 +1,41 @@
+{
+  "keyword": "비엔나 시시 박물관",
+  "name": "비엔나 호프부르크 왕궁 시시 박물관 입장권",
+  "destination": "비엔나, 오스트리아",
+  "destinationEn": "vienna, austria",
+  "category": "티켓/입장권",
+  "must": [
+    "시시"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "호프부르크",
+    "황실 아파트"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "쇤브룬",
+    "콘서트"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-27"
+}

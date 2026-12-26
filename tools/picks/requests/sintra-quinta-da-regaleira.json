@@ -1,0 +1,42 @@
+{
+  "keyword": "신트라 헤갈레이라",
+  "name": "신트라 헤갈레이라 별장 입장권",
+  "destination": "신트라, 포르투갈",
+  "destinationEn": "sintra, portugal",
+  "category": "티켓/입장권",
+  "must": [
+    "헤갈레이라"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "별장",
+    "궁전"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "페나",
+    "리스본 출발",
+    "카스카이스"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-27"
+}
