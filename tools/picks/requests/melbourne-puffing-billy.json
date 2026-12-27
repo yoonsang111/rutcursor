@@ -1,0 +1,42 @@
+{
+  "keyword": "퍼핑빌리 증기기관차",
+  "name": "멜버른 퍼핑빌리 증기기관차 탑승권",
+  "destination": "멜버른, 호주",
+  "destinationEn": "melbourne, australia",
+  "category": "티켓/입장권",
+  "must": [
+    "퍼핑빌리"
+  ],
+  "prefer": [
+    "증기기관차",
+    "열차",
+    "탑승권",
+    "티켓"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "펭귄",
+    "단데농",
+    "와이너리"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-28"
+}

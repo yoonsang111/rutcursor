@@ -1,0 +1,41 @@
+{
+  "keyword": "에귀디미디 케이블카",
+  "name": "샤모니 몽블랑 에귀디미디 전망대 케이블카 왕복 탑승권",
+  "destination": "샤모니, 프랑스",
+  "destinationEn": "chamonix, france",
+  "category": "티켓/입장권",
+  "must": [
+    "에귀디미디"
+  ],
+  "prefer": [
+    "케이블카",
+    "몽블랑",
+    "왕복",
+    "티켓"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "제네바",
+    "몽블랑 익스프레스"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-28"
+}

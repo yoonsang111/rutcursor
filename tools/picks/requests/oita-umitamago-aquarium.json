@@ -1,0 +1,41 @@
+{
+  "keyword": "우미타마고 수족관",
+  "name": "오이타 우미타마고 수족관 입장권",
+  "destination": "오이타, 일본",
+  "destinationEn": "oita, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "우미타마고"
+  ],
+  "prefer": [
+    "수족관",
+    "입장권",
+    "티켓",
+    "오이타"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "다카사키야마",
+    "지옥순례"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-28"
+}

@@ -1,0 +1,42 @@
+{
+  "keyword": "쿠란다 시닉 레일웨이",
+  "name": "케언즈 쿠란다 시닉 레일웨이 관광열차 탑승권",
+  "destination": "케언즈, 호주",
+  "destinationEn": "cairns, australia",
+  "category": "티켓/입장권",
+  "must": [
+    "시닉 레일웨이"
+  ],
+  "prefer": [
+    "쿠란다",
+    "관광열차",
+    "탑승권",
+    "편도"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "스카이레일",
+    "블루마운틴",
+    "시닉 월드"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-28"
+}

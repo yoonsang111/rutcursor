@@ -1,0 +1,42 @@
+{
+  "keyword": "퀸스타운 카와라우 번지점프",
+  "name": "퀸스타운 카와라우 브릿지 번지점프 체험",
+  "destination": "퀸스타운, 뉴질랜드",
+  "destinationEn": "queenstown, new-zealand",
+  "category": "투어/액티비티",
+  "must": [
+    "카와라우"
+  ],
+  "prefer": [
+    "번지점프",
+    "번지",
+    "AJ 해킷",
+    "브릿지"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "네비스",
+    "제트보트",
+    "와이너리"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-28"
+}

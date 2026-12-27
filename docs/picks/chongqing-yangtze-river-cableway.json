@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-28",
+  "source": "mac-picks",
+  "request": "chongqing-yangtze-river-cableway",
+  "items": [
+    {
+      "name": "충칭 장강 케이블카 (장강삭도) 탑승권",
+      "destination": "충칭, 중국",
+      "destinationEn": "chongqing, china",
+      "category": "티켓/입장권",
+      "images": [
+        "https://dry7pvlp22cox.cloudfront.net/mrt-images-prod/2026/07/09/gvwV/D7BXqWVehk.jpg?width=720&quality=80",
+        "https://ak-d.tripcdn.com/images/01A511200090idw6fDB4A_W_640_360_R5_Q30.webp?proc=crop/m_c,w_1920,h_1080,x_0,y_100,2487&proc=source/trip&_fr=wc"
+      ],
+      "links": {
+        "myrealtrip": {
+          "url": "https://experiences.myrealtrip.com/products/6206303",
+          "productUrl": "https://experiences.myrealtrip.com/products/6206303",
+          "price": 32691,
+          "priceDisplay": "32,691원~",
+          "externalId": "6206303",
+          "matchedName": "[중경] 삼협 정상 입장권 — 장강 파노라마 + 17개 명소"
+        },
+        "tripcom": {
+          "url": "https://kr.trip.com/things-to-do/detail/110313058/?curr=KRW&locale=ko-KR&Allianceid=5017790&SID=92571095&trip_sub1=tourstream&trip_sub3=D22789237",
+          "productUrl": "https://kr.trip.com/things-to-do/detail/110313058/?curr=KRW&locale=ko-KR",
+          "price": 6000,
+          "priceDisplay": "6,000원~",
+          "siteProductId": "110313058",
+          "matchedName": "장강 케이블카(장강삭도)"
+        }
+      },
+      "description": "충칭 장강 케이블카는 '장강삭도'라는 이름으로도 불리는 충칭의 대표 탑승 명소예요. 장강(양쯔강) 위를 건너면서 강과 산악 도시가 어우러진 풍경을 내려다볼 수 있어요. 판매처에 따라 단독 탑승권으로 팔기도 하고, 시내 명소를 함께 도는 당일 투어에 넣어 팔기도 해요.\n\n■ 이런 걸 즐길 수 있어요\n· 강 위를 가로지르며 강변과 빌딩 숲이 함께 펼쳐지는 충칭만의 풍경을 감상할 수 있어요\n· 층층이 쌓인 듯한 산악 도시 충칭의 입체적인 모습을 공중에서 실감할 수 있어요\n· 홍야동, 해방비 보행가, 리쯔바 경전철역 같은 시내 명소와 묶어 하루 일정을 짜기 좋아요\n· 강 풍경 사진을 남기고 싶은 커플이나 가족 여행자에게 잘 어울려요\n\n■ 상품 고르기 팁\n· 케이블카 탑승권이 요금에 들어 있는지, 현장에서 따로 사야 하는지는 판매처마다 달라요. 예약 전에 포함 내역을 꼭 확인해 주세요.\n· 단독 탑승권인지, 가이드와 함께하는 투어인지, 차량 픽업이 있는지, 가이드가 어떤 언어로 안내하는지도 판매처마다 다르니 내 일정에 맞는 상품을 골라 보세요.\n· 취소·환불 조건도 판매처와 옵션마다 다르니 결제 전에 확인하시는 게 좋아요.\n· 검색 결과에 '장강'이나 '삼협'이 들어간 다른 명소 상품이 섞여 있을 수 있어요. 상품명과 이용 장소를 꼭 살펴보세요.\n\n■ 다녀오기 전에\n· 여권이나 신분증을 챙기시고, 예약 후 따로 제출할 정보가 있는지와 바우처를 어떻게 받는지 미리 확인해 주세요.\n· 걷는 일정이 많을 수 있으니 편한 신발을 신고, 날씨에 맞는 옷을 준비하세요.\n· 연휴나 성수기에는 사람이 몰릴 수 있으니 일찍 움직이는 걸 고려해 보세요.",
+      "tags": [
+        "장강 케이블카",
+        "장강삭도",
+        "충칭 케이블카",
+        "양쯔강 케이블카",
+        "충칭 장강 케이블카",
+        "충칭 여행",
+        "충칭 가볼만한곳",
+        "중국 충칭 여행",
+        "중국 여행",
+        "케이블카 탑승",
+        "장강 전망",
+        "충칭 시내 관광",
+        "충칭 당일 투어",
+        "홍야동 근처 명소",
+        "커플 여행",
+        "가족 여행",
+        "아이 동반 여행",
+        "사진 명소"
+      ]
+    }
+  ]
+}

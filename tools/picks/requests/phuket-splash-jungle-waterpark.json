@@ -1,0 +1,41 @@
+{
+  "keyword": "푸켓 스플래시 정글",
+  "name": "푸켓 스플래시 정글 워터파크 입장권",
+  "destination": "푸켓, 태국",
+  "destinationEn": "phuket, thailand",
+  "category": "티켓/입장권",
+  "must": [
+    "스플래시 정글"
+  ],
+  "prefer": [
+    "워터파크",
+    "입장권",
+    "티켓",
+    "데이패스"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "숙박",
+    "호텔"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-28"
+}
