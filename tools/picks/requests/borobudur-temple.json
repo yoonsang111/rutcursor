@@ -1,0 +1,42 @@
+{
+  "keyword": "보로부두르 사원",
+  "name": "족자카르타 보로부두르 사원 입장권",
+  "destination": "족자카르타, 인도네시아",
+  "destinationEn": "yogyakarta, indonesia",
+  "category": "티켓/입장권",
+  "must": [
+    "보로부두르"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "사원",
+    "등반"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "프람바난",
+    "일출",
+    "므라피"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-28"
+}

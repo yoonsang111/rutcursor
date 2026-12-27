@@ -1,0 +1,40 @@
+{
+  "keyword": "이나사야마 로프웨이",
+  "name": "나가사키 이나사야마 로프웨이 왕복 탑승권",
+  "destination": "나가사키, 일본",
+  "destinationEn": "nagasaki, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "이나사야마"
+  ],
+  "prefer": [
+    "로프웨이",
+    "왕복",
+    "탑승권",
+    "야경"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "군함도"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-28"
+}

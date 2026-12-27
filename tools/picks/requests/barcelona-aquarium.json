@@ -1,0 +1,41 @@
+{
+  "keyword": "바르셀로나 아쿠아리움",
+  "name": "바르셀로나 아쿠아리움 입장권",
+  "destination": "바르셀로나, 스페인",
+  "destinationEn": "barcelona, spain",
+  "category": "티켓/입장권",
+  "must": [
+    "아쿠아리움"
+  ],
+  "prefer": [
+    "입장권",
+    "티켓",
+    "바르셀로나",
+    "수족관"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "버스",
+    "카드"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-28"
+}

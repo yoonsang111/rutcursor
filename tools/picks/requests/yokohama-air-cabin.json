@@ -1,0 +1,40 @@
+{
+  "keyword": "요코하마 에어 캐빈",
+  "name": "요코하마 에어 캐빈 로프웨이 탑승권",
+  "destination": "요코하마, 일본",
+  "destinationEn": "yokohama, japan",
+  "category": "티켓/입장권",
+  "must": [
+    "캐빈"
+  ],
+  "prefer": [
+    "탑승권",
+    "티켓",
+    "로프웨이",
+    "왕복"
+  ],
+  "avoid": [
+    "투어",
+    "전세",
+    "차량",
+    "픽업",
+    "가이드",
+    "셔틀",
+    "패스",
+    "불포함",
+    "당일치기",
+    "콤보",
+    "숙박"
+  ],
+  "pin": {},
+  "sites": [
+    "myrealtrip",
+    "klook",
+    "kkday",
+    "waug",
+    "tripcom",
+    "nol"
+  ],
+  "convert": true,
+  "auto": "2026-12-28"
+}
