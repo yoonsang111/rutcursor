@@ -99,32 +99,24 @@ const nol = async () => {
   }
   await page.close();
 };
-// 줌줌투어에서 날짜·옵션·성인 1명을 골랐을 때의 합계가 할인가인지 정가인지 확인 (예약하기는 누르지 않는다)
+// 마이리얼트립 상품 화면의 할인이 쿠폰인지 즉시 할인인지 표시를 읽는다
 const check = async () => {
-  const page = await ctx.newPage();
-  await page.goto('https://www.zoomzoomtour.com/tour/15435', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(4000);
-  await page.locator('button:visible').filter({ hasText: /^\s*옵션 선택하기\s*$/ }).first().click({ timeout: 5000 });
-  await page.waitForTimeout(2500);
-  const show = async (label) => {
-    const t = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
-    const i = t.indexOf('성인 (최대');
-    console.log(`줌줌 ${label}: ${t.slice(Math.max(0, i - 260), i + 260)}`);
-  };
-  const step = async (label, f) => { try { await f(); await page.waitForTimeout(2000); } catch (e) { console.log(`  ${label} 실패 ${line(e)}`); } await show(label); };
-  await step('날짜', async () => page.getByText(/^\s*\d+(\.\d+)?만\s*$/).last().click({ timeout: 4000 }));
-  await step('옵션 열기', async () => page.locator('button:visible').filter({ hasText: /^\s*옵션 선택\s*$/ }).last().click({ timeout: 4000 }));
-  await step('옵션', async () => page.getByText(/^\s*\[시닉월드 불포함\] 1인 요금\s*$/).last().click({ timeout: 4000 }));
-  await step('성인 1명', async () => {
-    const h = await page.getByText(/^\s*성인/).filter({ visible: true }).first().evaluateHandle((el) => { let n = el; while (n && n.querySelectorAll('button').length < 2) n = n.parentElement; return n?.querySelectorAll('button')[1]; }, null, { timeout: 5000 });
-    await h.asElement().click({ timeout: 4000 });
-  });
-  const about = await page.evaluate(() => document.documentElement.outerHTML.replace(/\\"/g, '"'));
-  console.log(`줌줌 할인 데이터: ${[...new Set([...about.matchAll(/.{0,120}"[A-Za-z]*(?:[cC]oupon|[dD]iscount|[pP]romotion)[A-Za-z]*":.{0,200}/g)].map((m) => m[0]))].slice(0, 6).join('\n   ')}`);
-  console.log(`줌줌 쿠폰·할인 글자: ${[...new Set([...(await page.evaluate(() => document.body.innerText)).matchAll(/[^\n]*(?:쿠폰|%|할인)[^\n]*/g)].map((m) => m[0].trim()))].slice(0, 20).join(' | ')}`);
-  const t = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
-  console.log(`줌줌 금액들: ${[...t.matchAll(/.{0,25}[\d,]{5,}\s?원.{0,8}/g)].map((m) => m[0]).slice(0, 14).join(' ‖ ')}`);
-  await page.close();
+  const queue = [3441574, 3441578, 3441573, 3441585, 3441579, 3441583, 3441088, 3442348, 3442336, 3442346, 3456594, 3522455, 3456608, 3456596, 3456595, 3456601, 3444367, 3914610, 3848253, 3149962, 3149960, 3149982, 3149971];
+  await Promise.all([1, 2, 3].map(async () => {
+    const page = await ctx.newPage();
+    while (queue.length) {
+      const id = queue.shift();
+      try {
+        await page.goto(`https://experiences.myrealtrip.com/products/${id}`, { waitUntil: 'domcontentloaded', timeout: 25000 });
+        await page.waitForTimeout(2500);
+        const html = (await page.content()).replace(/\\"/g, '"');
+        const m = html.match(/"title":"옵션 선택","price":(\{[^{}]*\})/);
+        const words = [...new Set([...(await page.evaluate(() => document.body.innerText)).matchAll(/[^\n]*(?:쿠폰|즉시 ?할인|특가)[^\n]*/g)].map((x) => x[0].trim()).filter((x) => x.length < 50))].slice(0, 5);
+        console.log(`LROW ${id} ${m ? m[1] : '가격 표시 없음'} ${JSON.stringify(words)}`);
+      } catch (e) { console.log(`LROW ${id} 실패 ${line(e)}`); }
+    }
+    await page.close();
+  }));
 };
 try {
   const r = await Promise.allSettled((process.env.TOUR_SITES || 'waug yeogi zoomzoom nol').split(/\s+/).map((k) => ({ waug, yeogi, zoomzoom, nol, check })[k]?.()));
