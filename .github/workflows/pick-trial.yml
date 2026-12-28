@@ -11,7 +11,7 @@ on:
       mode:
         description: 'pick = 상품 1건 발굴 시험(trial.json), tours = 투어 운영사 확인 시험(trial-tours.json), operators = 운영사 이름으로 찾기(trial-operators.json)'
         type: choice
-        options: [pick, tours, operators, inspect-waug, inspect-zoomzoom, zoomzoom, sellers, inspect-yeogi, compare, deposit]
+        options: [pick, tours, operators, inspect-waug, inspect-zoomzoom, zoomzoom, sellers, inspect-yeogi, compare, deposit, mrt]
         default: pick
       tour_sites:
         description: 'tours 일 때 일부 판매처만 (예: waug nol). 비우면 설정 파일대로'
@@ -72,8 +72,9 @@ jobs:
         run: node trial-compare.mjs
 
       - name: 같은 날짜 성인 요금 확인 (읽기만)
-        if: inputs.mode == 'deposit'
+        if: inputs.mode == 'deposit' || inputs.mode == 'mrt'
         env:
+          DATE_PLUS: ${{ inputs.mode == 'mrt' && '7' || '' }}
           TOUR_SITES: ${{ inputs.tour_sites || 'waug yeogi zoomzoom nol' }}
         run: node trial-adult.mjs
 
@@ -85,3 +86,18 @@ jobs:
           path: tools/picks/out/
           if-no-files-found: ignore
           retention-days: 7
+
+  # 마이리얼트립 옵션 가격 조회 (운영 서버 관리자 조회 기능, 읽기만. 대표 승인 2026-12-28)
+  myrealtrip:
+    if: inputs.mode == 'mrt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: 옵션 가격 읽기
+        env:
+          ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
+          API_BASE_URL: https://api.tourstream.kr/api
+        run: node tools/picks/trial-mrt.mjs
