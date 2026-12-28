@@ -71,3 +71,9 @@ Actions → **Fill Partner Links** → Run workflow (손으로만 실행, 발굴
 
 Pick Trial(등록 없이 검색·고르기·설명만, `trial.json`), Waug Link Test, Trip.com Link Test, Trip.com Inspect, Runner Smoke Test.
 와그·트립닷컴 링크 시험은 실행할 때마다 제휴 링크/Ad ID 가 하나씩 생긴다.
+
+## 투어 비교 가격 규칙 (2026-12-28 결정, 아직 매일 발굴에는 쓰지 않음)
+
+- 순위는 **같은 날짜·같은 옵션의 성인 1인, 쿠폰 적용 전 판매가**로 정한다. 누구에게나 바로 적용되는 행사 할인은 반영하고, 쿠폰가는 참고로만 둔다.
+- 목록의 "부터" 가격은 유아 요금(와그·여기어때)이거나 쿠폰가(마이리얼트립)일 수 있어 쓰지 않는다.
+- 코드는 `adult-price.mjs`, 시험은 `node --test adult-price.test.mjs`. 마이리얼트립·KLOOK 은 아직 읽는 방법이 없다.
