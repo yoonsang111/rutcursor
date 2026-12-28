@@ -111,11 +111,14 @@ const check = async () => {
   const step = async (label, f) => { try { await f(); await page.waitForTimeout(2000); } catch (e) { console.log(`  ${label} 실패 ${line(e)}`); } await show(label); };
   await step('날짜', async () => page.getByText(/^\s*\d+(\.\d+)?만\s*$/).last().click({ timeout: 4000 }));
   await step('옵션 열기', async () => page.locator('button:visible').filter({ hasText: /^\s*옵션 선택\s*$/ }).last().click({ timeout: 4000 }));
-  await step('옵션', async () => page.locator('[role="option"]:visible, [role="menuitem"]:visible, li:visible, button:visible').filter({ hasText: /^\s*\[시닉월드 불포함\] 1인 요금/ }).last().click({ timeout: 4000 }));
+  await step('옵션', async () => page.getByText(/^\s*\[시닉월드 불포함\] 1인 요금\s*$/).last().click({ timeout: 4000 }));
   await step('성인 1명', async () => {
-    const h = await page.getByText(/성인 \(최대/).first().evaluateHandle((el) => { let n = el; while (n && n.querySelectorAll('button').length < 2) n = n.parentElement; return n?.querySelectorAll('button')[1]; });
+    const h = await page.getByText(/^\s*성인/).filter({ visible: true }).first().evaluateHandle((el) => { let n = el; while (n && n.querySelectorAll('button').length < 2) n = n.parentElement; return n?.querySelectorAll('button')[1]; }, null, { timeout: 5000 });
     await h.asElement().click({ timeout: 4000 });
   });
+  const about = await page.evaluate(() => document.documentElement.outerHTML.replace(/\\"/g, '"'));
+  console.log(`줌줌 할인 데이터: ${[...new Set([...about.matchAll(/.{0,120}"[A-Za-z]*(?:[cC]oupon|[dD]iscount|[pP]romotion)[A-Za-z]*":.{0,200}/g)].map((m) => m[0]))].slice(0, 6).join('\n   ')}`);
+  console.log(`줌줌 쿠폰·할인 글자: ${[...new Set([...(await page.evaluate(() => document.body.innerText)).matchAll(/[^\n]*(?:쿠폰|%|할인)[^\n]*/g)].map((m) => m[0].trim()))].slice(0, 20).join(' | ')}`);
   const t = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
   console.log(`줌줌 금액들: ${[...t.matchAll(/.{0,25}[\d,]{5,}\s?원.{0,8}/g)].map((m) => m[0]).slice(0, 14).join(' ‖ ')}`);
   await page.close();
