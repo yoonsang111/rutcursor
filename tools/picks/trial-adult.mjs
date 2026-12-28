@@ -96,32 +96,28 @@ const nol = async () => {
   }
   await page.close();
 };
-// 줌줌투어에서 성인 1명을 골랐을 때의 합계가 어느 가격인지, 마이리얼트립 옵션 화면을 예약 버튼 없이 열 수 있는지 확인
+// 줌줌투어에서 날짜·옵션·성인 1명을 골랐을 때의 합계가 할인가인지 정가인지 확인 (예약하기는 누르지 않는다)
 const check = async () => {
   const page = await ctx.newPage();
-  try {
-    await page.goto('https://www.zoomzoomtour.com/tour/15435', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(4000);
-    await page.locator('button:visible').filter({ hasText: /^\s*옵션 선택하기\s*$/ }).first().click({ timeout: 5000 });
-    await page.waitForTimeout(2500);
-    const box = page.getByText('성인 (최대 10명)').first();
-    const plus = await box.evaluateHandle((el) => { let n = el; while (n && n.querySelectorAll('button').length < 2) n = n.parentElement; return n?.querySelectorAll('button')[1]; });
-    await plus.asElement().click({ timeout: 4000 });
-    await page.waitForTimeout(1500);
+  await page.goto('https://www.zoomzoomtour.com/tour/15435', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(4000);
+  await page.locator('button:visible').filter({ hasText: /^\s*옵션 선택하기\s*$/ }).first().click({ timeout: 5000 });
+  await page.waitForTimeout(2500);
+  const show = async (label) => {
     const t = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
-    const i = t.lastIndexOf('성인 (최대 10명)');
-    console.log(`줌줌 합계: ${t.slice(i, i + 330)}`);
-  } catch (e) { console.log(`줌줌 합계 실패 ${line(e)}`); }
-  for (const u of ['https://experiences.myrealtrip.com/products/3441574/options', 'https://experiences.myrealtrip.com/products/3441574/option']) {
-    const calls = [];
-    const on = async (r) => { if (/json/.test(r.headers()['content-type'] || '') && /myrealtrip/.test(r.url())) { const t = await r.text().catch(() => ''); if (/성인|option/i.test(t)) calls.push(`${r.request().method()} ${r.url().slice(0, 200)} ${t.slice(Math.max(0, t.indexOf('성인') - 200), t.indexOf('성인') + 300)}`); } };
-    page.on('response', on);
-    const r = await page.goto(u, { waitUntil: 'domcontentloaded' }).catch((e) => console.log(line(e)));
-    await page.waitForTimeout(4000);
-    console.log(`마이리얼트립 ${r?.status()} ${page.url()} | ${(await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 700)}`);
-    calls.slice(0, 5).forEach((c) => console.log(`   ${c}`));
-    page.off('response', on);
-  }
+    const i = t.indexOf('성인 (최대');
+    console.log(`줌줌 ${label}: ${t.slice(Math.max(0, i - 260), i + 260)}`);
+  };
+  const step = async (label, f) => { try { await f(); await page.waitForTimeout(2000); } catch (e) { console.log(`  ${label} 실패 ${line(e)}`); } await show(label); };
+  await step('날짜', async () => page.getByText(/^\s*\d+(\.\d+)?만\s*$/).last().click({ timeout: 4000 }));
+  await step('옵션 열기', async () => page.locator('button:visible').filter({ hasText: /^\s*옵션 선택\s*$/ }).last().click({ timeout: 4000 }));
+  await step('옵션', async () => page.locator('[role="option"]:visible, [role="menuitem"]:visible, li:visible, button:visible').filter({ hasText: /^\s*\[시닉월드 불포함\] 1인 요금/ }).last().click({ timeout: 4000 }));
+  await step('성인 1명', async () => {
+    const h = await page.getByText(/성인 \(최대/).first().evaluateHandle((el) => { let n = el; while (n && n.querySelectorAll('button').length < 2) n = n.parentElement; return n?.querySelectorAll('button')[1]; });
+    await h.asElement().click({ timeout: 4000 });
+  });
+  const t = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
+  console.log(`줌줌 금액들: ${[...t.matchAll(/.{0,25}[\d,]{5,}\s?원.{0,8}/g)].map((m) => m[0]).slice(0, 14).join(' ‖ ')}`);
   await page.close();
 };
 try {

@@ -22,7 +22,11 @@ export const waugAdult = (j) => (j?.data?.optionList || []).map((o) => {
 
 export const yeogiAdult = (j) => {
   const types = j?.data?.ticketTypes || [];
-  const priceOf = (group, uid) => (group.timeSlots || []).flatMap((s) => s.ticketPrices || []).find((p) => p.optionItemAgeUid === uid);
+  // 요금 종류가 "인원" 하나뿐인 상품은 요금에 종류 번호가 없다. 종류도 요금도 하나일 때만 그 요금을 쓴다.
+  const priceOf = (group, uid) => (group.timeSlots || []).map((s) => {
+    const ps = s.ticketPrices || [];
+    return ps.find((p) => p.optionItemAgeUid === uid) || (types.length === 1 && ps.length === 1 ? ps[0] : null);
+  }).find(Boolean);
   const make = (name, p) => p && row(name, p.salePrice - (p.discountAmount || 0), p.finalPrice);
   const groups = j?.data?.skuGroups || [];
   const adult = pickAdult(types, (t) => t.optionItemName);

@@ -13,7 +13,7 @@ test('여기어때: 즉시 할인은 빼고 쿠폰은 따로 둔다', () => {
   assert.deepEqual(yeogiAdult(j), [{ option: '시티', price: 63000, coupon: 56700 }]);
 });
 test('여기어때: 나이가 옵션 이름인 상품은 성인 옵션만', () => {
-  const g = (n, p) => ({ skuGroupName: n, timeSlots: [{ ticketPrices: [{ optionItemAgeUid: 9, salePrice: p, finalPrice: p }] }] });
+  const g = (n, p) => ({ skuGroupName: n, timeSlots: [{ ticketPrices: [{ optionItemAgeUid: null, salePrice: p, finalPrice: p }] }] });
   assert.deepEqual(yeogiAdult({ data: { ticketTypes: [{ optionItemUid: 9, optionItemName: '인원' }], skuGroups: [g('유아', 34300), g('성인', 120000)] } }), [{ option: '성인', price: 120000 }]);
 });
 test('줌줌투어: 가족 요금을 빼고 할인 표시가 없으면 정가', () => {
