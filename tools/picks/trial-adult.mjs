@@ -1,7 +1,8 @@
 // 같은 날짜의 성인 요금 읽기. 목록의 "부터" 가격은 유아 요금 + 앱 쿠폰인 경우가 있어 비교에 못 쓴다 (2026-12-24 와그·여기어때).
 // 화면이 날짜를 고를 때 받아 오는 옵션 데이터를 읽는다. 예약·결제·장바구니는 누르지 않는다.
-// 와그·여기어때는 전체를 읽고, 마이리얼트립·줌줌투어·NOL 은 옵션 데이터가 어디에 있는지 1개씩 살펴본다.
+// 비교 가격 규칙(성인 1인, 쿠폰 적용 전)은 adult-price.mjs 한 곳에 있다.
 import { openPage } from './browser.mjs';
+import { waugAdult, yeogiAdult, zoomzoomAdult, nolAdult } from './adult-price.mjs';
 
 const DATES = ['2027-01-19', '2027-01-20', '2027-01-21', '2027-01-23']; // 앞에서부터, 판매하는 첫 날짜
 const WAUG = [137656, 123865, 135439, 153676, 134756, 124942, 137248, 137475, 134627, 155406, 155410, 149664, 128971, 128995, 128752, 128748, 141378, 153044, 153010, 109449, 102891, 140163, 140172, 154840, 154835, 139573, 147369, 133558, 146131, 110592, 115605];
@@ -16,49 +17,17 @@ const getJson = (page, url) => page.evaluate(async (u) => {
   const r = await fetch(u, { headers: { accept: 'application/json' } });
   return r.ok ? r.json() : { error: r.status };
 }, url);
-const ADULT = /성인|어른|대인|adult|1인|인원/i;
 
 const waug = async () => {
   const page = await ctx.newPage();
   await page.goto(`https://www.waug.com/ko/activities/${WAUG[0]}`, { waitUntil: 'domcontentloaded' });
-  for (const id of WAUG) {
-    let row = null;
-    for (const d of DATES) {
-      const j = await getJson(page, `/universal/internal-api/v1/goods/${id}/calendar/${d}?locale=ko_KR&currency=KRW`).catch((e) => ({ error: line(e) }));
-      const opts = (j.data?.optionList || []).map((o) => {
-        const its = o.optionItemList || [];
-        const a = its.find((i) => /성인|어른|대인|adult/i.test(i.optionItemName)) || its.find((i) => ADULT.test(i.optionItemName)) || its[0];
-        return a && { name: o.optionName, who: a.optionItemName, price: Math.round(a.price), low: Math.min(...its.map((i) => Math.round(i.price))) };
-      }).filter(Boolean);
-      row = { site: '와그', id, date: d, opts, error: j.error };
-      if (opts.length) break;
-      await page.waitForTimeout(300);
-    }
-    console.log(`AROW ${JSON.stringify(row)}`);
-    await page.waitForTimeout(300);
-  }
+  for (const id of WAUG) await dateLoop(page, '와그', id, { url: (d) => `/universal/internal-api/v1/goods/${id}/calendar/${d}?locale=ko_KR&currency=KRW`, parse: waugAdult });
   await page.close();
 };
 const yeogi = async () => {
   const page = await ctx.newPage();
   await page.goto('https://www.yeogi.com/experience', { waitUntil: 'domcontentloaded' });
-  for (const id of YEOGI) {
-    let row = null;
-    for (const d of DATES) {
-      const j = await getJson(page, `/experience/api/guide-tour/products/${id}/options?size=30&date=${d}&page=1`).catch((e) => ({ error: line(e) }));
-      const types = j.data?.ticketTypes || [];
-      const adult = types.find((t) => /성인|어른|대인/.test(t.optionItemName)) || types.find((t) => ADULT.test(t.optionItemName)) || types[0];
-      const opts = (j.data?.skuGroups || []).flatMap((g) => (g.timeSlots || []).slice(0, 1).map((s) => {
-        const a = (s.ticketPrices || []).find((p) => p.optionItemAgeUid === adult?.optionItemUid) || s.ticketPrices?.[0];
-        return a && { name: g.skuGroupName, who: adult?.optionItemName, base: a.salePrice, disc: a.discountAmount, coupon: a.couponAmount, price: a.finalPrice };
-      })).filter(Boolean);
-      row = { site: '여기어때', id, date: d, opts, error: j.error };
-      if (opts.length) break;
-      await page.waitForTimeout(300);
-    }
-    console.log(`AROW ${JSON.stringify(row)}`);
-    await page.waitForTimeout(300);
-  }
+  for (const id of YEOGI) await dateLoop(page, '여기어때', id, { url: (d) => `/experience/api/guide-tour/products/${id}/options?size=30&date=${d}&page=1`, parse: yeogiAdult });
   await page.close();
 };
 const dateLoop = async (page, site, id, load) => {
@@ -84,14 +53,7 @@ const zoomzoom = async () => {
   for (const id of ZZ) {
     await dateLoop(page, '줌줌투어', id, {
       url: (d) => `/api/zoomzoom/product/${id}/price?date=${d}&currencyCode=KRW`,
-      parse: (j) => {
-        return (j.data?.subproducts || []).map((s) => {
-          const a = (s.priceTypes || []).find((t) => /성인|어른|대인|1인|인원/.test(t.name)) || s.priceTypes?.[0];
-          const all = (s.prices || []).flatMap((g) => [...(g.prices || []), ...(g.timeEntries || []).flatMap((t) => t.prices || [])]);
-          const one = all.filter((p) => p.subproductPriceTypeId === a?.id).sort((x, y) => x.quantity - y.quantity)[0];
-          return a && { name: s.description?.name, who: a.name, price: one?.prices?.salesPrice?.paymentPrice ?? null, base: one?.prices?.retailPrice?.paymentPrice, qty: one?.quantity };
-        }).filter(Boolean);
-      },
+      parse: zoomzoomAdult,
     });
   }
   await page.close();
@@ -111,7 +73,6 @@ const nol = async () => {
       if (m) full.set(m[1], m[1] + m[2]);
     }
   }
-  let shown = false;
   for (const n of NOL) {
     const id = n[0] === '@' ? full.get(n.slice(1)) : n;
     if (!id) { console.log(`AROW ${JSON.stringify({ site: 'NOL', id: n.slice(1), opts: [], error: '번호 못 찾음' })}`); continue; }
@@ -125,16 +86,8 @@ const nol = async () => {
         const out = [];
         for (const it of items.slice(0, 7)) {
           const r = await getJson(page, `/tna/api/tour-api/tna-product/externals/v2/products/${id}/items/${it.id}?startDate=${d}&endDate=${d}&withDailyPrimaryPrice=false&date=${d}`).catch((e) => ({ error: line(e) }));
-          const found = [];
-          const walk = (o) => {
-            if (!o || typeof o !== 'object') return;
-            if (!Array.isArray(o) && /성인|어른|대인|인원|1인/.test(String(o.name || '')) && /rice|amount/.test(JSON.stringify(o))) found.push(o);
-            Object.values(o).forEach(walk);
-          };
-          walk(r);
-          if (!shown) { shown = true; console.log(`NOL 요금 모양 ${JSON.stringify(found[0] || Object.keys(r.body || r)).slice(0, 1200)}`); }
-          const nums = [...JSON.stringify(found[0] || '').matchAll(/"(\w+)":(\d{4,7})(?:\.\d+)?[,}]/g)].map((m) => `${m[1]}=${m[2]}`);
-          out.push({ name: it.name, who: found[0]?.name, price: null, more: nums.join(' ') || r.error || '' });
+          const o = nolAdult(it.name, r);
+          if (o) out.push(o);
           await page.waitForTimeout(250);
         }
         return out;
@@ -143,8 +96,36 @@ const nol = async () => {
   }
   await page.close();
 };
+// 줌줌투어에서 성인 1명을 골랐을 때의 합계가 어느 가격인지, 마이리얼트립 옵션 화면을 예약 버튼 없이 열 수 있는지 확인
+const check = async () => {
+  const page = await ctx.newPage();
+  try {
+    await page.goto('https://www.zoomzoomtour.com/tour/15435', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(4000);
+    await page.locator('button:visible').filter({ hasText: /^\s*옵션 선택하기\s*$/ }).first().click({ timeout: 5000 });
+    await page.waitForTimeout(2500);
+    const box = page.getByText('성인 (최대 10명)').first();
+    const plus = await box.evaluateHandle((el) => { let n = el; while (n && n.querySelectorAll('button').length < 2) n = n.parentElement; return n?.querySelectorAll('button')[1]; });
+    await plus.asElement().click({ timeout: 4000 });
+    await page.waitForTimeout(1500);
+    const t = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
+    const i = t.lastIndexOf('성인 (최대 10명)');
+    console.log(`줌줌 합계: ${t.slice(i, i + 330)}`);
+  } catch (e) { console.log(`줌줌 합계 실패 ${line(e)}`); }
+  for (const u of ['https://experiences.myrealtrip.com/products/3441574/options', 'https://experiences.myrealtrip.com/products/3441574/option']) {
+    const calls = [];
+    const on = async (r) => { if (/json/.test(r.headers()['content-type'] || '') && /myrealtrip/.test(r.url())) { const t = await r.text().catch(() => ''); if (/성인|option/i.test(t)) calls.push(`${r.request().method()} ${r.url().slice(0, 200)} ${t.slice(Math.max(0, t.indexOf('성인') - 200), t.indexOf('성인') + 300)}`); } };
+    page.on('response', on);
+    const r = await page.goto(u, { waitUntil: 'domcontentloaded' }).catch((e) => console.log(line(e)));
+    await page.waitForTimeout(4000);
+    console.log(`마이리얼트립 ${r?.status()} ${page.url()} | ${(await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 700)}`);
+    calls.slice(0, 5).forEach((c) => console.log(`   ${c}`));
+    page.off('response', on);
+  }
+  await page.close();
+};
 try {
-  const r = await Promise.allSettled((process.env.TOUR_SITES || 'waug yeogi zoomzoom nol').split(/\s+/).map((k) => ({ waug, yeogi, zoomzoom, nol })[k]?.()));
+  const r = await Promise.allSettled((process.env.TOUR_SITES || 'waug yeogi zoomzoom nol').split(/\s+/).map((k) => ({ waug, yeogi, zoomzoom, nol, check })[k]?.()));
   r.filter((x) => x.status === 'rejected').forEach((x) => console.log(`실패 ${line(x.reason)}`));
 } finally {
   await session.close();
