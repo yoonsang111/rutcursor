@@ -76,4 +76,5 @@ Pick Trial(등록 없이 검색·고르기·설명만, `trial.json`), Waug Link 
 
 - 순위는 **같은 날짜·같은 옵션의 성인 1인, 쿠폰 적용 전 판매가**로 정한다. 누구에게나 바로 적용되는 행사 할인은 반영하고, 쿠폰가는 참고로만 둔다.
 - 목록의 "부터" 가격은 유아 요금(와그·여기어때)이거나 쿠폰가(마이리얼트립)일 수 있어 쓰지 않는다.
-- 코드는 `adult-price.mjs`, 시험은 `node --test adult-price.test.mjs`. 마이리얼트립·KLOOK 은 아직 읽는 방법이 없다.
+- 코드는 `adult-price.mjs`, 시험은 `node --test adult-price.test.mjs`. KLOOK 은 아직 읽는 방법이 없다.
+- 마이리얼트립은 Actions → **Read MyRealTrip Options** (main, 조회만) 로 읽는다. 오늘+7일의 쿠폰 적용 전 옵션 가격이고, 상품 화면의 "쿠폰할인가" 는 쿠폰을 받아야 하는 가격이다 (2026-12-28 확인).
