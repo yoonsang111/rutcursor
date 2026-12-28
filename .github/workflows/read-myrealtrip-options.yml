@@ -1,0 +1,24 @@
+name: Read MyRealTrip Options
+
+# 마이리얼트립 투어 옵션 가격 조회 (운영 서버의 관리자 조회 기능 GET 만 사용). 등록·수정은 하지 않는다.
+# 결과는 실행 기록에 옵션 이름과 가격만 남는다. 손으로만 실행.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production # 운영 비밀값은 main 전용 금고에서만
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/picks
+      - name: 옵션 가격 읽기
+        env:
+          ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
+          API_BASE_URL: https://api.tourstream.kr/api
+        run: node tools/picks/trial-mrt.mjs

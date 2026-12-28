@@ -86,18 +86,3 @@ jobs:
           path: tools/picks/out/
           if-no-files-found: ignore
           retention-days: 7
-
-  # 마이리얼트립 옵션 가격 조회 (운영 서버 관리자 조회 기능, 읽기만. 대표 승인 2026-12-28)
-  myrealtrip:
-    if: inputs.mode == 'mrt'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - name: 옵션 가격 읽기
-        env:
-          ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
-          API_BASE_URL: https://api.tourstream.kr/api
-        run: node tools/picks/trial-mrt.mjs
