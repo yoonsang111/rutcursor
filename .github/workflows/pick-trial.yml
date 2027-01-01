@@ -11,7 +11,7 @@ on:
       mode:
         description: 'pick = 상품 1건 발굴 시험(trial.json), tours = 투어 운영사 확인 시험(trial-tours.json), operators = 운영사 이름으로 찾기(trial-operators.json)'
         type: choice
-        options: [pick, tours, operators, inspect-waug, inspect-zoomzoom, zoomzoom, sellers, inspect-yeogi, compare, deposit, mrt]
+        options: [pick, tours, operators, inspect-waug, inspect-zoomzoom, zoomzoom, sellers, inspect-yeogi, compare, deposit, mrt, prepare]
         default: pick
       tour_sites:
         description: 'tours 일 때 일부 판매처만 (예: waug nol). 비우면 설정 파일대로'
@@ -77,6 +77,10 @@ jobs:
           DATE_PLUS: ${{ inputs.mode == 'mrt' && '7' || '' }}
           TOUR_SITES: ${{ inputs.tour_sites || 'waug yeogi zoomzoom nol' }}
         run: node trial-adult.mjs
+
+      - name: 투어 1개 등록 준비 (등록은 하지 않음)
+        if: inputs.mode == 'prepare'
+        run: node prepare-tour.mjs
 
       - name: 결과 올리기
         if: always()
